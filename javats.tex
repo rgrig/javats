@@ -124,14 +124,14 @@ Given a class~$C$, we write $\arity(C)$ for its arity.
 Given a type~$t$, we write $\vars(t)$ for the variables occurring in~$t$.
 If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
-  from a finite set of variables $\dom(\sigma)$ to types;
+  from a finite set $\dom(\sigma)$ of variables to types;
   we write $t\sigma$ for the result of applying $\sigma$ to~$t$.
 A \df{class table} is a set of rules of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
 \end{align*}
 such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for $1 \le j \le n$,
-  where $m$ is $\arity(m)$ and $n$ is $\arity(D)$.
+  where $m$ is $\arity(C)$ and $n$ is $\arity(D)$.
 A class table defines a binary relation $\inh$ between types:
   if $t_L \inh t_R$ is a class table rule,
   then $t_L\sigma \inh t_R\sigma$ for all substitutions~$\sigma$.
@@ -243,7 +243,7 @@ We build the class table as follows:
   $Q_1^R x \inh L_a N Q_2^R N L_{b_1} N L_{b_2} \ldots N L_{b_m} x$,
   \\ whenever $\delta(q_1,a)=(q_2,b_1\ldots b_m)$
 \item
-  $Q_1^R x \inh L_a N Q_1^L L_a N x$,
+  $Q_1^L x \inh L_a N Q_1^L L_a N x$,
   \\ for each state~$q_1$ and letter~$a$
 \item
   $Q_1^R x \inh E Q_1^{RL} N x$ and $Q_1^L x \inh E Q_1^{LR} N x$;
