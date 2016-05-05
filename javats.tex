@@ -79,10 +79,39 @@ term1, term2
 \keywords
 keyword1, keyword2
 
-\section{Introduction}
+\section{Prior Work}
 
-The text of the paper begins here.
+It has been known that C++ templates are Turing complete \cite{cpp-templates}.
+Analogue questions for Java have received attention in the last decade,
+  without a definite answer.
+Since Java's type system is cumbersome for formal reasoning,
+  several approximating type systems have been studied.
+Two of these type systems are known to be undecidable:
+  \cite{kennedy2007} and \cite{wehr2009}.
+Alas, neither of these is a subset of Java's type system:
+  the reduction of \cite{kennedy2007} uses multiple instantiation inheritance,
+    which is forbidden in Java;
+  the reduction of \cite{wehr2009} uses bounded existential types
+    in a way that goes beyond what Java wildcards can express.
 
+Motivated by the conjecture that Java's type system is undecidable,
+  several restrictions that would enforce decidability were proposed.
+In \cite{kennedy2007},
+  certain `recursive-expansive' patterns in the inheritance are forbidden;
+  this solution was adopted in Scala.
+In \cite{taming-wildcards},
+  two (mostly) syntactic restrictions on the use of `\hbox{\tt ? super}' are imposed.
+Even more drastic alternatives have been proposed which ensure decidability:
+  \cite{f-bounded} and \cite{lightweight-generics}.
+Here we prove that Java's type system is indeed undecidable.
+
+In a separate line of work,
+  \cite{det-cfg-java} show that Java's type system
+    can recognize deterministic context free languages.
+To our knowledge, this is the first nontrivial lower bound directly applicable
+  to Java's type system.
+In this paper we show that
+  Java's type system can in fact recognize recursive languages.
 
 \section{Preliminaries}
 
@@ -222,8 +251,12 @@ We build the class table as follows:
   \\ for each state~$q_1$
 \end{itemize}
 
-Then we ask whether $Q_0^REEZ \subtype L_{a_1}NL_{a_2}N\ldots L_{a_m}N EEZ$,
-  where $w=a_1\ldots a_m$.
+Then we ask whether
+  \[Q_0^REEZ \subtype L_{a_1}NL_{a_2}N\ldots L_{a_m}N EEZ\]
+  where $w=a_1\ldots a_m$ is the input word.
+\rg{TODO: This simulates the run of a Turing machine,
+  but the halt is not properly detected;
+  I'm pretty sure this is just a technicality, but it must be fixed and checked.}
 
 
 \appendix
