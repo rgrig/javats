@@ -168,12 +168,12 @@ A class table defines a binary relation $\inh$ between types:
 
 Java forbids \df{multiple instantiation inheritance}:
   that is, in Java,
-  if $t \inh^* C t_1\ldots t_m$ and $t \inh^* C' t'_1 \ldots t'_m $,
+  if $t \inh^* C t_1\ldots t_m$ and $t \inh^* C t'_1 \ldots t'_m $,
   then $t_i=t'_i$ for $1 \le i \le m$.
 In particular,
   if $Cx_1\ldots x_m \inh^* C t_1\ldots t_m$,
   then $x_i=t_i$ for $1\le i\le m$.
-(The latter, stronger restriction exists in C${}^\sharp$ and Scala as well.)
+(The latter, weaker restriction exists in C${}^\sharp$ and Scala as well.)
 
 The subtyping relation $\subtype$ is defined inductively by the rule
 \begin{align}
@@ -375,7 +375,6 @@ This corresponds to the following execution step of the queue automaton:
 \[
   (q_i,avu) \to (q_j, vuw)
 \]
-
 
 The rewind phase works similarly,
   except we always have $q_i=q_j$ and $a=w$:
