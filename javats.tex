@@ -1,8 +1,10 @@
 \documentclass[preprint]{sigplanconf}
 
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{amsthm}
 \usepackage{thmtools}
+\usepackage{tikz}
 \usepackage{xcolor}
 
 \usepackage{hyperref}
@@ -15,8 +17,10 @@
 
 \newcommand*\cA{{\mathcal A}}
 \newcommand*\arity{{\it arity}}
+\newcommand*\defeq{\mathrel{:=}}
 \newcommand*\df[1]{\emph{#1}}
 \newcommand*\inh{\mathrel{<::}}
+\newcommand*\rev[1]{{#1}^{{\rm rev}}}
 \newcommand*\vars{V}
 \newcommand*\subtype{\mathrel{<:}}
 
@@ -113,6 +117,25 @@ To our knowledge, this is the first nontrivial lower bound directly applicable
 In this paper we show that
   Java's type system can in fact recognize recursive languages.
 
+\rg{TODO: Add the following bits, somehow.}
+\begin{itemize}
+\item
+  \href%
+  {https://michid.wordpress.com/2010/01/29/scala-type-level-encoding-of-the-ski-calculus/}%
+  {Scala's type system is Turing complete}%
+\item
+  \href{https://wiki.haskell.org/Type_SK}%
+    {Haskell's type system is Turing complete}
+\item
+  typechecking in System~$F$ is undecidable;
+  subtype checking in $F_{\subtype}$ is undecidable
+\item
+  Hindley--Milner (i.e., ML type inference/checking decidable)
+\item
+  \href{https://blogs.msdn.microsoft.com/ericlippert/2007/03/28/lambda-expressions-vs-anonymous-methods-part-five/}%
+    {typechecking C${}^\sharp$ is NP-hard}
+\end{itemize}
+
 \section{Preliminaries}
 
 We formalize a fragment of Java's type system, following \cite{kennedy2007}.
@@ -126,6 +149,7 @@ If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
   from a finite set $\dom(\sigma)$ of variables to types;
   we write $t\sigma$ for the result of applying $\sigma$ to~$t$.
+\rg{TODO: introduce the $[x/t]$ notation for substitutions}
 A \df{class table} is a set of rules of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
@@ -188,7 +212,7 @@ We say that a queue automaton~$\cA$ \df{accepts} a word~$w$
   when it has a (configuration) run from $(q_0,w\$)$ to $(q,\epsilon)$
   for some~$q$ and a fixed special letter~$\$$.
 
-\begin{example}
+\begin{example}\label{ex:counting-automaton}
 The following is a queue automaton that counts in binary.
 Let $\Sigma=\{0,1,\#\}$.
 Let $\delta$ be defined as follows:
@@ -232,28 +256,166 @@ Given a queue automaton~$\cA$ and a word~$w$,
   such that $t_1 \subtype t_2$ if and only if $\cA$~accepts~$w$.
 We will have exactly one class~$Z$ of arity~$0$;
   all other classes have arity~$1$.
-For each state $q_i \in Q$, we have four classes:
-  $Q_i^L$, $Q_i^R$, $Q_i^{LR}$, and $Q_i^{RL}$.
-For each letter $a \in \Sigma$, we have a class~$L_a$.
+For each state $q \in Q$, we have four classes:
+  $C_q^L$, $C_q^R$, $C_q^{LR}$, and $C_q^{RL}$;
+  for each letter $a \in \Sigma$, we have a class~$L_a$.
+Were there is no risk of confusion,
+  we may write $C_i$ instead of $C_{q_i}$,
+  and $L_i$ instead of $L_{a_i}$.
 We also make use of two auxiliary classes, $N$~and~$E$.
-We build the class table as follows:
 
-\begin{itemize}
-\item
-  $Q_1^R x \inh L_a N Q_2^R N L_{b_1} N L_{b_2} \ldots N L_{b_m} x$,
-  \\ whenever $\delta(q_1,a)=(q_2,b_1\ldots b_m)$
-\item
-  $Q_1^L x \inh L_a N Q_1^L L_a N x$,
-  \\ for each state~$q_1$ and letter~$a$
-\item
-  $Q_1^R x \inh E Q_1^{RL} N x$ and $Q_1^L x \inh E Q_1^{LR} N x$;
-  also \\ $E x \inh Q_1^{RL} N Q_1^L E E x$ and $E x \inh Q_1^{LR} N Q_1^R E E x$
-  \\ for each state~$q_1$
-\end{itemize}
-
+We build the class table as follows.
+We include an inheritance rule
+\begin{align}
+C_{q_1}^R x \inh L_a N C_{q_2}^R N L_{b_1} N L_{b_2} \ldots N L_{b_m} N x
+  \label{inh:qRa}
+\end{align}
+whenever $\delta(q_1,a)=(q_2,b_1\ldots b_m)$.
+For each state~$q$ and letter~$a$ we include an inheritance rule
+\begin{align}
+C_q^L x \inh L_a N C_q^L L_a N x
+  \label{inh:qLa}
+\end{align}
+For each state~$q$ we also include
+\begin{align}
+C_q^R x &\inh E C_q^{RL} N x \label{inh:qRe} \\
+C_q^L x &\inh E C_q^{LR} N x \label{inh:qLe} \\
+E x &\inh C_q^{RL} N C_q^L E E x \label{inh:eqRL} \\
+E x &\inh C_q^{LR} N C_q^R E E x \label{inh:eqLR}
+\end{align}
 Then we ask whether
-  \[Q_0^REEZ \subtype L_{a_1}NL_{a_2}N\ldots L_{a_m}N EEZ\]
-  where $w=a_1\ldots a_m$ is the input word.
+\begin{align}
+  C_{q_0}^REEZ \subtype L_{a_1}NL_{a_2}N\ldots L_{a_m}N EEZ
+\end{align}
+where $w=a_1\ldots a_m$ is the input word.
+
+At each step, there is at most one application of \eqref{proof-rule} possible.
+We will think of each such application as an execution step
+  of a \df{subtyping machine}.
+The state of a subtyping machine has the form $t \subtype t'$:
+We think of the state as a tape, with the head in-between $t$~and~$t'$.
+Instead of an application of~\eqref{proof-rule} of the form
+\[
+  \frac%
+    {(Ax \inh^* Bt')[x/t]  \qquad t'' \subtype t'[x/t]}%
+    {At \subtype Bt''}
+\]
+we shall simply write
+\[
+  At \subtype Bt'' \;\leadsto\; t'' \subtype t'[x/t]
+\]
+perhaps indicating on the side that inheritance rule $Ax \inh Bt'$ was used,
+  with $x \defeq t$.
+Similarly,
+  instead of an application of~\eqref{proof-rule} of the form
+\[
+  \frac%
+    {At \inh^* At  \qquad t' \subtype t}%
+    {At \subtype At'}
+\]
+we shall simply write
+\[
+  At \subtype At' \;\leadsto\; t' \subtype t
+\]
+
+
+Execution proceeds in two alternating phases: simulation and rewinding.
+In the simulation phase,
+  the head traverses the tape from left to right,
+  changing it as a queue automaton would.
+Eventually, the tape runs out.
+In the rewinding phase,
+  the head traverses the tape from right to left, without changing its content.
+
+In the simulation phase, the state of the machine has the form
+\[ C_{q_i}^R L_{a_1} N L_{a_2} N \ldots L_{a_m} N EEZ
+  \subtype L_{b_1} N L_{b_2} N \ldots L_{b_n} N EEZ \]
+and it simulates the queue automaton configuration
+  \[( q_i, b_1b_2\ldots b_n a_m a_{m-1}\ldots a_1) \]
+In the rewind phase, the state of the machine has the form
+\[ C_{q_i}^L L_{b_1} N L_{b_2} N \ldots L_{b_n} N EEZ
+  \subtype L_{a_1} N L_{a_2} N \ldots L_{a_m} N EEZ \]
+and all the states of one rewind phase correspond to the same configuration
+  of the queue automaton, namely
+  \[( q_i, b_1b_2\ldots b_n a_m a_{m-1}\ldots a_1) \]
+There are two other mini-phases that help switching between simulation and rewinding;
+  these will be discussed later.
+
+\begin{example}
+To simulate the run from \autoref{ex:counting-automaton},
+  we build a class table as explained above, and ask whether
+\[ C_{q_0}^R EEZ \subtype L_0 N L_{\#} N EEZ \]
+The reader may find it useful to run through this subtyping query by hand.
+\rg{Include class table here?}
+\end{example}
+
+Let us see how the simulation phase works.
+Let $u$~and~$v$ be two words.
+Let $uN$~and~$vN$ be the corresponding strings of classes;
+  for example, $uN$ stands for for $L_{a_1}N L_{a_2} N\ldots L_{a_m} N$,
+  where $u=a_1a_2\ldots a_m$.
+Also, let us write $\rev{u}$ for the reverse of~$u$, namely $a_m\ldots a_1$.
+In the simulation phase,
+  the subtyping machine has states of the form
+  $ C_{q_i}^R \rev{u}N EEZ \subtype L_a N vN EEZ $.
+Suppose $\delta(q_i,a) = (q_j, w)$.
+Then, the subtyping machine evolves as follows:
+\begin{align*}
+  &\mathrel{\phantom{\leadsto}}
+  C_{q_i}^R \rev{u}N EEZ \subtype L_a N vN EEZ
+\\ &\leadsto
+  C_{q_j}^R wN  \rev{u}N EEZ \subtype vN EEZ
+  &&\text{by \eqref{inh:qRa}}
+\end{align*}
+This corresponds to the following execution step of the queue automaton:
+\[
+  (q_i,avu) \to (q_j, vuw)
+\]
+
+
+The rewind phase works similarly,
+  except we always have $q_i=q_j$ and $a=w$:
+  observe the relation between \eqref{inh:qRa}~and~\eqref{inh:qLa}.
+As a result,
+  the subtyping machine changes its state but it keeps representing
+  the same queue automaton configuration.
+
+The simulation phase ends when the subtyping machine reaches as state of the form
+  $C_q^R \rev{u}N EEZ \subtype EEZ$.
+From this point, the execution proceeds as follows:
+\begin{align*}
+  &\mathrel{\phantom{\leadsto}}
+  C_q^R \rev{u}N EEZ \subtype EEZ
+\\
+  &\leadsto EZ \subtype C_q^{RL} N \rev{u}N EEZ \subtype EZ
+  &&\text{by \eqref{inh:qRe}}
+\\
+  &\leadsto C_q^L E E Z \subtype \rev{u}N EEZ \subtype EZ
+  &&\text{by \eqref{inh:eqRL}}
+\end{align*}
+Afterwards, the execution proceeds with the rewind phase.
+The switch from the rewind phase to the simulation phase is performed analogously.
+
+Finally,
+  it remains to show that our class table
+  does not use multiple instantiation inheritance.
+This can be readily seen by the absence of cycles in the inheritance graph:
+\begin{center}
+\begin{tikzpicture}[yscale=0.5]
+\node (a) at (0,0) {$L_a$};
+\node (qL) at (1,-1) {$C_q^L$};
+\node (qR) at (1,1) {$C_q^R$};
+\node (E) at (2,0) {$E$};
+\node (qLR) at (3,-1) {$C_q^{LR}$};
+\node (qRL) at (3,1) {$C_q^{RL}$};
+\foreach \x/\y in {qR/a,qL/a,qR/E,qL/E,E/qRL,E/qLR} {
+  \draw[->] (\x) -- (\y);
+}
+\end{tikzpicture}
+\end{center}
+In this graph, each arc $A \to B$ represents
+  some inheritance rule of the form $Ax \inh Bt$.
+
 \rg{TODO: This simulates the run of a Turing machine,
   but the halt is not properly detected;
   I'm pretty sure this is just a technicality, but it must be fixed and checked.}
@@ -267,7 +429,7 @@ This is the text of the appendix, if you need one.
 
 \acks
 
-Acknowledgments, if needed.
+The problem was brought to our attention by \cite{cstheory-surprising}.
 
 % We recommend abbrvnat bibliography style.
 \bibliographystyle{abbrvnat}
