@@ -1,6 +1,6 @@
 module S = Syntax
 
-let ackermann_program =
+let program =
   [ S.proc ["x"] "succ" ["x"] []
     [ S.inc "x"; S.ret ]
   ; S.proc ["x"] "pred" ["x"] []
@@ -18,9 +18,11 @@ let ackermann_program =
     ; S.call ["a"] "ack" ["m"; "np"]
     ; S.call ["r"] "ack" ["mp"; "a"]
     ; S.ret ]
-  ; S.proc [] "main" [] ["a"; "two"; "ten"]
+  ; S.proc [] "main" [] ["a"; "zero"; "one"; "two"; "ten"]
     [ S.ct "ten" 10
     ; S.ct "two" 2
-    ; S.call ["a"] "ack" ["two"; "two"]
-    ; S.ifgt "a" "ten" [ S.halt ]
+    ; S.ct "one" 1
+    ; S.ct "zero" 0
+    ; S.call ["a"] "ack" ["one"; "zero"]
+    ; S.ifgt "a" "one" [ S.halt ]
     ; S.call [] "main" [] ] ]

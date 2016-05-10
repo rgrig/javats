@@ -12,8 +12,10 @@ type command =
   | Ifeq of var * var * command list
   | Ifgt of var * var * command list
   | Inc of var
-  | Proc of ret list * name * arg list * local list * command list
   | Ret
+
+type procedure =
+  | Proc of ret list * name * arg list * local list * command list
 
 let call xs n ys = Call (xs, n, ys)
 let ct x y = Ct (x, y)
