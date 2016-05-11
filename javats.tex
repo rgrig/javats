@@ -13,16 +13,18 @@
 \hypersetup{colorlinks,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue}
 \hypersetup{
   pdftitle={Java Generics are Turing Complete},
-  pdfauthor={Radu Grigore and Stefan Kiefer}}
+  pdfauthor={Radu Grigore}}
 
 \newcommand*\cA{{\mathcal A}}
+\newcommand*\cT{{\mathcal T}}
 \newcommand*\arity{{\it arity}}
 \newcommand*\defeq{\mathrel{:=}}
 \newcommand*\df[1]{\emph{#1}}
 \newcommand*\inh{\mathrel{<::}}
 \newcommand*\rev[1]{{#1}^{{\rm rev}}}
-\newcommand*\vars{V}
+\newcommand*\vars{{\it vars}}
 \newcommand*\subtype{\mathrel{<:}}
+\newcommand*\ZZ{\mathbb{Z}}
 
 \newcommand*\note[3]{[\textcolor{#2}{#1}: #3]}
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
@@ -59,32 +61,23 @@
 \authorinfo{Radu Grigore}
            {University of Kent}
            {}
-\authorinfo{Stefan Kiefer}
-           {University of Oxford}
-           {}
+%\authorinfo{Stefan Kiefer}
+%           {University of Oxford}
+%           {}
 
 \maketitle
 
 \begin{abstract}
-In this note,
-  we prove that nominal subtyping with contravariance is undecidable
-  even in the absence of multiple instantiation inheritance.
-This problem has been open since~2007.
-Our result implies that Java's type system is Turing complete.
-To illustrate our result,
-  we implement a compiler
-  which allows one to use Java's type checker as an interpreter for a small language.
+This note proves that nominal subtyping with contravariance is undecidable
+  even in the absence of multiple instantiation inheritance,
+thus solving an open problem posed in~2007 by Kennedy and Pierce.
 \end{abstract}
 
 \category{CR-number}{subcategory}{third-level}
 
-% general terms are not compulsory anymore,
-% you may leave them out
-\terms
-term1, term2
-
 \keywords
-keyword1, keyword2
+Java, type system, decidability
+
 
 \section{Prior Work}
 
@@ -152,7 +145,6 @@ If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
   from a finite set $\dom(\sigma)$ of variables to types;
   we write $t\sigma$ for the result of applying $\sigma$ to~$t$.
-\rg{TODO: introduce the $[x/t]$ notation for substitutions}
 A \df{class table} is a set of rules of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
@@ -200,57 +192,36 @@ Our main result is the following:
 It is undecidable whether $t \subtype t'$ according to a given class table.
 \end{theorem}
 
-The proof is by reduction from a problem on queue automata.
-\rg{Actually, I think it would be better to just do it in terms of Turing machines.}
-
-A \df{queue automaton}~$\cA$ is a tuple $(Q,q_0,\Sigma,\delta)$,
+The proof is a direct reduction from the halting problem of Turing machines.
+%  see \cite{turing,goldreich}.
+A \df{Turing machine}~$\cT$
+  is a tuple $(Q,q_{\sf I},q_{\sf H}, \Sigma,\delta)$,
   where $Q$~is a finite set of \df{states},
-  $q_0 \in Q$ is the \df{initial state},
+  $q_{\sf S}$~is the \df{initial state},
+  $q_{\sf H}$~is the \df{halt state},
   $\Sigma$~is a finite \df{alphabet},
-  and $\delta : Q\times \Sigma \to Q\times \Sigma^*$ is a \df{transition function}.
-A \df{configuration}~$(q,u)$ is
-  a pair of a state~$q\in Q$ and a string $u \in \Sigma^*$.
-A queue automaton defines a deterministic transition relation on configurations:
-  $(q_1,Cu) \to (q_2,uv)$ when $\delta(q_1,C)=(q_2,v)$.
-We say that a queue automaton~$\cA$ \df{accepts} a word~$w$
-  when it has a (configuration) run from $(q_0,w\$)$ to $(q,\epsilon)$
-  for some~$q$ and a fixed special letter~$\$$.
-
-\begin{example}\label{ex:counting-automaton}
-The following is a queue automaton that counts in binary.
-Let $\Sigma=\{0,1,\#\}$.
-Let $\delta$ be defined as follows:
+  and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,1\}$
+    is a \df{transition function}.
+We have $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$.
+A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
+A \df{configuration} is a tuple $(q,T,i)$ of
+  a state~$q$, a tape~$T$, and a tape \df{position}~$i$.
+An \df{execution step} of~$\cT$ is a transition $(q,T,i)\to(q',T',i')$ such that,
 \begin{align*}
-  \delta(q_0,0) &= (q_1,1)
-    & \delta(q_0,1) &= (q_0,0)
-    & \delta(q_0,\#) &= (q_0,1\#)
-\\
-  \delta(q_1,0) &= (q_1,0)
-    & \delta(q_1,1) &= (q_1,1)
-    & \delta(q_1,\#) &= (q_0,\#)
+\delta(q,T(i)) &=(q',a,d) \\
+i' &= i+d \\
+T'(j) &= T(j) &&\text{for $j\ne i$} \\
+T'(i) &= T(i)
 \end{align*}
-Then the following is a run of this automaton:
-\begin{align*}
-  (q_0,{\color{blue}0\#}) \to (q_1,\#1)
-  \to (q_0,{\color{blue}1\#}) \to (q_0,\#0)
-  \to (q_0,{\color{blue}01\#}) \to \cdots
-\end{align*}
-\end{example}
+for some letter~$a\in\Sigma$ and move~$d$.
+A \df{run} on input tape $T_{\sf I}$ is a sequence of execution steps
+  starting from configuration $(q_{\sf I},T_{\sf I})$.
+If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts}.
 
-It is known that queue automata are equivalent to Turing machines
-  \cite[Exercise~99]{kozen1997}.
-\rg{Check if that exercise is correct!}
-
-\begin{theorem}
-It is undecidable whether a queue automaton~$\cA$ accepts a word~$w$.
+\begin{theorem}[\cite{turing}]
+It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
-\begin{proof}
-\rg{TODO: I didn't check this!}
-Idea:
-Given a (one-tape) Turing machine~$T$ with no input,
-  we can construct a queue automaton~$\cA$ such that $\cA$ accepts $\epsilon$
-  if and only if $T$~halts.
-\end{proof}
+
 
 
 \section{Main Proof}
@@ -402,7 +373,7 @@ The switch from the rewind phase to the simulation phase is performed analogousl
 Finally,
   it remains to show that our class table
   does not use multiple instantiation inheritance.
-This can be readily seen by the absence of cycles in the inheritance graph:
+This can be readily seen in the inheritance graph:
 \begin{center}
 \begin{tikzpicture}[yscale=0.5]
 \node (a) at (0,0) {$L_a$};
