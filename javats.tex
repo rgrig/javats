@@ -3,6 +3,7 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\usepackage{microtype}
 \usepackage{thmtools}
 \usepackage{tikz}
 \usepackage{xcolor}
@@ -24,6 +25,7 @@
 \newcommand*\defeq{\mathrel{:=}}
 \newcommand*\df[1]{\emph{#1}}
 \newcommand*\inh{\mathrel{<::}}
+\newcommand*\NN{\mathbb{N}}
 \newcommand*\rev[1]{{#1}^{{\rm rev}}}
 \newcommand*\vars{{\it vars}}
 \newcommand*\subtype{\mathrel{<:}}
@@ -35,6 +37,7 @@
 \DeclareMathOperator\dom{dom}
 
 \declaretheorem{example}
+\declaretheorem{remark}
 \declaretheorem{theorem}
 
 \begin{document}
@@ -64,9 +67,6 @@
 \authorinfo{Radu Grigore}
            {University of Kent}
            {}
-%\authorinfo{Stefan Kiefer}
-%           {University of Oxford}
-%           {}
 
 \maketitle
 
@@ -249,9 +249,9 @@ If
 \]
 then
 \begin{align*}
-  Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z
-\\ \leadsto
-  Z E_p E_{p-1} \ldots E_2 &\> D_2 D_3 \ldots D_n Z
+  & Z C_m C_{m-1} \ldots C_1 \< D_1 D_2 \ldots D_n Z
+\\\leadsto\quad
+  & Z E_p E_{p-1} \ldots E_2 \> D_2 D_3 \ldots D_n Z
 \end{align*}
 
 Recall that $\inh^*$ is the reflexive transitive closure of a relation
@@ -263,19 +263,26 @@ Thus, in particular,
     \inh \color{darkgreen}D_1 \color{blue}E_2 E_3 \ldots E_p \color{black} x
 \]
 we can instantiate it with $x \defeq C_2 \ldots C_m$ to enable the execution step
-\begin{align*}
-  Z C_m \ldots C_2 \color{darkgreen} C_1
-    &\< \color{darkgreen}D_1\color{black} D_2 \ldots D_n Z
-\\ \leadsto
-  Z C_m \ldots C_2 \color{blue} E_p \ldots E_2
-    &\> \color{black} D_2 \ldots D_n Z
-\end{align*}
+\begin{align}
+\begin{aligned}
+  & Z C_m \ldots C_2 \color{darkgreen} C_1
+    \color{black} \< \color{darkgreen}D_1\color{black} D_2 \ldots D_n Z
+\\\leadsto\quad
+  & Z C_m \ldots C_2 \color{blue} E_p \ldots E_2
+     \color{black} \> \color{black} D_2 \ldots D_n Z
+\end{aligned}
+  \label{eq:step1}
+\end{align}
 Also, because $\inh^*$~is reflexive, the following execution step is enabled:
-\begin{align*}
-  Z C_m \ldots C_1 N &\< N D_1 \ldots D_n Z
-\\ \leadsto
-  Z C_m \ldots C_1 &\> D_1 \ldots D_n Z
-\end{align*}
+\begin{align}
+\begin{aligned}
+  & Z C_m \ldots C_1 \color{darkgreen} N
+    \color{black}\< \color{darkgreen} N \color{black} D_1 \ldots D_n Z
+\\\leadsto\quad
+  & Z C_m \ldots C_1 \> D_1 \ldots D_n Z
+\end{aligned}
+  \label{eq:step0}
+\end{align}
 
 A subtyping machine \df{halts}
   if it reaches a configuration $t \< Z$ such that $t \inh^* Z$.
@@ -290,22 +297,169 @@ Observe that a subtyping machine is deterministic if and only if
 \begin{example}
 In preparation for the main reduction,
   let us look at one particular subtyping machine.
+Consider the following class table:
+\begin{align}
+  Q^{\sf L}x &\inh LNQ^{\sf L}LNx
+&
+  Q^{\sf R}x &\inh LNQ^{\sf R}LNx   \label{ex:ql}
+\\
+  Q^{\sf L}x &\inh EQ^{\sf LR}Nx
+&
+  Q^{\sf R}x &\inh EQ^{\sf RL}Nx    \label{ex:qe}
+\\
+  Ex &\inh Q^{\sf LR}NQ^{\sf R}EEx
+&
+  Ex &\inh Q^{\sf RL}NQ^{\sf L}EEx \label{ex:eq}
+\end{align}
+and the query $Q^{\sf R}EEZ \subtype LNLNLNEEZ$.
+Then, the subtyping machine runs as follows:
+\begin{align*}
+  &ZEEQ^{\sf R} \< LNLNLNEEZ
+\\\leadsto^2\quad
+  &ZEENLQ^{\sf R} \< LNLNEEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\\\leadsto^2\quad
+  &ZEENLNLQ^{\sf R} \< LNEEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\\\leadsto^2\quad
+  &ZEENLNLNLQ^{\sf R} \< EEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\\\leadsto\quad
+  &ZEENLNLNLNQ^{\sf RL} \> EZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}}
+\\\leadsto\quad
+  &ZEENLNLNLN \< NQ^{\sf L}EEZ
+  &&\text{by \eqref{ex:eq}+\eqref{eq:step1}}
+\\\leadsto\quad
+  &ZEENLNLNL \> Q^{\sf L}EEZ
+  &&\text{by \eqref{eq:step0}}
+\\\leadsto^2\quad
+  &ZEENLNL \> Q^{\sf L}LNEEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\\\leadsto^2\quad
+  &ZEENL \> Q^{\sf L}LNLNEEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\\\leadsto^2\quad
+  &ZEE \> Q^{\sf L}LNLNLNEEZ
+  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
+\end{align*}
+Some lines group together two execution steps
+  so that the overall pattern is clearer:
+  we have a head traveling back-and-forth over a tape!
 \end{example}
 
 \section{Main Proof}
 
-Given a queue automaton~$\cA$ and a word~$w$,
+Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
   we construct types $t_1$, $t_2$ and a class table
-  such that $t_1 \subtype t_2$ if and only if $\cA$~accepts~$w$.
-We will have exactly one class~$Z$ of arity~$0$;
+  such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$T_{\sf I}$.
+
+\begin{remark}
+\rg{Give the high-level ideas.}
+\end{remark}
+
+As before, we have exactly one class~$Z$ of arity~$0$;
   all other classes have arity~$1$.
-For each state $q \in Q$, we have four classes:
-  $C_q^L$, $C_q^R$, $C_q^{LR}$, and $C_q^{RL}$;
+For each state $q_i \in Q$, we have six classes:
+  $Q_i^{\sf wL}$, $Q_i^{\sf wR}$,
+  $Q_i^{\sf L}$, $Q_i^{\sf R}$,
+  $Q_i^{\sf LR}$, and $Q_i^{\sf RL}$;
   for each letter $a \in \Sigma$, we have a class~$L_a$.
-Were there is no risk of confusion,
-  we may write $C_i$ instead of $C_{q_i}$,
-  and $L_i$ instead of $L_{a_i}$.
-We also make use of two auxiliary classes, $N$~and~$E$.
+We also make use of five auxiliary classes:
+  $B$, $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
+
+\begin{remark}
+The notation mnemonics are as follows:
+{\sf L} and {\sf R} stand for `moving left\slash right';
+{\sf LR} stands for `turning from left to right';
+{\sf w}~stands for `waiting'.
+\end{remark}
+
+\begin{figure}
+\begin{align*}
+%
+Q_i^{\sf wL}x &\inh M^{\sf L} N Q_i^{\sf L} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+\\
+Q_i^{\sf wR}x &\inh M^{\sf R} N Q_i^{\sf R} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+%
+\\
+Q_i^{\sf wL}x &\inh M^{\sf R} N Q_i^{\sf wL} N M^{\sf R} N x
+  &&\text{for $q_i \in Q$}
+\\
+Q_i^{\sf wR}x &\inh M^{\sf L} N Q_i^{\sf wR} N M^{\sf L} N x
+  &&\text{for $q_i \in Q$}
+%
+\\
+Q_i^{\sf wL} x &\inh E Q_i^{\sf LR} N x
+  &&\text{for $q_i \in Q$}
+\\
+Q_i^{\sf wR} x &\inh E Q_i^{\sf RL} N x
+  &&\text{for $q_i \in Q$}
+%
+\\
+E x &\inh Q_i^{\sf LR} N Q_i^{\sf wR} EEx
+  &&\text{for $q_i \in Q$}
+\\
+E x &\inh Q_i^{\sf RL} N Q_i^{\sf wL} EEx
+  &&\text{for $q_i \in Q$}
+%
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N L_b N M^{\sf R} N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,1)$}
+%
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,1)$}
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N L_b N M^{\sf L} N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
+%
+\\
+Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
+\\
+Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
+\\
+Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N L_b N M^{\sf R} N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,1)$}
+%
+\\
+Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,1)$}
+\\
+Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
+\\
+Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N L_b N M^{\sf L} N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
+\end{align*}
+\caption{Reduction from Turing machines to class tables}
+\label{fig:reduction}
+\end{figure}
+
+We build the class table as in \autoref{fig:reduction}.
+We assume, without loss of generality,
+  that the domain of $T_{\sf I}$ is $\{1,\ldots,m\}$, for some $n\ge0$.
+Thus, it can be described by a word $a_1\ldots a_m$.
+We ask the following subtyping question:
+\[
+  Q_{\sf I}^{\sf wR}EEZ \subtype
+    BNM^{\sf R}NL_{a_1}N\ldots L_{a_m}N BNEEZ
+\]
+
+\bigskip\hrule\bigskip
 
 We build the class table as follows.
 We include an inheritance rule
