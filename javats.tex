@@ -277,6 +277,20 @@ Also, because $\inh^*$~is reflexive, the following execution step is enabled:
   Z C_m \ldots C_1 &\> D_1 \ldots D_n Z
 \end{align*}
 
+A subtyping machine \df{halts}
+  if it reaches a configuration $t \< Z$ such that $t \inh^* Z$.
+In particular, a subtyping machine halts if it reaches $Z \< Z$.
+Note that
+  this halting criterion corresponds to situations in which applying~\eqref{proof-rule}
+  would lead to zero subtyping proof sub-goals.
+
+Observe that a subtyping machine is deterministic if and only if
+  its class table does not use multiple instantiation inheritance.
+
+\begin{example}
+In preparation for the main reduction,
+  let us look at one particular subtyping machine.
+\end{example}
 
 \section{Main Proof}
 
