@@ -15,6 +15,9 @@
   pdftitle={Java Generics are Turing Complete},
   pdfauthor={Radu Grigore}}
 
+\newcommand*\<{\mathrel{\blacktriangleleft}}
+\renewcommand*\>{\mathrel{\blacktriangleright}}
+
 \newcommand*\cA{{\mathcal A}}
 \newcommand*\cT{{\mathcal T}}
 \newcommand*\arity{{\it arity}}
@@ -70,7 +73,7 @@
 \begin{abstract}
 This note proves that nominal subtyping with contravariance is undecidable
   even in the absence of multiple instantiation inheritance,
-thus solving an open problem posed in~2007 by Kennedy and Pierce.
+thus solving an open problem posed by Kennedy and Pierce in~2007.
 \end{abstract}
 
 \category{CR-number}{subcategory}{third-level}
@@ -222,6 +225,57 @@ If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts}.
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
 
+
+\section{Subtyping Machines}
+
+To bring the two formalisms closer together,
+  let us define subtyping machines, by focusing on classes with arity~$\le 1$.
+The configuration of a subtyping machine is a subtyping query
+\[
+  C_1 C_2 \ldots C_m Z \subtype D_1 D_2 \ldots D_n Z
+\]
+where $Z$~is the only class of arity~$0$.
+For reasons that will become clear later,
+  we introduce two alternative notations for the \emph{same} configuration as above:
+\begin{align*}
+  Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z \\
+  Z D_n D_{n-1} \ldots D_1 &\> C_1 C_2 \ldots C_m Z
+\end{align*}
+We define an \df{execution step} $\sigma \leadsto \sigma'$ of the subtyping machine
+  to correspond to one application of the proof rule~\eqref{proof-rule}:
+If
+\[
+  C_1 C_2 \ldots C_n Z \inh^* D_1 E_2 E_3 \ldots E_p Z
+\]
+then
+\begin{align*}
+  Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z
+\\ \leadsto
+  Z E_p E_{p-1} \ldots E_2 &\> D_2 D_3 \ldots D_n Z
+\end{align*}
+
+Recall that $\inh^*$ is the reflexive transitive closure of a relation
+  defined by the class table.
+Thus, in particular,
+  if the class table contains the inheritance rule
+\[
+  \color{darkgreen}C_1\color{black} x
+    \inh \color{darkgreen}D_1 \color{blue}E_2 E_3 \ldots E_p \color{black} x
+\]
+we can instantiate it with $x \defeq C_2 \ldots C_m$ to enable the execution step
+\begin{align*}
+  Z C_m \ldots C_2 \color{darkgreen} C_1
+    &\< \color{darkgreen}D_1\color{black} D_2 \ldots D_n Z
+\\ \leadsto
+  Z C_m \ldots C_2 \color{blue} E_p \ldots E_2
+    &\> \color{black} D_2 \ldots D_n Z
+\end{align*}
+Also, because $\inh^*$~is reflexive, the following execution step is enabled:
+\begin{align*}
+  Z C_m \ldots C_1 N &\< N D_1 \ldots D_n Z
+\\ \leadsto
+  Z C_m \ldots C_1 &\> D_1 \ldots D_n Z
+\end{align*}
 
 
 \section{Main Proof}
