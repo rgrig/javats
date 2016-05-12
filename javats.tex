@@ -294,7 +294,7 @@ Note that
 Observe that a subtyping machine is deterministic if and only if
   its class table does not use multiple instantiation inheritance.
 
-\begin{example}
+\begin{example}\label{ex:<->}
 In preparation for the main reduction,
   let us look at one particular subtyping machine.
 Consider the following class table:
@@ -355,7 +355,51 @@ Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
   such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$T_{\sf I}$.
 
 \begin{remark}
-\rg{Give the high-level ideas.}
+The basic idea of the reduction is already in \autoref{ex:<->}.
+The tape of a Turing machine will be represented by a string
+\[
+  ZEE
+  N\color{darkgreen}L\color{black}
+  N\color{darkgreen}L\color{black}
+  N\color{darkgreen}L\color{black}
+  N\color{darkgreen}L\color{black}
+  N\color{darkgreen}L\color{black}
+  Q\<
+  \color{darkblue}L\color{black}N
+  \color{darkgreen}L\color{black}N
+  \color{darkgreen}L\color{black}N
+  \color{darkgreen}L\color{black}N
+  EEZ
+\]
+The letters are~$L$ -- we will have several of these.
+They are interspersed with $N$, which helps with the move in one direction.
+Finally, the ending $EE$ helps with turning around.
+The inheritance rule~\eqref{ex:ql} lets us move over a symbol.
+If we change it to
+\[
+  Q_i^{\sf R}x \inh
+    \color{darkgreen}LN\color{black}
+    \color{darkblue}Q_j^{\sf R}L'_1NL'_2N
+    \color{black}x
+\]
+then its effect will be to change `state' $Q_i^{\sf R}$ into $Q_j^{\sf R}$,
+  replace letter~$L$ by~$L_1L_2$,
+  and move over (towards right).
+Thus, we can use such a rule to implement most of the transition function
+  of a Turing machine, except movement of the head.
+We leave the head moving back-and-forth, as it does,
+  but we add two markers, $M^{\sf L}$~and~$M^{\sf R}$:
+  the $M^{\sf L}$ says `the head of the Turing machine being simulated
+  is on the symbol to my left'; similarly for~$M^{\sf R}$.
+Another problem is handling extending the tape;
+  for this, we add a special terminator~$B$ at both ends of the tape.
+Finally, we need to ensure that the subtyping machine halts (soon) after
+  it reaches a state simulating~$q_{\sf H}$.
+
+In what follows, the notation mnemonics are as follows:
+{\sf L} and {\sf R} stand for `moving left\slash right';
+{\sf LR} stands for `turning from left to right';
+{\sf w}~stands for `waiting'.
 \end{remark}
 
 As before, we have exactly one class~$Z$ of arity~$0$;
@@ -367,13 +411,6 @@ For each state $q_i \in Q$, we have six classes:
   for each letter $a \in \Sigma$, we have a class~$L_a$.
 We also make use of five auxiliary classes:
   $B$, $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
-
-\begin{remark}
-The notation mnemonics are as follows:
-{\sf L} and {\sf R} stand for `moving left\slash right';
-{\sf LR} stands for `turning from left to right';
-{\sf w}~stands for `waiting'.
-\end{remark}
 
 \begin{figure}
 \begin{align*}
@@ -393,10 +430,15 @@ Q_i^{\sf wR}x &\inh M^{\sf L} N Q_i^{\sf wR} N M^{\sf L} N x
 %
 \\
 Q_i^{\sf wL} x &\inh E Q_i^{\sf LR} N x
-  &&\text{for $q_i \in Q$}
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
 \\
 Q_i^{\sf wR} x &\inh E Q_i^{\sf RL} N x
-  &&\text{for $q_i \in Q$}
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+%
+\\
+Q_{\sf H}^{\sf wL} x &\inh E E Z
+\\
+Q_{\sf H}^{\sf wR} x &\inh E E Z
 %
 \\
 E x &\inh Q_i^{\sf LR} N Q_i^{\sf wR} EEx
@@ -451,7 +493,7 @@ Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N L_b N M^{\sf L} N x
 
 We build the class table as in \autoref{fig:reduction}.
 We assume, without loss of generality,
-  that the domain of $T_{\sf I}$ is $\{1,\ldots,m\}$, for some $n\ge0$.
+  that the domain of $T_{\sf I}$ is $\{1,\ldots,m\}$, for some $m\ge0$.
 Thus, it can be described by a word $a_1\ldots a_m$.
 We ask the following subtyping question:
 \[
@@ -459,163 +501,45 @@ We ask the following subtyping question:
     BNM^{\sf R}NL_{a_1}N\ldots L_{a_m}N BNEEZ
 \]
 
-\bigskip\hrule\bigskip
-
-We build the class table as follows.
-We include an inheritance rule
-\begin{align}
-C_{q_1}^R x \inh L_a N C_{q_2}^R N L_{b_1} N L_{b_2} \ldots N L_{b_m} N x
-  \label{inh:qRa}
-\end{align}
-whenever $\delta(q_1,a)=(q_2,b_1\ldots b_m)$.
-For each state~$q$ and letter~$a$ we include an inheritance rule
-\begin{align}
-C_q^L x \inh L_a N C_q^L L_a N x
-  \label{inh:qLa}
-\end{align}
-For each state~$q$ we also include
-\begin{align}
-C_q^R x &\inh E C_q^{RL} N x \label{inh:qRe} \\
-C_q^L x &\inh E C_q^{LR} N x \label{inh:qLe} \\
-E x &\inh C_q^{RL} N C_q^L E E x \label{inh:eqRL} \\
-E x &\inh C_q^{LR} N C_q^R E E x \label{inh:eqLR}
-\end{align}
-Then we ask whether
-\begin{align}
-  C_{q_0}^REEZ \subtype L_{a_1}NL_{a_2}N\ldots L_{a_m}N EEZ
-\end{align}
-where $w=a_1\ldots a_m$ is the input word.
-
-At each step, there is at most one application of \eqref{proof-rule} possible.
-We will think of each such application as an execution step
-  of a \df{subtyping machine}.
-The state of a subtyping machine has the form $t \subtype t'$:
-We think of the state as a tape, with the head in-between $t$~and~$t'$.
-Instead of an application of~\eqref{proof-rule} of the form
-\[
-  \frac%
-    {(Ax \inh^* Bt')[x/t]  \qquad t'' \subtype t'[x/t]}%
-    {At \subtype Bt''}
-\]
-we shall simply write
-\[
-  At \subtype Bt'' \;\leadsto\; t'' \subtype t'[x/t]
-\]
-perhaps indicating on the side that inheritance rule $Ax \inh Bt'$ was used,
-  with $x \defeq t$.
-Similarly,
-  instead of an application of~\eqref{proof-rule} of the form
-\[
-  \frac%
-    {At \inh^* At  \qquad t' \subtype t}%
-    {At \subtype At'}
-\]
-we shall simply write
-\[
-  At \subtype At' \;\leadsto\; t' \subtype t
-\]
-
-
-Execution proceeds in two alternating phases: simulation and rewinding.
-In the simulation phase,
-  the head traverses the tape from left to right,
-  changing it as a queue automaton would.
-Eventually, the tape runs out.
-In the rewinding phase,
-  the head traverses the tape from right to left, without changing its content.
-
-In the simulation phase, the state of the machine has the form
-\[ C_{q_i}^R L_{a_1} N L_{a_2} N \ldots L_{a_m} N EEZ
-  \subtype L_{b_1} N L_{b_2} N \ldots L_{b_n} N EEZ \]
-and it simulates the queue automaton configuration
-  \[( q_i, b_1b_2\ldots b_n a_m a_{m-1}\ldots a_1) \]
-In the rewind phase, the state of the machine has the form
-\[ C_{q_i}^L L_{b_1} N L_{b_2} N \ldots L_{b_n} N EEZ
-  \subtype L_{a_1} N L_{a_2} N \ldots L_{a_m} N EEZ \]
-and all the states of one rewind phase correspond to the same configuration
-  of the queue automaton, namely
-  \[( q_i, b_1b_2\ldots b_n a_m a_{m-1}\ldots a_1) \]
-There are two other mini-phases that help switching between simulation and rewinding;
-  these will be discussed later.
-
-\begin{example}
-To simulate the run from \autoref{ex:counting-automaton},
-  we build a class table as explained above, and ask whether
-\[ C_{q_0}^R EEZ \subtype L_0 N L_{\#} N EEZ \]
-The reader may find it useful to run through this subtyping query by hand.
-\rg{Include class table here?}
-\end{example}
-
-Let us see how the simulation phase works.
-Let $u$~and~$v$ be two words.
-Let $uN$~and~$vN$ be the corresponding strings of classes;
-  for example, $uN$ stands for for $L_{a_1}N L_{a_2} N\ldots L_{a_m} N$,
-  where $u=a_1a_2\ldots a_m$.
-Also, let us write $\rev{u}$ for the reverse of~$u$, namely $a_m\ldots a_1$.
-In the simulation phase,
-  the subtyping machine has states of the form
-  $ C_{q_i}^R \rev{u}N EEZ \subtype L_a N vN EEZ $.
-Suppose $\delta(q_i,a) = (q_j, w)$.
-Then, the subtyping machine evolves as follows:
-\begin{align*}
-  &\mathrel{\phantom{\leadsto}}
-  C_{q_i}^R \rev{u}N EEZ \subtype L_a N vN EEZ
-\\ &\leadsto
-  C_{q_j}^R wN  \rev{u}N EEZ \subtype vN EEZ
-  &&\text{by \eqref{inh:qRa}}
-\end{align*}
-This corresponds to the following execution step of the queue automaton:
-\[
-  (q_i,avu) \to (q_j, vuw)
-\]
-
-The rewind phase works similarly,
-  except we always have $q_i=q_j$ and $a=w$:
-  observe the relation between \eqref{inh:qRa}~and~\eqref{inh:qLa}.
-As a result,
-  the subtyping machine changes its state but it keeps representing
-  the same queue automaton configuration.
-
-The simulation phase ends when the subtyping machine reaches as state of the form
-  $C_q^R \rev{u}N EEZ \subtype EEZ$.
-From this point, the execution proceeds as follows:
-\begin{align*}
-  &\mathrel{\phantom{\leadsto}}
-  C_q^R \rev{u}N EEZ \subtype EEZ
-\\
-  &\leadsto EZ \subtype C_q^{RL} N \rev{u}N EEZ
-  &&\text{by \eqref{inh:qRe}}
-\\
-  &\leadsto C_q^L E E Z \subtype \rev{u}N EEZ
-  &&\text{by \eqref{inh:eqRL}}
-\end{align*}
-Afterwards, the execution proceeds with the rewind phase.
-The switch from the rewind phase to the simulation phase is performed analogously.
-
-Finally,
-  it remains to show that our class table
-  does not use multiple instantiation inheritance.
-This can be readily seen in the inheritance graph:
+Let us first check that the class table in \autoref{fig:reduction}
+  does indeed not use multiple instantiation inheritance.
+For this, we build an inheritance graph,
+  which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
 \begin{center}
 \begin{tikzpicture}[yscale=0.5]
-\node (a) at (0,0) {$L_a$};
-\node (qL) at (1,-1) {$C_q^L$};
-\node (qR) at (1,1) {$C_q^R$};
-\node (E) at (2,0) {$E$};
-\node (qLR) at (3,-1) {$C_q^{LR}$};
-\node (qRL) at (3,1) {$C_q^{RL}$};
-\foreach \x/\y in {qR/a,qL/a,qR/E,qL/E,E/qRL,E/qLR} {
-  \draw[->] (\x) -- (\y);
-}
+  \node (qilr) at (0,2) {$Q_i^{\sf LR}$};
+  \node (qirl) at (0,0) {$Q_i^{\sf RL}$};
+  \node (e) at (1,1) {$E$};
+  \node (qiwl) at (2,2) {$Q_i^{\sf wL}$};
+  \node (qiwr) at (2,0) {$Q_i^{\sf wR}$};
+  \node (ml) at (3,2) {$M^{\sf L}$};
+  \node (mr) at (3,0) {$M^{\sf R}$};
+  \node (la) at (4,2) {$L_a$};
+  \node (b) at (4,0) {$B$};
+  \node (qil) at (5,2) {$Q_i^{\sf L}$};
+  \node (qir) at (5,0) {$Q_i^{\sf R}$};
+  \draw[->] (e) -- (qilr);
+  \draw[->] (e) -- (qirl);
+  \draw[->] (qiwl) -- (e);
+  \draw[->] (qiwl) -- (ml);
+  \draw[->] (qiwl) -- (mr);
+  \draw[->] (qiwr) -- (e);
+  \draw[->] (qiwr) -- (ml);
+  \draw[->] (qiwr) -- (mr);
+  \draw[->] (qil) -- (la);
+  \draw[->] (qil) -- (b);
+  \draw[->] (qir) -- (la);
+  \draw[->] (qir) -- (b);
 \end{tikzpicture}
 \end{center}
-In this graph, each arc $A \to B$ represents
-  some inheritance rule of the form $Ax \inh Bt$.
+Recall that the Turing machine we simulate is deterministic;
+  in particular, for each $(q_i,a)$ there is a single arc $Q_i^{\sf L}\to L_a$.
+We see that all walks (which are possibly self-intersecting paths)
+  are uniquely identified by their endpoints.
 
-\rg{TODO: This simulates the run of a Turing machine,
-  but the halt is not properly detected;
-  I'm pretty sure this is just a technicality, but it must be fixed and checked.}
+\section{Discussion}
 
+\rg{TODO}
 
 \appendix
 \section{Contravariance and Wildcards}
