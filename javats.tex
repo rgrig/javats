@@ -36,9 +36,10 @@
 
 \DeclareMathOperator\dom{dom}
 
-\declaretheorem{example}
-\declaretheorem{remark}
-\declaretheorem{theorem}
+\declaretheorem[style=plain]{theorem}
+
+\declaretheorem[sibling=theorem,style=definition]{example}
+\declaretheorem[sibling=theorem,style=remark]{remark}
 
 \begin{document}
 
@@ -377,9 +378,10 @@ Finally, the ending $EE$ helps with turning around.
 The inheritance rule~\eqref{ex:ql} lets us move over a symbol.
 If we change it to
 \[
-  Q_i^{\sf R}x \inh
-    \color{darkgreen}LN\color{black}
-    \color{darkblue}Q_j^{\sf R}L'_1NL'_2N
+  \color{darkgreen}Q_i^{\sf R}\color{black}x
+  \inh
+    \color{darkgreen}LN\color{black} \;
+    \color{darkblue}Q_j^{\sf R}N \; L'_1N \; L'_2N\;
     \color{black}x
 \]
 then its effect will be to change `state' $Q_i^{\sf R}$ into $Q_j^{\sf R}$,
@@ -536,6 +538,45 @@ Recall that the Turing machine we simulate is deterministic;
   in particular, for each $(q_i,a)$ there is a single arc $Q_i^{\sf L}\to L_a$.
 We see that all walks (which are possibly self-intersecting paths)
   are uniquely identified by their endpoints.
+
+At all times,
+  the subtyping machine state contains exactly one class of the form $Q_i^s$.
+If $s$ is ${\sf wL}$
+  then the subtyping machine is moving left looking for the marker~$M^{\sf L}$;
+if $s$ is ${\sf wR}$
+  then the subtyping machine is moving right looking for the marker~$M^{\sf R}$.
+Once the marker is found,
+  the marker is erased,
+  and $Q_i^{\sf wL}$ changes into $Q_i^{\sf L}$
+  (respectively, $Q_i^{\sf wR}$ changes into $Q_i^{\sf R}$).
+
+If the subtyping machine state contains $Q_i^{\sf L}$ or $Q_i^{\sf R}$,
+  then the next symbol is the one where the head of the simulated Turing machine is.
+Say the current symbol is~$L_a$, and let us omit momentarily the padding classes~$N$.
+The symbol $L_a$ is replaced by
+\begin{align*}
+  & M^{\sf L} L_b &&\text{if $\delta(q_i,a)=(q_j,b,-1)$} \\
+  & L_b M^{\sf R} &&\text{if $\delta(q_i,a)=(q_j,b,+1)$}
+\end{align*}
+If the Turing machine does not move its head,
+  then we may replace $L_a$ by either of $M^{\sf R} L_b$~or~$L_b M^{\sf L}$:
+\autoref{fig:reduction} uses the marker
+  that points opposite to the current movement direction,
+  so that the next symbol is processed after turning once rather than twice.
+In all cases, $Q_i^{\sf L}$ changes into $Q_j^{\sf wL}$
+  (respectively, $Q_i^{\sf R}$ changes into $Q_j^{\sf wR}$).
+
+To extend the tape, we use a special class~$B$,
+  which represents the blank symbol~$\bot$.
+Whenever the Turing machine letter~$a$ over the blank symbol,
+  we write $BL_a$ if we are at the left end,
+  and we write $L_aB$ if we are at the right end.
+In addition, we also need to insert a marker,
+  depending on how the Turing machine's head moves.
+We always place the marker in-between the endpoints marked by the two $B$s.
+Thus, if we reach a $B$ while traveling left (right),
+  then we know that we must be at the left (right) end.
+(Alternatively, we could use $B^{\sf L}$~and~$B^{\sf R}$, instead of just one~$B$.)
 
 \section{Discussion}
 
