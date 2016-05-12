@@ -1,4 +1,4 @@
-\documentclass[preprint]{sigplanconf}
+\documentclass[preprint]{sigplanconf} % <<< prelude
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -71,7 +71,8 @@
 
 \maketitle
 
-\begin{abstract}
+% >>>
+\begin{abstract} % <<<
 This note proves that nominal subtyping with contravariance is undecidable
   even in the absence of multiple instantiation inheritance,
 thus solving an open problem posed by Kennedy and Pierce in~2007.
@@ -82,12 +83,20 @@ thus solving an open problem posed by Kennedy and Pierce in~2007.
 \keywords
 Java, type system, decidability
 
+% >>>
+\section{Introduction} % <<<
 
-\section{Prior Work}
+The type systems of several languages have been shown to be Turing complete:
+  Haskell has undecidable instances
+    \cite{haskell-ts-universal,haskell-ts-universal-later},
+  C++ has templates \cite{c++-ts-universal},
+  Scala has type members and generics with bounds \cite{scala-ts-universal}.
+The question of whether subtyping in Java is decidable
+  received attention in the last decade but remains yet unresolved.
+This is an interesting theoretical question,
+  but it is also of interest to compiler developers
+  \cite{kotlin-call}.
 
-It has been known that C++ templates are Turing complete \cite{cpp-templates}.
-Analogue questions for Java have received attention in the last decade,
-  without a definite answer.
 Since Java's type system is cumbersome for formal reasoning,
   several approximating type systems have been studied.
 Two of these type systems are known to be undecidable:
@@ -120,23 +129,14 @@ In this paper we show that
 \rg{TODO: Add the following bits, somehow.}
 \begin{itemize}
 \item
-  \href%
-  {https://michid.wordpress.com/2010/01/29/scala-type-level-encoding-of-the-ski-calculus/}%
-  {Scala's type system is Turing complete}%
-\item
-  \href{https://wiki.haskell.org/Type_SK}%
-    {Haskell's type system is Turing complete}
-\item
   typechecking in System~$F$ is undecidable;
   subtype checking in $F_{\subtype}$ is undecidable
 \item
   Hindley--Milner (i.e., ML type inference/checking decidable)
-\item
-  \href{https://blogs.msdn.microsoft.com/ericlippert/2007/03/28/lambda-expressions-vs-anonymous-methods-part-five/}%
-    {typechecking C${}^\sharp$ is NP-hard}
 \end{itemize}
 
-\section{Preliminaries}
+% >>>
+\section{Preliminaries} % <<<
 
 We formalize a fragment of Java's type system, following \cite{kennedy2007}.
 Java types are defined inductively:
@@ -226,8 +226,8 @@ If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts}.
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
 
-
-\section{Subtyping Machines}
+% >>>
+\section{Subtyping Machines} % <<<
 
 To bring the two formalisms closer together,
   let us define subtyping machines, by focusing on classes with arity~$\le 1$.
@@ -349,7 +349,8 @@ Some lines group together two execution steps
   we have a head traveling back-and-forth over a tape!
 \end{example}
 
-\section{Main Proof}
+% >>>
+\section{Main Proof} % <<<
 
 Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
   we construct types $t_1$, $t_2$ and a class table
@@ -578,16 +579,20 @@ Thus, if we reach a $B$ while traveling left (right),
   then we know that we must be at the left (right) end.
 (Alternatively, we could use $B^{\sf L}$~and~$B^{\sf R}$, instead of just one~$B$.)
 
-\section{Discussion}
+% >>>
+\section{Discussion} % <<<
 
 \rg{TODO}
 
+% >>>
 \appendix
-\section{Contravariance and Wildcards}
+\section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
 
 This is the text of the appendix, if you need one.
 
+% >>>
+% coda <<<
 \acks
 
 The problem was brought to our attention by \cite{cstheory-surprising}.
@@ -598,5 +603,7 @@ The problem was brought to our attention by \cite{cstheory-surprising}.
 % The bibliography should be embedded for final submission.
 \bibliography{javats}
 
-
 \end{document}
+% >>>
+% vim:spell:fmr=<<<,>>>:
+% vim:errorformat=dontfinderrors:
