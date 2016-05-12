@@ -38,8 +38,8 @@
 
 \declaretheorem[style=plain]{theorem}
 
-\declaretheorem[sibling=theorem,style=definition]{example}
-\declaretheorem[sibling=theorem,style=remark]{remark}
+\declaretheorem[sibling=theorem,style=definition,qed=\qedsymbol]{example}
+\declaretheorem[sibling=theorem,style=remark,qed=\qedsymbol]{remark}
 
 \begin{document}
 
@@ -90,7 +90,7 @@ The type systems of several languages have been shown to be Turing complete:
   Haskell has undecidable instances
     \cite{haskell-ts-universal,haskell-ts-universal-later},
   C++ has templates \cite{c++-ts-universal},
-  Scala has type members and generics with bounds \cite{scala-ts-universal}.
+  Scala has type members \cite{scala-ts-universal}.
 The question of whether subtyping in Java is decidable
   received attention in the last decade but remains yet unresolved.
 This is an interesting theoretical question,
@@ -106,17 +106,19 @@ Alas, neither of these is a subset of Java's type system:
     which is forbidden in Java;
   the reduction of \cite{wehr2009} uses bounded existential types
     in a way that goes beyond what Java wildcards can express.
+So, neither result carries over to Java.
 
 Motivated by the conjecture that Java's type system is undecidable,
   several restrictions that would enforce decidability were proposed.
 In \cite{kennedy2007},
-  certain `recursive-expansive' patterns in the inheritance are forbidden;
-  this solution was adopted in Scala.
+  certain `recursive--expansive' patterns in the inheritance are forbidden;
+  this solution was adopted in Scala,
+    whose typechecking remains undecidable for other reasons.
 In \cite{taming-wildcards},
   two (mostly) syntactic restrictions on the use of `\hbox{\tt ? super}' are imposed.
 Even more drastic alternatives have been proposed which ensure decidability:
   \cite{f-bounded} and \cite{lightweight-generics}.
-Here we prove that Java's type system is indeed undecidable.
+Here, we shall prove that Java's type system is indeed undecidable.
 
 In a separate line of work,
   \cite{det-cfg-java} show that Java's type system
@@ -242,7 +244,7 @@ For reasons that will become clear later,
   Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z \\
   Z D_n D_{n-1} \ldots D_1 &\> C_1 C_2 \ldots C_m Z
 \end{align*}
-We define an \df{execution step} $\sigma \leadsto \sigma'$ of the subtyping machine
+We define an \df{execution step} ${\cdot} \leadsto {\cdot}$ of the subtyping machine
   to correspond to one application of the proof rule~\eqref{proof-rule}:
 If
 \[
@@ -263,7 +265,8 @@ Thus, in particular,
   \color{darkgreen}C_1\color{black} x
     \inh \color{darkgreen}D_1 \color{blue}E_2 E_3 \ldots E_p \color{black} x
 \]
-we can instantiate it with $x \defeq C_2 \ldots C_m$ to enable the execution step
+then we can instantiate it with $x \defeq C_2 \ldots C_m$
+  to enable the following execution step:
 \begin{align}
 \begin{aligned}
   & Z C_m \ldots C_2 \color{darkgreen} C_1
@@ -375,6 +378,8 @@ The tape of a Turing machine will be represented by a string
 \]
 The letters are~$L$ -- we will have several of these.
 They are interspersed with $N$, which helps with the move in one direction.
+We will sometimes omit the padding with~$N$
+  when describing ideas informally.
 Finally, the ending $EE$ helps with turning around.
 The inheritance rule~\eqref{ex:ql} lets us move over a symbol.
 If we change it to
@@ -385,17 +390,20 @@ If we change it to
     \color{darkblue}Q_j^{\sf R}N \; L'_1N \; L'_2N\;
     \color{black}x
 \]
-then its effect will be to change `state' $Q_i^{\sf R}$ into $Q_j^{\sf R}$,
-  replace letter~$L$ by~$L_1L_2$,
-  and move over (towards right).
+then its effect will be
+  to change `state' $Q_i^{\sf R}$ into $Q_j^{\sf R}$,
+  replace the `letter'~$L$ by~$L_1L_2$,
+  and move to the right of $L_1L_2$
+  (ignoring padding with~$N$).
 Thus, we can use such a rule to implement most of the transition function
   of a Turing machine, except movement of the head.
 We leave the head moving back-and-forth, as it does,
   but we add two markers, $M^{\sf L}$~and~$M^{\sf R}$:
   the $M^{\sf L}$ says `the head of the Turing machine being simulated
   is on the symbol to my left'; similarly for~$M^{\sf R}$.
-Another problem is handling extending the tape;
-  for this, we add a special terminator~$B$ at both ends of the tape.
+Another problem is how to extend the tape.
+For this, we will make use of a special terminator~$B$,
+  which we at both ends of the tape.
 Finally, we need to ensure that the subtyping machine halts (soon) after
   it reaches a state simulating~$q_{\sf H}$.
 
@@ -404,6 +412,9 @@ In what follows, the notation mnemonics are as follows:
 {\sf LR} stands for `turning from left to right';
 {\sf w}~stands for `waiting'.
 \end{remark}
+
+\rg{TODO: define formally the function from subtype machine confiigurations
+  to Turing machine configurations, somewhere}
 
 As before, we have exactly one class~$Z$ of arity~$0$;
   all other classes have arity~$1$.
@@ -541,13 +552,13 @@ We see that all walks (which are possibly self-intersecting paths)
   are uniquely identified by their endpoints.
 
 At all times,
-  the subtyping machine state contains exactly one class of the form $Q_i^s$.
+  the subtyping machine configuration contains exactly one class of the form $Q_i^s$.
 If $s$ is ${\sf wL}$
-  then the subtyping machine is moving left looking for the marker~$M^{\sf L}$;
+  then the subtyping machine is moving left waiting for the marker~$M^{\sf L}$;
 if $s$ is ${\sf wR}$
-  then the subtyping machine is moving right looking for the marker~$M^{\sf R}$.
-Once the marker is found,
-  the marker is erased,
+  then the subtyping machine is moving right waiting for the marker~$M^{\sf R}$.
+Once the marker is seen,
+  it is erased,
   and $Q_i^{\sf wL}$ changes into $Q_i^{\sf L}$
   (respectively, $Q_i^{\sf wR}$ changes into $Q_i^{\sf R}$).
 
@@ -569,15 +580,18 @@ In all cases, $Q_i^{\sf L}$ changes into $Q_j^{\sf wL}$
 
 To extend the tape, we use a special class~$B$,
   which represents the blank symbol~$\bot$.
-Whenever the Turing machine letter~$a$ over the blank symbol,
-  we write $BL_a$ if we are at the left end,
-  and we write $L_aB$ if we are at the right end.
-In addition, we also need to insert a marker,
+Whenever the Turing machine writes letter~$a$ over the blank symbol,
+  the subtyping maching write $BL_a$~or~$L_aB$,
+  depending on whether it is at the left or at the right end.
+In addition,
+  the subtyping machine also writes a marker ($M^{\sf L}$~or~$M^{\sf R}$),
   depending on how the Turing machine's head moves.
 We always place the marker in-between the endpoints marked by the two $B$s.
 Thus, if we reach a $B$ while traveling left (right),
   then we know that we must be at the left (right) end.
-(Alternatively, we could use $B^{\sf L}$~and~$B^{\sf R}$, instead of just one~$B$.)
+(Alternatively,
+  we could be less careful with the placement of markers~$M$ relative to~$B$,
+  but use both $B^{\sf L}$~and~$B^{\sf R}$.)
 
 % >>>
 \section{Discussion} % <<<
