@@ -5,7 +5,7 @@
 \usepackage{amsthm}
 \usepackage{fancyvrb}
 \usepackage{microtype}
-\usepackage{thmtools}
+\usepackage{thmtools,thm-restate}
 \usepackage{tikz}
 \usepackage{xcolor}
 
@@ -37,6 +37,8 @@
 
 \newcommand*\note[3]{[\textcolor{#2}{#1}: #3]}
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
+
+\renewcommand\sectionautorefname{Section}
 
 \DeclareMathOperator\dom{dom}
 
@@ -198,9 +200,11 @@ It is also known that subtyping is decidable in the absence of contravariance
 
 
 Our main result is the following:
-\begin{theorem}\label{thm:main}
+\begin{restatable}{theorem}{thmmain}
+  \label{thm:main}
 It is undecidable whether $t \subtype t'$ according to a given class table.
-\end{theorem}
+\end{restatable}
+
 
 The proof is a direct reduction from the halting problem of Turing machines.
 %  see \cite{turing,goldreich}.
@@ -662,162 +666,25 @@ Also, the `head' $\blacktriangleright$ passes over the symbol~$S$ that it proces
 In fact, the head of the subtyping machine will keep moving back-and-forth,
   just as in \autoref{ex:<->}.
 
-\bigskip\hrule\bigskip
+The reversal of the `head' at the end of the `tape'
+  is performed exactly as in \autoref{ex:<->}.
 
-\begin{remark}
-The basic idea of the reduction is already in \autoref{ex:<->}.
-The tape of a Turing machine will be represented by a string
-\[
-  ZEE
-  N\color{darkgreen}L\color{black}
-  N\color{darkgreen}L\color{black}
-  N\color{darkgreen}L\color{black}
-  N\color{darkgreen}L\color{black}
-  N\color{darkgreen}L\color{black}
-  Q\<
-  \color{darkblue}L\color{black}N
-  \color{darkgreen}L\color{black}N
-  \color{darkgreen}L\color{black}N
-  \color{darkgreen}L\color{black}N
-  EEZ
-\]
-The letters are~$L$ -- we will have several of these.
-They are interspersed with $N$, which helps with the move in one direction.
-We will sometimes omit the padding with~$N$
-  when describing ideas informally.
-Finally, the ending $EE$ helps with turning around.
-The inheritance rule~\eqref{ex:ql} lets us move over a symbol.
-If we change it to
-\[
-  \color{darkgreen}Q_i^{\sf R}\color{black}x
-  \inh
-    \color{darkgreen}LN\color{black} \;
-    \color{darkblue}Q_j^{\sf R}N \; L'_1N \; L'_2N\;
-    \color{black}x
-\]
-then its effect will be
-  to change `state' $Q_i^{\sf R}$ into $Q_j^{\sf R}$,
-  replace the `letter'~$L$ by~$L_1L_2$,
-  and move to the right of $L_1L_2$
-  (ignoring padding with~$N$).
-Thus, we can use such a rule to implement most of the transition function
-  of a Turing machine, except movement of the head.
-We leave the head moving back-and-forth, as it does,
-  but we add two markers, $M^{\sf L}$~and~$M^{\sf R}$:
-  the $M^{\sf L}$ says `the head of the Turing machine being simulated
-  is on the symbol to my left'; similarly for~$M^{\sf R}$.
-Another problem is how to extend the tape.
-For this, we will make use of a special terminator~$B$,
-  which we at both ends of the tape.
-Finally, we need to ensure that the subtyping machine halts (soon) after
-  it reaches a state simulating~$q_{\sf H}$.
+At this point we have a head that traverses the tape back-and-forth,
+  carries with it a state,
+  and can replace a symbol on the tape by several symbols.
+It is now a simple exercise to figure out
+  how to use markers $M^{\sf L}$~and~$M^{\sf R}$ to track
+  the position of the Turing machine we simulate.
+It is also a simple exercise to figure out how to use the markers $L_\#$
+  at the endpoints of the tape in order to handle the case
+  in which the tape needs to be extended.
+Finally, it easy exercise to figure out how to make
+  the subtyping machine halt (soon) after it reaches a configuration
+  that simulates the halting state~$q_{\sf H}$ of the Turing machine.
+In fact, all these exercises are solved in \autoref{fig:reduction}.
 
-In what follows, the notation mnemonics are as follows:
-{\sf L} and {\sf R} stand for `moving left\slash right';
-{\sf LR} stands for `turning from left to right';
-{\sf w}~stands for `waiting'.
-\end{remark}
-
-\rg{TODO: define formally the function from subtype machine confiigurations
-  to Turing machine configurations, somewhere}
-
-As before, we have exactly one class~$Z$ of arity~$0$;
-  all other classes have arity~$1$.
-For each state $q_i \in Q$, we have six classes:
-  $Q_i^{\sf wL}$, $Q_i^{\sf wR}$,
-  $Q_i^{\sf L}$, $Q_i^{\sf R}$,
-  $Q_i^{\sf LR}$, and $Q_i^{\sf RL}$;
-  for each letter $a \in \Sigma$, we have a class~$L_a$.
-We also make use of five auxiliary classes:
-  $B$, $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
-
-We build the class table as in \autoref{fig:reduction}.
-We assume, without loss of generality,
-  that the domain of $T_{\sf I}$ is $\{1,\ldots,m\}$, for some $m\ge0$.
-Thus, it can be described by a word $a_1\ldots a_m$.
-We ask the following subtyping question:
-\[
-  Q_{\sf I}^{\sf wR}EEZ \subtype
-    BNM^{\sf R}NL_{a_1}N\ldots L_{a_m}N BNEEZ
-\]
-
-Let us first check that the class table in \autoref{fig:reduction}
-  does indeed not use multiple instantiation inheritance.
-For this, we build an inheritance graph,
-  which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
-\begin{center}
-\begin{tikzpicture}[yscale=0.5]
-  \node (qilr) at (0,2) {$Q_i^{\sf LR}$};
-  \node (qirl) at (0,0) {$Q_i^{\sf RL}$};
-  \node (e) at (1,1) {$E$};
-  \node (qiwl) at (2,2) {$Q_i^{\sf wL}$};
-  \node (qiwr) at (2,0) {$Q_i^{\sf wR}$};
-  \node (ml) at (3,2) {$M^{\sf L}$};
-  \node (mr) at (3,0) {$M^{\sf R}$};
-  \node (la) at (4,2) {$L_a$};
-  \node (b) at (4,0) {$B$};
-  \node (qil) at (5,2) {$Q_i^{\sf L}$};
-  \node (qir) at (5,0) {$Q_i^{\sf R}$};
-  \draw[->] (e) -- (qilr);
-  \draw[->] (e) -- (qirl);
-  \draw[->] (qiwl) -- (e);
-  \draw[->] (qiwl) -- (ml);
-  \draw[->] (qiwl) -- (mr);
-  \draw[->] (qiwr) -- (e);
-  \draw[->] (qiwr) -- (ml);
-  \draw[->] (qiwr) -- (mr);
-  \draw[->] (qil) -- (la);
-  \draw[->] (qil) -- (b);
-  \draw[->] (qir) -- (la);
-  \draw[->] (qir) -- (b);
-\end{tikzpicture}
-\end{center}
-Recall that the Turing machine we simulate is deterministic;
-  in particular, for each $(q_i,a)$ there is a single arc $Q_i^{\sf L}\to L_a$.
-We see that all walks (which are possibly self-intersecting paths)
-  are uniquely identified by their endpoints.
-
-At all times,
-  the subtyping machine configuration contains exactly one class of the form $Q_i^s$.
-If $s$ is ${\sf wL}$
-  then the subtyping machine is moving left waiting for the marker~$M^{\sf L}$;
-if $s$ is ${\sf wR}$
-  then the subtyping machine is moving right waiting for the marker~$M^{\sf R}$.
-Once the marker is seen,
-  it is erased,
-  and $Q_i^{\sf wL}$ changes into $Q_i^{\sf L}$
-  (respectively, $Q_i^{\sf wR}$ changes into $Q_i^{\sf R}$).
-
-If the subtyping machine state contains $Q_i^{\sf L}$ or $Q_i^{\sf R}$,
-  then the next symbol is the one where the head of the simulated Turing machine is.
-Say the current symbol is~$L_a$, and let us omit momentarily the padding classes~$N$.
-The symbol $L_a$ is replaced by
-\begin{align*}
-  & M^{\sf L} L_b &&\text{if $\delta(q_i,a)=(q_j,b,-1)$} \\
-  & L_b M^{\sf R} &&\text{if $\delta(q_i,a)=(q_j,b,+1)$}
-\end{align*}
-If the Turing machine does not move its head,
-  then we may replace $L_a$ by either of $M^{\sf R} L_b$~or~$L_b M^{\sf L}$:
-\autoref{fig:reduction} uses the marker
-  that points opposite to the current movement direction,
-  so that the next symbol is processed after turning once rather than twice.
-In all cases, $Q_i^{\sf L}$ changes into $Q_j^{\sf wL}$
-  (respectively, $Q_i^{\sf R}$ changes into $Q_j^{\sf wR}$).
-
-To extend the tape, we use a special class~$B$,
-  which represents the blank symbol~$\bot$.
-Whenever the Turing machine writes letter~$a$ over the blank symbol,
-  the subtyping maching write $BL_a$~or~$L_aB$,
-  depending on whether it is at the left or at the right end.
-In addition,
-  the subtyping machine also writes a marker ($M^{\sf L}$~or~$M^{\sf R}$),
-  depending on how the Turing machine's head moves.
-We always place the marker in-between the endpoints marked by the two $B$s.
-Thus, if we reach a $B$ while traveling left (right),
-  then we know that we must be at the left (right) end.
-(Alternatively,
-  we could be less careful with the placement of markers~$M$ relative to~$B$,
-  but use both $B^{\sf L}$~and~$B^{\sf R}$.)
+We have proved the main result:
+\thmmain*
 
 % >>>
 \section{Discussion} % <<<
@@ -871,11 +738,21 @@ Still, \autoref{thm:main} is primarily of theoretical interest,
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
 
-\rg{TODO}
+It well known, although perhaps not immediately clear,
+  how to encode declaration site variance using Java's wildcards.
+Consider the following Java code:
+\input{small-contravariance}
+Here, Java will check whether $B \subtype A$.
+In other words, $C$ behaves as if it is contravariant in its argument.
+
+In general,
+  the encoding of declaration site variance into use site variance is automatic.
+For a bigger example, see \autoref{fig:java<->}.
 
 \begin{figure*}
 \include{back-and-forth}
 \caption{Java code for \autoref{ex:<->}}
+\label{fig:java<->}
 \end{figure*}
 
 % >>>
