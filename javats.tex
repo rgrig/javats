@@ -23,6 +23,7 @@
 \renewcommand*\>{\mathrel{\blacktriangleright}}
 
 \newcommand*\cA{{\mathcal A}}
+\newcommand*\cQ{{\mathcal Q}}
 \newcommand*\cT{{\mathcal T}}
 \newcommand*\arity{{\it arity}}
 \newcommand*\defeq{\mathrel{:=}}
@@ -356,11 +357,86 @@ Some lines group together two execution steps
 \end{example}
 
 % >>>
-\section{Main Proof} % <<<
+\section{Main Result}\label{sec:result} % <<<
 
 Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
-  we construct types $t_1$, $t_2$ and a class table
+  we will construct types $t_1$, $t_2$ and a class table
   such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$T_{\sf I}$.
+Without loss of generality,
+  we shall assume that the domain of~$T_{\sf I}$ is $\{1,\ldots,m\}$ for some~$m\ge0$.
+We will maintain the invariant that tapes have contiguous domains,
+  so we shall represent them by words over~$\Sigma$.
+
+\begin{figure*}
+\begin{align*}
+& ZEE\, NL_{a_i} \ldots NL_{a_l} Q_s^{\sf wR}
+  \blacktriangleleft
+  L_{a_{l+1}}N \ldots L_{a_{j-1}}N\, M^{\sf R}N\, L_{a_j}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 \le l \le j-1 \le k$ and $i<j\le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_l} Q_s^{\sf wR}
+  \blacktriangleleft
+  L_{a_{l+1}}N \ldots L_{a_j}N\, M^{\sf L}N\, L_{a_{j+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 \le l \le j \le k$ and $i<j+1\le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_{j-1}}\, NM^{\sf R}\, NL_{a_j}  \ldots NL_{a_l}
+  Q_s^{\sf wR}\blacktriangleleft
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $j-1 \le l \le k$ and $i<j \le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_j}\, NM^{\sf L}\, NL_{a_{j+1}}  \ldots NL_{a_l}
+  Q_s^{\sf wR}\blacktriangleleft
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $j \le l \le k$ and $i<j+1 \le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_l}
+  Q_s^{\sf R}\blacktriangleleft
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 \le l < k$}
+\\[1ex]
+& ZEE\, NL_{a_i} \ldots NL_{a_l}
+  \blacktriangleright Q_s^{\sf wL}
+  L_{a_{l+1}}N \ldots L_{a_{j-1}}N\, M^{\sf R}N\, L_{a_j}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 \le l \le j-1 \le k$ and $i<j\le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_l}
+  \blacktriangleright Q_s^{\sf wL}
+  L_{a_{l+1}}N \ldots L_{a_j}N\, M^{\sf L}N\, L_{a_{j+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 \le l \le j \le k$ and $i<j+1\le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_{j-1}}\, NM^{\sf R}\, NL_{a_j}  \ldots NL_{a_l}
+  \blacktriangleright Q_s^{\sf wL}
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $j-1 \le l \le k$ and $i<j \le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_j}\, NM^{\sf L}\, NL_{a_{j+1}}  \ldots NL_{a_l}
+  \blacktriangleright Q_s^{\sf wL}
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $j \le l \le k$ and $i<j+1 \le k$}
+\\
+& ZEE\, NL_{a_i} \ldots NL_{a_l}
+  \blacktriangleright Q_s^{\sf L}
+  L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
+  &&\text{for $i-1 < l \le k$}
+\end{align*}
+\caption{
+  The form of configurations of the subtyping machine
+    being constructed  in \autoref{sec:result}.
+  All these subtyping machine configurations simulate the same
+    Turing machine configuration;
+    namely, $(q_s,a_{i+1}\ldots a_{k-1}, j)$.
+}
+\label{fig:configs}
+\end{figure*}
+
+The subtyping machine will have configurations
+  of one of the forms in \autoref{fig:configs}.
+All of them correspond to the Turing machine configuration
+  $(q_s,a_{i+1}\ldots a_{k-1},j)$.
+We maintain the invariant that $a_i = a_k = \#$,
+  where $\#$~is a special blank symbol.
+
+\bigskip\hrule\bigskip
 
 \begin{remark}
 The basic idea of the reduction is already in \autoref{ex:<->}.
@@ -429,7 +505,7 @@ For each state $q_i \in Q$, we have six classes:
 We also make use of five auxiliary classes:
   $B$, $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
 
-\begin{figure}
+\begin{figure*}
 \begin{align*}
 %
 Q_i^{\sf wL}x &\inh M^{\sf L} N Q_i^{\sf L} N x
@@ -472,11 +548,11 @@ Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf R} N L_b N x
   &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
 \\
 Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,1)$}
+  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
 %
 \\
 Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,1)$}
+  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
 \\
 Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf L} N L_b N x
   &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
@@ -492,11 +568,11 @@ Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N M^{\sf R} N L_b N x
   &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
 \\
 Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,1)$}
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
 %
 \\
 Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,1)$}
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
 \\
 Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf L} N L_b N x
   &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
@@ -504,9 +580,10 @@ Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf L} N L_b N x
 Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N L_b N M^{\sf L} N x
   &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
 \end{align*}
-\caption{Reduction from Turing machines to class tables}
+\caption{Class table used to simulate a Turing machine
+  $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$}
 \label{fig:reduction}
-\end{figure}
+\end{figure*}
 
 We build the class table as in \autoref{fig:reduction}.
 We assume, without loss of generality,
