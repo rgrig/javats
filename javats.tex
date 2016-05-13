@@ -470,21 +470,21 @@ If, in addition to $L_*$,
   we also read off $M^{\sf L}$, $M^{\sf R}$, $Q_s^{\sf L}$ and $Q_s^{\sf R}$,
   then we get one of
 \begin{align*}
-  L_{a_i} \ldots &\color{blue}L_{a_j}\color{black}
+  L_{a_i} \ldots L_{a_{j-1}}&\color{blue}L_{a_j}\color{black}
     M^{\sf L}
   L_{a_{j+1}} \ldots L_{a_k}
 \\
-  L_{a_i} \ldots &\color{blue}L_{a_j}\color{black}
+  L_{a_i} \ldots L_{a_{j-1}}&\color{blue}L_{a_j}\color{black}
     Q_s^{\sf L}
   L_{a_{j+1}} \ldots L_{a_k}
 \\
-  L_{a_i} \ldots L_{a_j}
+  L_{a_i} \ldots L_{a_{j-1}}
     M^{\sf R}
-  &\color{blue}L_{a_j}\color{black} \ldots L_{a_k}
+  &\color{blue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
 \\
-  L_{a_i} \ldots L_{a_j}
+  L_{a_i} \ldots L_{a_{j-1}}
     Q_s^{\sf R}
-  &\color{blue}L_{a_j}\color{black} \ldots L_{a_k}
+  &\color{blue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
 \end{align*}
 This is how we mark the position~$j$ of the head of the simulated Turing machine:
   $M^{\sf L}$~and~$Q_s^{\sf L}$ indicate that the head is on the letter to the left;
