@@ -429,12 +429,157 @@ We will maintain the invariant that tapes have contiguous domains,
 \label{fig:configs}
 \end{figure*}
 
+As before, we have exactly one class~$Z$ of arity~$0$;
+  all other classes have arity~$1$.
+For each state $q_i \in Q$, we have six classes:
+  $Q_i^{\sf wL}$, $Q_i^{\sf wR}$,
+  $Q_i^{\sf L}$, $Q_i^{\sf R}$,
+  $Q_i^{\sf LR}$, and $Q_i^{\sf RL}$;
+  for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
+Here, $\#$ is a fresh letter.
+We also make use of four auxiliary classes:
+  $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
+
 The subtyping machine will have configurations
   of one of the forms in \autoref{fig:configs}.
-All of them correspond to the Turing machine configuration
-  $(q_s,a_{i+1}\ldots a_{k-1},j)$.
-We maintain the invariant that $a_i = a_k = \#$,
-  where $\#$~is a special blank symbol.
+These configurations obey several simple invariants.
+If we read off only the symbols of the form $L_*$, we~get
+\[
+  L_{a_i} L_{a_{i+1}} \ldots L_{a_{k-1}} L_{a_k}
+\]
+This will represent the tape of a Turing machine,
+  with content $a_{i+1}\ldots a_{k-1}$.
+We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
+  in fact we impose the invariant $i<k$ and $a_i=a_k=\#$.
+
+If, in addition to $L_*$,
+  we also read off $M^{\sf L}$, $M^{\sf R}$, $Q_s^{\sf L}$ and $Q_s^{\sf R}$,
+  then we get one of
+\begin{align*}
+  L_{a_i} \ldots &\color{blue}L_{a_j}\color{black}
+    M^{\sf L}
+  L_{a_{j+1}} \ldots L_{a_k}
+\\
+  L_{a_i} \ldots &\color{blue}L_{a_j}\color{black}
+    Q_s^{\sf L}
+  L_{a_{j+1}} \ldots L_{a_k}
+\\
+  L_{a_i} \ldots L_{a_j}
+    M^{\sf R}
+  &\color{blue}L_{a_j}\color{black} \ldots L_{a_k}
+\\
+  L_{a_i} \ldots L_{a_j}
+    Q_s^{\sf R}
+  &\color{blue}L_{a_j}\color{black} \ldots L_{a_k}
+\end{align*}
+This is how we mark the position~$j$ of the head of the simulated Turing machine:
+  $M^{\sf L}$~and~$Q_s^{\sf L}$ indicate that the head is on the letter to the left;
+  $M^{\sf R}$~and~$Q_s^{\sf R}$ indicate that the head is on the letter to the right.
+The markers $M^{\sf L}$~and~$M^{\sf R}$
+  always have at least one letter on both their sides;
+the marker $Q_s^{\sf L}$ must have a letter on its left
+  (but not necessarily on it right);
+the marker $Q_s^{\sf R}$ must have a letter on its right
+  (but not necessarily on it left).
+These conditions account for the constraints on $i,j,k,l$ in \autoref{fig:configs}.
+
+If we read off only the symbols of the form
+  $Q_s^{\sf L}$, $Q_s^{\sf R}$, $Q_s^{\sf wL}$ and $Q_s^{\sf wR}$,
+  then we see that each configuration in \autoref{fig:configs}
+    contains exactly one such symbol:
+It tells us that the Turing machine we simulate is in state~$q_s$.
+
+Putting all this together,
+  we see that all configurations in \autoref{fig:configs}
+  simulate the same configuration of the Turing machine,
+  namely $(q_s,a_{i+1}\ldots a_{k-1},j)$.
+
+\smallskip
+
+\begin{figure*}
+\begin{align*}
+%
+Q_i^{\sf wL}x &\inh M^{\sf L} N Q_i^{\sf L} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+\\
+Q_i^{\sf wR}x &\inh M^{\sf R} N Q_i^{\sf R} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+%
+\\
+Q_i^{\sf wL}x &\inh M^{\sf R} N Q_i^{\sf wL} N M^{\sf R} N x
+  &&\text{for $q_i \in Q$}
+\\
+Q_i^{\sf wR}x &\inh M^{\sf L} N Q_i^{\sf wR} N M^{\sf L} N x
+  &&\text{for $q_i \in Q$}
+%
+\\
+Q_i^{\sf wL} x &\inh E Q_i^{\sf LR} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+\\
+Q_i^{\sf wR} x &\inh E Q_i^{\sf RL} N x
+  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
+%
+\\
+Q_{\sf H}^{\sf wL} x &\inh E E Z
+\\
+Q_{\sf H}^{\sf wR} x &\inh E E Z
+%
+\\
+E x &\inh Q_i^{\sf LR} N Q_i^{\sf wR} EEx
+  &&\text{for $q_i \in Q$}
+\\
+E x &\inh Q_i^{\sf RL} N Q_i^{\sf wL} EEx
+  &&\text{for $q_i \in Q$}
+%
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
+\\
+Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N L_b N M^{\sf R} N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
+%
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
+\\
+Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N L_b N M^{\sf L} N x
+  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
+%
+\\
+Q_i^{\sf L} x &\inh L_\# N Q_j^{\sf wL} N L_\# N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
+\\
+Q_i^{\sf L} x &\inh L_\# N Q_j^{\sf wL} N L_\# N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
+\\
+Q_i^{\sf L} x &\inh L_\# N Q_j^{\sf wL} N L_\# N L_b N M^{\sf R} N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
+%
+\\
+Q_i^{\sf R} x &\inh L_\# N Q_j^{\sf wR} N L_\# N M^{\sf R} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
+\\
+Q_i^{\sf R} x &\inh L_\# N Q_j^{\sf wR} N L_\# N M^{\sf L} N L_b N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
+\\
+Q_i^{\sf R} x &\inh L_\# N Q_j^{\sf wR} N L_\# N L_b N M^{\sf L} N x
+  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
+\end{align*}
+\caption{Class table used to simulate a Turing machine
+  $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$}
+\label{fig:reduction}
+\end{figure*}
+
+Now let us move to the class table,
+  which describes how the subtyping machine runs.
+The inheritance rules are given in \autoref{fig:reduction}.
+
 
 \bigskip\hrule\bigskip
 
@@ -504,86 +649,6 @@ For each state $q_i \in Q$, we have six classes:
   for each letter $a \in \Sigma$, we have a class~$L_a$.
 We also make use of five auxiliary classes:
   $B$, $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
-
-\begin{figure*}
-\begin{align*}
-%
-Q_i^{\sf wL}x &\inh M^{\sf L} N Q_i^{\sf L} N x
-  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
-\\
-Q_i^{\sf wR}x &\inh M^{\sf R} N Q_i^{\sf R} N x
-  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
-%
-\\
-Q_i^{\sf wL}x &\inh M^{\sf R} N Q_i^{\sf wL} N M^{\sf R} N x
-  &&\text{for $q_i \in Q$}
-\\
-Q_i^{\sf wR}x &\inh M^{\sf L} N Q_i^{\sf wR} N M^{\sf L} N x
-  &&\text{for $q_i \in Q$}
-%
-\\
-Q_i^{\sf wL} x &\inh E Q_i^{\sf LR} N x
-  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
-\\
-Q_i^{\sf wR} x &\inh E Q_i^{\sf RL} N x
-  &&\text{for $q_i \in Q\setminus\{q_{\sf H}\}$}
-%
-\\
-Q_{\sf H}^{\sf wL} x &\inh E E Z
-\\
-Q_{\sf H}^{\sf wR} x &\inh E E Z
-%
-\\
-E x &\inh Q_i^{\sf LR} N Q_i^{\sf wR} EEx
-  &&\text{for $q_i \in Q$}
-\\
-E x &\inh Q_i^{\sf RL} N Q_i^{\sf wL} EEx
-  &&\text{for $q_i \in Q$}
-%
-\\
-Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
-\\
-Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
-\\
-Q_i^{\sf L} x &\inh L_a N Q_j^{\sf wL} N L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
-%
-\\
-Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,+1)$}
-\\
-Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,0)$}
-\\
-Q_i^{\sf R} x &\inh L_a N Q_j^{\sf wR} N L_b N M^{\sf L} N x
-  &&\text{for $\delta(q_i,a)=(q_j,b,-1)$}
-%
-\\
-Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
-\\
-Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
-\\
-Q_i^{\sf L} x &\inh B N Q_j^{\sf wL} N B N L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
-%
-\\
-Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,+1)$}
-\\
-Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,0)$}
-\\
-Q_i^{\sf R} x &\inh B N Q_j^{\sf wR} N B N L_b N M^{\sf L} N x
-  &&\text{for $\delta(q_i,\bot)=(q_j,b,-1)$}
-\end{align*}
-\caption{Class table used to simulate a Turing machine
-  $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$}
-\label{fig:reduction}
-\end{figure*}
 
 We build the class table as in \autoref{fig:reduction}.
 We assume, without loss of generality,
