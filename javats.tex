@@ -197,7 +197,7 @@ It is also known that subtyping is decidable in the absence of contravariance
 
 
 Our main result is the following:
-\begin{theorem}
+\begin{theorem}\label{thm:main}
 It is undecidable whether $t \subtype t'$ according to a given class table.
 \end{theorem}
 
@@ -599,42 +599,49 @@ Thus, if we reach a $B$ while traveling left (right),
 % >>>
 \section{Discussion} % <<<
 
-Our result is primarily of theoretical interest,
-  finally answering a question posed almost a decade ago.
+What is the practical relevance of \autoref{thm:main}?
 
-But, does it also have practical relevance?
-Yes.
 For C, there exists a formally verified type checker in CompCert
   \cite[version~2.5]{compcert}.
-For Java, our result implies that
-  there \emph{cannot} exist a formally verified type checker.
-All Java type checkers have bugs,
-  and bugs are important at least for two reasons:
-  (1)~they are targeted by adversarial users, in security critical applications, and
-  (2)~they can be costly, in mission critical applications.
+For Java, \autoref{thm:main} implies that
+  there \emph{cannot} exist a formally verified type checker:
+All Java type checkers have bugs.
+In most applications, bugs are benign, but not so in
+  security critical applications (where users are malicious)
+  and in mission critical applications (where bugs are costly).
+Since there cannot be a totally correct Java type checker,
+  \autoref{thm:main}
+  strengthens the motivation behind research into alternative type systems,
+  such as \cite{f-bounded} and \cite{lightweight-generics}.
 
-It is perhaps hard to imagine how can the Java (sub)type checker
-  be targeted by a security attack.
+It is perhaps difficult to imagine how could the Java (sub)type checker
+  be the target of a security attack.
 However, consider a scenario in which
-  reified generics are added in a future version of Java.
-(This has been discussed for Java~10, but plans seem to be delayed.%
+  reified generics are added to a future version of Java.
+(This has been discussed for Java~10, but delayed.%
   \footnote{\url{http://openjdk.java.net/projects/valhalla/}})
 In that case,
   one needs to perform subtype checks at runtime to implement {\tt instanceof}.
 In other words,
   {\tt instanceof} becomes a potential security vulnerability
   for any Java program that uses it.
+A simple fix might be to change the specification of {\tt instanceof}
+  to allow it to throw a timeout exception.
+Let us hope that a better solution exists.
 
-To summarize, our result has two practical implications:
-(1)~If one intends to implement a formally verified type checker for Java,
-  it is \emph{necessary} to first pick a subset of Java's type system
-  that is decidable.
-(2)~If reified generics are added to Java,
+To summarize, \autoref{thm:main} has two practical implications:
+\begin{enumerate}
+\item
+If one intends to implement a formally verified type checker for Java,
+  it is \emph{necessary} to first choose a (decidable) subset of Java's type system.
+\item
+If reified generics are added to Java,
   then one needs to find some solution for not turning {\tt instanceof}
   into a security problem.
-For instance,
-  perhaps {\tt instanceof} should be allowed to throw a timeout exception.
-But, hopefully, better solutions exist.
+\end{enumerate}
+Still, \autoref{thm:main} is primarily of theoretical interest,
+  strengthening the best lower bound on Java type checking \cite{det-cfg-java},
+  and finally answering a question posed almost a decade ago \cite{kennedy2007}.
 
 % >>>
 \appendix
@@ -650,10 +657,6 @@ But, hopefully, better solutions exist.
 
 % >>>
 % coda <<<
-\acks
-
-The problem was brought to our attention by \cite{cstheory-surprising}.
-
 % We recommend abbrvnat bibliography style.
 \bibliographystyle{abbrvnat}
 
