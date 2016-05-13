@@ -5,21 +5,18 @@ interface Qlr<x> {}
 interface Qrl<x> {}
 interface E<x> extends
   Qlr<N<?super Qr<?super E<?super E<?super x>>>>>,
-  Qrl<N<?super Ql<?super E<?super E<?super x>>>>>
-{}
+  Qrl<N<?super Ql<?super E<?super E<?super x>>>>> {}
 interface Ql<x> extends
   L<N<?super Ql<?super L<?super N<?super x>>>>>,
-  E<Qlr<?super N<?super x>>>
-{}
+  E<Qlr<?super N<?super x>>> {}
 interface Qr<x> extends
   L<N<?super Qr<?super L<?super N<?super x>>>>>,
-  E<Qrl<?super N<?super x>>>
-{}
+  E<Qrl<?super N<?super x>>> {}
 
 class Y {
   void f(
       Qr<? super E<? super E<? super Z>>> a,
-      L<?super N<?super L<?super N<?super E<?super E<?super Z>>>>>> b
+      L<?super N<?super L<?super N<?super L<?super N<?super E<?super E<?super Z>>>>>>>> b
   ) {
     b = a;
   }
