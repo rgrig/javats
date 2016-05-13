@@ -12,8 +12,9 @@
 \include{pyg}
 
 \usepackage{hyperref}
-\definecolor{darkblue}{rgb}{0,0,0.4}
+\definecolor{darkred}{rgb}{0.4,0,0}
 \definecolor{darkgreen}{rgb}{0,0.4,0}
+\definecolor{darkblue}{rgb}{0,0,0.4}
 \hypersetup{colorlinks,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue}
 \hypersetup{
   pdftitle={Java Generics are Turing Complete},
@@ -134,14 +135,14 @@ To our knowledge, this is the first nontrivial lower bound directly applicable
 In this paper we show that
   Java's type system can in fact recognize recursive languages.
 
-\rg{TODO: Add the following bits, somehow.}
-\begin{itemize}
-\item
-  typechecking in System~$F$ is undecidable;
-  subtype checking in $F_{\subtype}$ is undecidable
-\item
-  Hindley--Milner (i.e., ML type inference/checking decidable)
-\end{itemize}
+%\rg{TODO: Add the following bits, somehow.}
+%\begin{itemize}
+%\item
+%  typechecking in System~$F$ is undecidable;
+%  subtype checking in $F_{\subtype}$ is undecidable
+%\item
+%  Hindley--Milner (i.e., ML type inference/checking decidable)
+%\end{itemize}
 
 % >>>
 \section{Preliminaries} % <<<
@@ -222,15 +223,21 @@ A \df{configuration} is a tuple $(q,T,i)$ of
   a state~$q$, a tape~$T$, and a tape \df{position}~$i$.
 An \df{execution step} of~$\cT$ is a transition $(q,T,i)\to(q',T',i')$ such that,
 \begin{align*}
+&
+\begin{aligned}
 \delta(q,T(i)) &=(q',a,d) \\
-i' &= i+d \\
-T'(j) &= T(j) &&\text{for $j\ne i$} \\
-T'(i) &= T(i)
+i' &= i+d 
+\end{aligned}
+&
+T'(j) &= \begin{cases}
+  T(j) &\text{if $j \ne i$} \\
+  a &\text{if $j=i$}
+\end{cases}
 \end{align*}
 for some letter~$a\in\Sigma$ and move~$d$.
 A \df{run} on input tape $T_{\sf I}$ is a sequence of execution steps
   starting from configuration $(q_{\sf I},T_{\sf I})$.
-If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts}.
+If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
 
 \begin{theorem}[\cite{turing}]
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
@@ -239,7 +246,7 @@ It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 % >>>
 \section{Subtyping Machines} % <<<
 
-To bring the two formalisms closer together,
+To bring the two formalisms closer,
   let us define subtyping machines, by focusing on classes with arity~$\le 1$.
 The configuration of a subtyping machine is a subtyping query
 \[
@@ -336,13 +343,13 @@ Then, the subtyping machine runs as follows:
 \\\leadsto^2\quad
   &ZEENLNLNLQ^{\sf R} \< EEZ
   &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
-\\\leadsto\quad
+\\\leadsto^{\phantom{1}}\quad
   &ZEENLNLNLNQ^{\sf RL} \> EZ
   &&\text{by \eqref{ex:ql}+\eqref{eq:step1}}
-\\\leadsto\quad
+\\\leadsto^{\phantom{1}}\quad
   &ZEENLNLNLN \< NQ^{\sf L}EEZ
   &&\text{by \eqref{ex:eq}+\eqref{eq:step1}}
-\\\leadsto\quad
+\\\leadsto^{\phantom{1}}\quad
   &ZEENLNLNL \> Q^{\sf L}EEZ
   &&\text{by \eqref{eq:step0}}
 \\\leadsto^2\quad
@@ -367,9 +374,12 @@ Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
   we will construct types $t_1$, $t_2$ and a class table
   such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$T_{\sf I}$.
 Without loss of generality,
-  we shall assume that the domain of~$T_{\sf I}$ is $\{1,\ldots,m\}$ for some~$m\ge0$.
-We will maintain the invariant that tapes have contiguous domains,
-  so we shall represent them by words over~$\Sigma$.
+  we shall assume that tapes start with a contiguous domain
+  $\dom(T_{\sf I})=\{1,\ldots,m\}$,
+  which implies that the domain is always of the form
+  $\dom(T)=\{i,i+1,\ldots,k\}$.
+We shall use the notation $a_ia_{i+1}\ldots a_k$ to denote the content of such tapes.
+
 
 \begin{figure*}
 \begin{align*}
@@ -454,7 +464,7 @@ If we read off only the symbols of the form $L_*$, we~get
 This will represent the tape of a Turing machine,
   with content $a_{i+1}\ldots a_{k-1}$.
 We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
-  in fact we impose the invariant $i<k$ and $a_i=a_k=\#$.
+  in fact we impose the invariant that $i<k$ and $a_i=a_k=\#$.
 
 If, in addition to $L_*$,
   we also read off $M^{\sf L}$, $M^{\sf R}$, $Q_s^{\sf L}$ and $Q_s^{\sf R}$,
@@ -494,7 +504,7 @@ If we read off only the symbols of the form
 It tells us that the Turing machine we simulate is in state~$q_s$.
 
 Putting all this together,
-  we see that all configurations in \autoref{fig:configs}
+  we see that all subtyping machine configurations in \autoref{fig:configs}
   simulate the same configuration of the Turing machine,
   namely $(q_s,a_{i+1}\ldots a_{k-1},j)$.
 
@@ -596,7 +606,7 @@ Equivalently, we can say that we start the subtyping machine from the configurat
 \]
 
 Let us first check that the class table in \autoref{fig:reduction}
-  does indeed not use multiple instantiation inheritance.
+  does not use multiple instantiation inheritance.
 For this, we build an inheritance graph,
   which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
 \begin{center}
@@ -635,7 +645,7 @@ Thus, multiple instantiations are not possible.
 The class table is large, but it is based on a few simple ideas.
 In the middle of the tape, all evolutions follow the following pattern:
 \begin{align*}
-& \alpha N Q \blacktriangleright S N \beta
+& \alpha Q \blacktriangleright S N \beta
 \\\leadsto\quad
 & \alpha N S_1 NS_2 NQ'N \blacktriangleleft N \beta
   &&\text{by \eqref{eq:step1} and a rule \eqref{eq:mid-rule}}
@@ -653,9 +663,9 @@ was used for the first execution step.
 If we ignore the padding with $N$ temporarily,
   we see that the effect is the following rewriting:
 \[
-  Q \blacktriangleright \color{darkgreen}S\color{black}
+  \color{darkred}Q \blacktriangleright \color{darkgreen}S\color{black}
   \quad\Longrightarrow\quad
-  \color{darkblue}S_1 S_2 \color{black} Q' \blacktriangleright
+  \color{darkblue}S_1 S_2 \color{darkred}Q' \blacktriangleright
 \]
 The `state' changes from~$Q$ to~$Q'$,
   and the `symbol' $S$ is replaced with $S_1S_2$.
@@ -668,6 +678,9 @@ In fact, the head of the subtyping machine will keep moving back-and-forth,
 
 The reversal of the `head' at the end of the `tape'
   is performed exactly as in \autoref{ex:<->}.
+During reversal, configurations contain $Q_s^{\sf RL}$~or~$Q_s^{\sf LR}$,
+  thus stepping outside of the set listed in \autoref{fig:configs},
+  but only temporarily.
 
 At this point we have a head that traverses the tape back-and-forth,
   carries with it a state,
@@ -678,7 +691,7 @@ It is now a simple exercise to figure out
 It is also a simple exercise to figure out how to use the markers $L_\#$
   at the endpoints of the tape in order to handle the case
   in which the tape needs to be extended.
-Finally, it easy exercise to figure out how to make
+Finally, it is an easy exercise to figure out how to make
   the subtyping machine halt (soon) after it reaches a configuration
   that simulates the halting state~$q_{\sf H}$ of the Turing machine.
 In fact, all these exercises are solved in \autoref{fig:reduction}.
@@ -748,6 +761,9 @@ In other words, $C$ behaves as if it is contravariant in its argument.
 In general,
   the encoding of declaration site variance into use site variance is automatic.
 For a bigger example, see \autoref{fig:java<->}.
+For maximum fun,
+  we recommend increasing the virtual machine stack size
+  when compiling the code in \autoref{fig:java<->}.
 
 \begin{figure*}
 \include{back-and-forth}
