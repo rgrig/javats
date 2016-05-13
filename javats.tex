@@ -3,10 +3,13 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\usepackage{fancyvrb}
 \usepackage{microtype}
 \usepackage{thmtools}
 \usepackage{tikz}
 \usepackage{xcolor}
+
+\include{pyg}
 
 \usepackage{hyperref}
 \definecolor{darkblue}{rgb}{0,0,0.4}
@@ -81,7 +84,7 @@ thus solving an open problem posed by Kennedy and Pierce in~2007.
 \category{CR-number}{subcategory}{third-level}
 
 \keywords
-Java, type system, decidability
+Java, subtype checking, decidability
 
 % >>>
 \section{Introduction} % <<<
@@ -596,14 +599,54 @@ Thus, if we reach a $B$ while traveling left (right),
 % >>>
 \section{Discussion} % <<<
 
-\rg{TODO}
+Our result is primarily of theoretical interest,
+  finally answering a question posed almost a decade ago.
+
+But, does it also have practical relevance?
+Yes.
+For C, there exists a formally verified type checker in CompCert
+  \cite[version~2.5]{compcert}.
+For Java, our result implies that
+  there \emph{cannot} exist a formally verified type checker.
+All Java type checkers have bugs,
+  and bugs are important at least for two reasons:
+  (1)~they are targeted by adversarial users, in security critical applications, and
+  (2)~they can be costly, in mission critical applications.
+
+It is perhaps hard to imagine how can the Java (sub)type checker
+  be targeted by a security attack.
+However, consider a scenario in which
+  reified generics are added in a future version of Java.
+(This has been discussed for Java~10, but plans seem to be delayed.%
+  \footnote{\url{http://openjdk.java.net/projects/valhalla/}})
+In that case,
+  one needs to perform subtype checks at runtime to implement {\tt instanceof}.
+In other words,
+  {\tt instanceof} becomes a potential security vulnerability
+  for any Java program that uses it.
+
+To summarize, our result has two practical implications:
+(1)~If one intends to implement a formally verified type checker for Java,
+  it is \emph{necessary} to first pick a subset of Java's type system
+  that is decidable.
+(2)~If reified generics are added to Java,
+  then one needs to find some solution for not turning {\tt instanceof}
+  into a security problem.
+For instance,
+  perhaps {\tt instanceof} should be allowed to throw a timeout exception.
+But, hopefully, better solutions exist.
 
 % >>>
 \appendix
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
 
-This is the text of the appendix, if you need one.
+\rg{TODO}
+
+\begin{figure*}
+\include{back-and-forth}
+\caption{Java code for \autoref{ex:<->}}
+\end{figure*}
 
 % >>>
 % coda <<<
