@@ -97,7 +97,10 @@ The type systems of several languages have been shown to be Turing complete:
   Haskell has undecidable instances
     \cite{haskell-ts-universal,haskell-ts-universal-later},
   C++ has templates \cite{c++-ts-universal},
-  Scala has type members \cite{scala-ts-universal}.
+  Scala%
+    \footnote{Scala's type system is always changing, though,
+      so Turing completeness may well be lost in future versions.}
+    has type members \cite{scala-ts-universal}.
 The question of whether subtyping in Java is decidable
   received attention in the last decade but remains yet unresolved.
 This is an interesting theoretical question,
@@ -746,6 +749,14 @@ Still, \autoref{thm:main} is primarily of theoretical interest,
   strengthening the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answering a question posed almost a decade ago \cite{kennedy2007}.
 
+\rg{Todo: In haskell they removed undecidability after it was found,
+  but kept it as an extension (jfp06).
+  In Scala, they seem to plan to remove it,
+    but only because that feature was found to lead to unsoundness
+    (dot? or scala-blog?).
+  In C++, undecidability was welcomed and embraced.
+  Also, update first para in intro.}
+
 % >>>
 \appendix
 \section{Contravariance and Wildcards} % <<<
@@ -762,8 +773,8 @@ In general,
   the encoding of declaration site variance into use site variance is automatic.
 For a bigger example, see \autoref{fig:java<->}.
 For maximum fun,
-  we recommend increasing the virtual machine stack size
-  when compiling the code in \autoref{fig:java<->}.
+  we recommend increasing the size when compiling the code in \autoref{fig:java<->}
+  (say, {\tt javac -J-Xss100M}).
 
 \begin{figure*}
 \include{back-and-forth}
