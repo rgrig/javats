@@ -644,12 +644,12 @@ Thus, multiple instantiations are not possible.
 The class table is large, but it is based on a few simple ideas.
 In the middle of the tape, all evolutions follow the following pattern:
 \begin{align*}
-& \alpha Q \blacktriangleright S N \beta
+& \alpha Q \blacktriangleleft S N \beta
 \\\leadsto\quad
-& \alpha N S_1 NS_2 NQ'N \blacktriangleleft N \beta
+& \alpha N S_1 NS_2 NQ'N \blacktriangleright N \beta
   &&\text{by \eqref{eq:step1} and a rule \eqref{eq:mid-rule}}
 \\\leadsto\quad
-& \alpha N S_1 NS_2 NQ' \blacktriangleright N \beta
+& \alpha N S_1 NS_2 NQ' \blacktriangleleft N \beta
   &&\text{by \eqref{eq:step0}}
 \end{align*}
 where $\alpha$~and~$\beta$ are some strings of symbols, and
@@ -662,16 +662,16 @@ was used for the first execution step.
 If we ignore the padding with $N$ temporarily,
   we see that the effect is the following rewriting:
 \[
-  \color{darkred}Q \blacktriangleright \color{darkgreen}S\color{black}
+  \color{darkred}Q \blacktriangleleft \color{darkgreen}S\color{black}
   \quad\Longrightarrow\quad
-  \color{darkblue}S_1 S_2 \color{darkred}Q' \blacktriangleright
+  \color{darkblue}S_1 S_2 \color{darkred}Q' \blacktriangleleft {}
 \]
 The `state' changes from~$Q$ to~$Q'$,
   and the `symbol' $S$ is replaced with $S_1S_2$.
 In the class table,
   $S$, $S_1$ and $S_2$ are
   sometimes of the form~$L_*$ and sometimes of the form~$M^*$.
-Also, the `head' $\blacktriangleright$ passes over the symbol~$S$ that it processed.
+Also, the `head' $\blacktriangleleft$ passes over the symbol~$S$ that it processed.
 In fact, the head of the subtyping machine will keep moving back-and-forth,
   just as in \autoref{ex:<->}.
 
@@ -716,8 +716,8 @@ Interestingly,
   type projection was recently found to lead to unsoundness,
   in combination with bounds on generics.
 Unlike undecidability, unsoundness spurred Scala's designers into action.
-The proposed fix for unsoundness will invalidate the known reductions
-  from lambda and SKI calculi \cite{scala-unsound-fix},
+The proposed fix for unsoundness \cite{scala-unsound-fix}
+  will invalidate the known reductions from lambda and SKI calculi,
   but other sources of undecidability may exist.
 In general,
   the formalization effort behind Scala \cite{scala-dot}
