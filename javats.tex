@@ -70,7 +70,7 @@
 %\preprintfooter{short description of paper}   % 'preprint' option specified.
 
 \title{Java Generics are Turing Complete}
-%\subtitle{Subtitle Text, if any}
+\subtitle{(short note)}
 
 \authorinfo{Radu Grigore}
            {University of Kent}
@@ -85,7 +85,7 @@ This note proves that nominal subtyping with contravariance is undecidable
 thus solving an open problem posed by Kennedy and Pierce in~2007.
 \end{abstract}
 
-\category{CR-number}{subcategory}{third-level}
+%\category{CR-number}{subcategory}{third-level}
 
 \keywords
 Java, subtype checking, decidability
@@ -94,15 +94,11 @@ Java, subtype checking, decidability
 \section{Introduction} % <<<
 
 The type systems of several languages have been shown to be Turing complete:
-  Haskell has undecidable instances
-    \cite{haskell-ts-universal,haskell-ts-universal-later},
+  Haskell has undecidable instances \cite{haskell-ts-universal},
   C++ has templates \cite{c++-ts-universal},
-  Scala%
-    \footnote{Scala's type system is always changing, though,
-      so Turing completeness may well be lost in future versions.}
-    has type members \cite{scala-ts-universal}.
-The question of whether subtyping in Java is decidable
-  received attention in the last decade but remains yet unresolved.
+  Scala has type projection \cite{scala-ts-universal}.
+The question of whether subtyping in Java is decidable seems more challenging:
+  it received attention in the last decade but remained unresolved so far.
 This is an interesting theoretical question,
   but it is also of interest to compiler developers
   \cite{kotlin-call}.
@@ -133,9 +129,9 @@ Here, we shall prove that Java's type system is indeed undecidable.
 In a separate line of work,
   \cite{det-cfg-java} show that Java's type system
     can recognize deterministic context free languages.
-To our knowledge, this is the first nontrivial lower bound directly applicable
+To my knowledge, this is the first nontrivial lower bound directly applicable
   to Java's type system.
-In this paper we show that
+In this paper we shall show that
   Java's type system can in fact recognize recursive languages.
 
 %\rg{TODO: Add the following bits, somehow.}
@@ -705,16 +701,39 @@ We have proved the main result:
 % >>>
 \section{Discussion} % <<<
 
+Let us see what happened for other languages
+  after it was found that their type systems are Turing complete.
+For Haskell,
+  the source of undecidability was banned
+    from the core language to an optional extension \cite{haskell-funcdeps}.
+For C++,
+  the discovery that templates are Turing complete
+  increased programmers' interest in using templates for meta-programming.
+For Scala,
+  the discovery that type projection can be used to encode lambda and SKI calculi
+  increased programmers' interest in using type projection for meta-programming.
+Interestingly,
+  type projection was recently found to lead to unsoundness,
+  in combination with bounds on generics.
+Unlike undecidability, unsoundness spurred Scala's designers into action.
+The proposed fix for unsoundness will invalidate the known reductions
+  from lambda and SKI calculi \cite{scala-unsound-fix},
+  but other sources of undecidability may exist.
+In general,
+  the formalization effort behind Scala \cite{scala-dot}
+  focuses on soundness, not on decidability.
+
+\smallskip
 What is the practical relevance of \autoref{thm:main}?
 
 For C, there exists a formally verified type checker in CompCert
   \cite[version~2.5]{compcert}.
 For Java, \autoref{thm:main} implies that
-  there \emph{cannot} exist a formally verified type checker:
+  there cannot exist a formally verified type checker:
 All Java type checkers have bugs.
 In most applications, bugs are benign, but not so in
-  security critical applications (where users are malicious)
-  and in mission critical applications (where bugs are costly).
+  security critical applications (where users are malicious),
+  nor in mission critical applications (where bugs are costly).
 Since there cannot be a totally correct Java type checker,
   \autoref{thm:main}
   strengthens the motivation behind research into alternative type systems,
@@ -735,29 +754,34 @@ A simple fix might be to change the specification of {\tt instanceof}
   to allow it to throw a timeout exception.
 Let us hope that a better solution exists.
 
+\smallskip
+
 To summarize, \autoref{thm:main} has two practical implications:
 \begin{enumerate}
 \item
 If one intends to implement a formally verified type checker for Java,
-  it is \emph{necessary} to first choose a (decidable) subset of Java's type system.
+  it is necessary to choose a subset of the type system that is decidable.
 \item
 If reified generics are added to Java,
   then one needs to find some solution for not turning {\tt instanceof}
   into a security problem.
 \end{enumerate}
-Still, \autoref{thm:main} is primarily of theoretical interest,
-  strengthening the best lower bound on Java type checking \cite{det-cfg-java},
-  and finally answering a question posed almost a decade ago \cite{kennedy2007}.
 
-\rg{Todo: In haskell they removed undecidability after it was found,
-  but kept it as an extension (jfp06).
-  In Scala, they seem to plan to remove it,
-    but only because that feature was found to lead to unsoundness
-    (dot? or scala-blog?).
-  In C++, undecidability was welcomed and embraced.
-  Also, update first para in intro.}
+\smallskip
+Still, \autoref{thm:main} is primarily of theoretical interest:
+  It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
+  and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
+
 
 % >>>
+\acks
+The problem formulated by \cite{kennedy2007}
+  was brought to my attention by \cite{cstheory-surprising},
+  and it started to look very interesting after I read the result of
+    \cite{det-cfg-java}.
+Stefan Kiefer provided feedback on an earlier draft.
+Nada Amin answered my questions about Scala.
+
 \appendix
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
@@ -773,14 +797,9 @@ In general,
   the encoding of declaration site variance into use site variance is automatic.
 For a bigger example, see \autoref{fig:java<->}.
 For maximum fun,
-  we recommend increasing the size when compiling the code in \autoref{fig:java<->}
-  (say, {\tt javac -J-Xss100M}).
-
-\begin{figure*}
-\include{back-and-forth}
-\caption{Java code for \autoref{ex:<->}}
-\label{fig:java<->}
-\end{figure*}
+  I recommend increasing the size of the stack
+  when compiling the code from \autoref{fig:java<->}
+  (for example, use {\tt javac -J-Xss100M}).
 
 % >>>
 % coda <<<
@@ -788,7 +807,15 @@ For maximum fun,
 \bibliographystyle{abbrvnat}
 
 % The bibliography should be embedded for final submission.
+\raggedright
 \bibliography{javats}
+
+\begin{figure*}
+\include{back-and-forth}
+\caption{Java code for \autoref{ex:<->}}
+\label{fig:java<->}
+\end{figure*}
+
 
 \end{document}
 % >>>
