@@ -3,7 +3,9 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\usepackage{booktabs}
 \usepackage{fancyvrb}
+\usepackage{flushend}
 \usepackage{microtype}
 \usepackage{thmtools,thm-restate}
 \usepackage{tikz}
@@ -216,7 +218,8 @@ A \df{Turing machine}~$\cT$
   $\Sigma$~is a finite \df{alphabet},
   and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,1\}$
     is a \df{transition function}.
-We have $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$.
+We have $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$;
+  and we have $\delta(q_{\sf H},\bot)=(q_{\sf H},a,0)$ for some~$a\in\Sigma$.
 A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
 A \df{configuration} is a tuple $(q,T,i)$ of
   a state~$q$, a tape~$T$, and a tape \df{position}~$i$.
@@ -279,7 +282,7 @@ Thus, in particular,
   \color{darkgreen}C_1\color{black} x
     \inh \color{darkgreen}D_1 \color{blue}E_2 E_3 \ldots E_p \color{black} x
 \]
-then we can instantiate it with $x \defeq C_2 \ldots C_m$
+then we can instantiate it with $x \defeq C_2 \ldots C_m Z$
   to enable the following execution step:
 \begin{align}
 \begin{aligned}
@@ -308,6 +311,7 @@ In particular, a subtyping machine halts if it reaches $Z \< Z$.
 Note that
   this halting criterion corresponds to situations in which applying~\eqref{proof-rule}
   would lead to zero subtyping proof sub-goals.
+\rg{TODO: getting stuck; correspondence with proofs.}
 
 Observe that a subtyping machine is deterministic if and only if
   its class table does not use multiple instantiation inheritance.
@@ -512,18 +516,25 @@ Putting all this together,
 \begin{figure*}
 \begin{align*}
 %
-Q_s^{\sf wL}x &\inh M^{\sf L} N Q_s^{\sf L} N x
-  &&\text{for $q_s \in Q\setminus\{q_{\sf H}\}$}
+Q_s^{\sf wL}x &\inh M^{\sf L} N Q_s^{\sf L} x
+  &&\text{for $q_s \in Q$}
 \\
-Q_s^{\sf wR}x &\inh M^{\sf R} N Q_s^{\sf R} N x
-  &&\text{for $q_s \in Q\setminus\{q_{\sf H}\}$}
+Q_s^{\sf wR}x &\inh M^{\sf R} N Q_s^{\sf R} x
+  &&\text{for $q_s \in Q$}
 %
 \\
-Q_s^{\sf wL}x &\inh M^{\sf R} N Q_s^{\sf wL} N M^{\sf R} N x
+Q_s^{\sf wL}x &\inh M^{\sf R} N Q_s^{\sf wL} M^{\sf R} N x
   &&\text{for $q_s \in Q$}
 \\
-Q_s^{\sf wR}x &\inh M^{\sf L} N Q_s^{\sf wR} N M^{\sf L} N x
+Q_s^{\sf wR}x &\inh M^{\sf L} N Q_s^{\sf wR} M^{\sf L} N x
   &&\text{for $q_s \in Q$}
+%
+\\
+Q_s^{\sf wL}x &\inh L_a N Q_s^{\sf wL} L_a N x
+  &&\text{for $q_s \in Q$ and $a \in \Sigma\cup\{\#\}$}
+\\
+Q_s^{\sf wR}x &\inh L_a N Q_s^{\sf wR} L_a N x
+  &&\text{for $q_s \in Q$ and $a \in \Sigma\cup\{\#\}$}
 %
 \\
 Q_s^{\sf wL} x &\inh E Q_s^{\sf LR} N x
@@ -545,43 +556,43 @@ E x &\inh Q_s^{\sf RL} N Q_s^{\sf wL} EEx
   &&\text{for $q_s \in Q$}
 %
 \\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} N M^{\sf L} N L_b N x
+Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} M^{\sf L} N L_b N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,-1)$}
 \\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} N M^{\sf R} N L_b N x
+Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} M^{\sf R} N L_b N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,0)$}
 \\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} N L_b N M^{\sf R} N x
+Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} L_b N M^{\sf R} N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,+1)$}
 %
 \\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} N M^{\sf R} N L_b N x
+Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} M^{\sf R} N L_b N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,+1)$}
 \\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} N M^{\sf L} N L_b N x
+Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} M^{\sf L} N L_b N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,0)$}
 \\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} N L_b N M^{\sf L} N x
+Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} L_b N M^{\sf L} N x
   &&\text{for $\delta(q_s,a)=(q_{s'},b,-1)$}
 %
 \\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} N L_\# N M^{\sf L} N L_b N x
+Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N M^{\sf L} N L_b N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,-1)$}
 \\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} N L_\# N M^{\sf R} N L_b N x
+Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N M^{\sf R} N L_b N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,0)$}
 \\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} N L_\# N L_b N M^{\sf R} N x
+Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N L_b N M^{\sf R} N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,+1)$}
 %
 \\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} N L_\# N M^{\sf R} N L_b N x
+Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N M^{\sf R} N L_b N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,+1)$}
 \\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} N L_\# N M^{\sf L} N L_b N x
+Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N M^{\sf L} N L_b N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,0)$}
 \\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} N L_\# N L_b N M^{\sf L} N x
+Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N L_b N M^{\sf L} N x
   &&\text{for $\delta(q_s,\bot)=(q_{s'},b,-1)$}
 \end{align*}
 \caption{Class table used to simulate a Turing machine
@@ -609,30 +620,26 @@ Let us first check that the class table in \autoref{fig:reduction}
 For this, we build an inheritance graph,
   which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
 \begin{center}
-\begin{tikzpicture}[yscale=0.5]
+\begin{tikzpicture}[yscale=0.5,xscale=1.5]
   \node (qilr) at (0,2) {$Q_s^{\sf LR}$};
   \node (qirl) at (0,0) {$Q_s^{\sf RL}$};
   \node (e) at (1,1) {$E$};
   \node (qiwl) at (2,2) {$Q_s^{\sf wL}$};
   \node (qiwr) at (2,0) {$Q_s^{\sf wR}$};
-  \node (ml) at (3,2) {$M^{\sf L}$};
-  \node (mr) at (3,0) {$M^{\sf R}$};
-  \node (la) at (4,2) {$L_a$};
-  \node (b) at (4,0) {$L_\#$};
+  \node (mlr) at (3.5,2) {$M^{\sf L}, M^{\sf R}$};
+  \node (la) at (3.5,0) {$L_a,L_{\#}$};
   \node (qil) at (5,2) {$Q_s^{\sf L}$};
   \node (qir) at (5,0) {$Q_s^{\sf R}$};
   \draw[->] (e) -- (qilr);
   \draw[->] (e) -- (qirl);
   \draw[->] (qiwl) -- (e);
-  \draw[->] (qiwl) -- (ml);
-  \draw[->] (qiwl) -- (mr);
+  \draw[->] (qiwl) -- (mlr);
+  \draw[->] (qiwl) -- (la);
   \draw[->] (qiwr) -- (e);
-  \draw[->] (qiwr) -- (ml);
-  \draw[->] (qiwr) -- (mr);
+  \draw[->] (qiwr) -- (mlr);
+  \draw[->] (qiwr) -- (la);
   \draw[->] (qil) -- (la);
-  \draw[->] (qil) -- (b);
   \draw[->] (qir) -- (la);
-  \draw[->] (qir) -- (b);
 \end{tikzpicture}
 \end{center}
 Recall that the Turing machine we simulate is deterministic;
@@ -646,16 +653,16 @@ In the middle of the tape, all evolutions follow the following pattern:
 \begin{align*}
 & \alpha Q \blacktriangleleft S N \beta
 \\\leadsto\quad
-& \alpha N S_1 NS_2 NQ'N \blacktriangleright N \beta
+& \alpha N S_1 NS_2 Q'N \blacktriangleright N \beta
   &&\text{by \eqref{eq:step1} and a rule \eqref{eq:mid-rule}}
 \\\leadsto\quad
-& \alpha N S_1 NS_2 NQ' \blacktriangleleft N \beta
+& \alpha N S_1 NS_2 Q' \blacktriangleleft \beta
   &&\text{by \eqref{eq:step0}}
 \end{align*}
 where $\alpha$~and~$\beta$ are some strings of symbols, and
   some inheritance rule of the form
 \begin{align}
-Qx \inh SN\,Q'N\, S_2N\, S_1N\, x
+Qx \inh SN\,Q'\, S_2N\, S_1N\, x
   \label{eq:mid-rule}
 \end{align}
 was used for the first execution step.
@@ -664,7 +671,7 @@ If we ignore the padding with $N$ temporarily,
 \[
   \color{darkred}Q \blacktriangleleft \color{darkgreen}S\color{black}
   \quad\Longrightarrow\quad
-  \color{darkblue}S_1 S_2 \color{darkred}Q' \blacktriangleleft {}
+  \color{darkgreen}S_1 S_2 \color{darkred}Q' \blacktriangleleft {}
 \]
 The `state' changes from~$Q$ to~$Q'$,
   and the `symbol' $S$ is replaced with $S_1S_2$.
@@ -697,6 +704,79 @@ In fact, all these exercises are solved in \autoref{fig:reduction}.
 
 We have proved the main result:
 \thmmain*
+
+\begin{example}
+Let us consider a Turing machine that counts in binary.
+We will feed it a tape that contains a $k$-bit number,
+  the machine will count up to $2^k-1$,
+  and then it will halt.
+We use the states $Q=\{q_{\sf I}, q_{\sf F}, q_{\sf C}, q_{\sf R}, q_{\sf H}\}$
+  and the alphabet $\Sigma=\{0,1,\Box\}$.
+The letter~$\Box$ will delimit the binary number on both sides.
+The transition function is as follows:
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$\delta$ & $q_{\sf I}$ & $q_{\sf F}$ & $q_{\sf R}$ & $q_{\sf H}$ \\
+\midrule
+0
+  & $*$
+  & $q_{\sf R},1,-1$
+  & $q_{\sf R},0,-1$
+  & $q_{\sf H},0,0$
+\\
+1
+  & $*$
+  & $q_{\sf F},0,1$
+  & $q_{\sf R},1,-1$
+  & $q_{\sf H},1,0$
+\\
+$\Box$
+  & $q_{\sf F},\Box,1$
+  & $\color{red}q_{\sf H}\color{black},\Box,0$
+  & $q_{\sf F},\Box,1$
+  & $q_{\sf H},\Box,0$
+\\
+$\bot$
+  & $*$
+  & $*$
+  & $*$
+  & $q_{\sf H},{*},0$
+\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The $*$~means `any'.)
+The machine has two interesting states:
+  in~$q_{\sf F}$, it flips a prefix $11\ldots10$ into $00\ldots01$;
+  in~$q_{\sf R}$, it rewinds to the leftmost bit.
+If the machine reaches the rightmost~$\Box$ and it is in state~$q_{\sf F}$,
+  which happens if all bits are~$1$,
+  then it halts.
+
+To simulate a run of this machine on the input tape $\Box000\Box$,
+  we will pose the following subtyping query:
+\[
+  Q_{\sf I}^{\sf wR} EEZ \subtype
+  L_\# N M^{\sf R} N L_\Box N L_0 N L_0 N L_0 N L_\Box N L_\# N EEZ
+\]
+(Because this particular machine does not extend its tape,
+  we could do without~$L_\#$.)
+The class table will contain inheritance rules as given in \autoref{fig:reduction}.
+In particular, the first few rules that will be used are the following:
+\begin{align*}
+  Q_{\sf I}^{\sf wR} x &\inh L_\# N Q_{\sf I}^{\sf wR} L_\# N x
+\\
+  Q_{\sf I}^{\sf wR} x &\inh M^{\sf R} N Q_{\sf I}^{\sf R} x
+\\
+  Q_{\sf I}^{\sf R} x &\inh L_\Box N Q_{\sf F}^{\sf wR} M^{\sf R} N L_\Box N x
+\\
+  Q_{\sf F}^{\sf wR} x &\inh L_0 N Q_{\sf F}^{\sf wR} L_0 N x
+\end{align*}
+The full Java code is too big to fit in an article,
+  but it can be found online%
+  \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}.
+\end{example}
 
 % >>>
 \section{Discussion} % <<<
@@ -774,14 +854,15 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 
 
 % >>>
-\acks
+\acks % <<<
 The problem formulated by \cite{kennedy2007}
   was brought to my attention by \cite{cstheory-surprising},
   and it started to look very interesting after I read the result of
     \cite{det-cfg-java}.
-Stefan Kiefer provided feedback on an earlier draft.
+Stefan Kiefer and Rasmus Lerchedahl Petersen provided feedback on earlier drafts.
 Nada Amin answered my questions about Scala.
 
+% >>>
 \appendix
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
@@ -791,15 +872,14 @@ It well known, although perhaps not immediately clear,
 Consider the following Java code:
 \input{small-contravariance}
 Here, Java will check whether $B \subtype A$.
-In other words, $C$ behaves as if it is contravariant in its argument.
+In other words, $C$~behaves as if it is contravariant in its argument.
 
 In general,
   the encoding of declaration site variance into use site variance is automatic.
 For a bigger example, see \autoref{fig:java<->}.
 For maximum fun,
   I recommend increasing the size of the stack
-  when compiling the code from \autoref{fig:java<->}
-  (for example, use {\tt javac -J-Xss100M}).
+  (for example, use {\tt javac -J-Xss1000M}).
 
 % >>>
 % coda <<<

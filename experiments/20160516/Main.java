@@ -1,3 +1,8 @@
+// Encodes a Turing machine that count in binary, and then halts.
+// Gives stack overflow by default.
+// If you increase the stack size (javac -J-Xss1000M Main.java),
+// then it type-checks, but it takes a *lot* of time.
+
 interface Z {}
 interface N<x> {}
 interface ML<x> {}
