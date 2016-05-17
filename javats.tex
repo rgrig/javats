@@ -327,8 +327,9 @@ Runs that get stuck correspond to failed proofs.
 The subtyping machine may be nondeterministic,
   which corresponds to situations in which one may apply proof rule~\eqref{proof-rule}
     in several ways;
-but, the subtyping machine is deterministic
-  if multiple instantiation inheritance is forbidden, which is our case.
+but,
+  if multiple instantiation inheritance is forbidden, as it is in Java,
+  then the subtyping machine is deterministic.
 There is nothing deep about subtyping machines:
   they are introduced simply because the new notation will make it much easier
   to notice certain patterns.
