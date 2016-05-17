@@ -13,11 +13,14 @@ interface Qr<x> extends
   L<N<?super Qr<?super L<?super N<?super x>>>>>,
   E<Qrl<?super N<?super x>>> {}
 
-class Y {
-  void f(
-      Qr<? super E<? super E<? super Z>>> a,
-      L<?super N<?super L<?super N<?super L<?super N<?super E<?super E<?super Z>>>>>>>> b
+class Main {
+    L<?super N<?super
+    L<?super N<?super
+    L<?super N<?super
+    E<?super E<?super Z>>>>>>>>
+  doit(
+    Qr<? super E<? super E<? super Z>>> v
   ) {
-    b = a;
+    return v;
   }
 }
