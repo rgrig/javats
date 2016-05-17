@@ -5,7 +5,7 @@
 \usepackage{amsthm}
 \usepackage{booktabs}
 \usepackage{fancyvrb}
-\usepackage{flushend}
+%\usepackage{flushend}
 \usepackage{microtype}
 \usepackage{thmtools,thm-restate}
 \usepackage{tikz}
@@ -48,6 +48,7 @@
 \declaretheorem[style=plain]{theorem}
 
 \declaretheorem[sibling=theorem,style=definition,qed=\qedsymbol]{example}
+\declaretheorem[sibling=theorem,style=plain]{proposition}
 \declaretheorem[sibling=theorem,style=remark,qed=\qedsymbol]{remark}
 
 \begin{document}
@@ -259,20 +260,35 @@ For reasons that will become clear later,
   we introduce two alternative notations for the \emph{same} configuration as above:
 \begin{align*}
   Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z \\
-  Z D_n D_{n-1} \ldots D_1 &\> C_1 C_2 \ldots C_m Z
+=\quad  Z D_n D_{n-1} \ldots D_1 &\> C_1 C_2 \ldots C_m Z
 \end{align*}
-We define an \df{execution step} ${\cdot} \leadsto {\cdot}$ of the subtyping machine
-  to correspond to one application of the proof rule~\eqref{proof-rule}:
-If
-\[
-  C_1 C_2 \ldots C_n Z \inh^* D_1 E_2 E_3 \ldots E_p Z
-\]
-then
+
+Since we restrict our attention to arity~$\le1$,
+  there are two ways in which proof rule~\eqref{proof-rule} can be applied:
+\begin{gather*}
+\frac%
+  {C_1\ldots C_mZ \inh^* Z}%
+  {\color{darkblue} C_1\ldots C_m Z \subtype Z}
+\\[1ex]
+\frac%
+  {C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ
+    \quad \color{darkblue} D_2\ldots D_nZ \subtype E_2\ldots E_pZ}%
+  {\color{darkblue} C_1\ldots C_mZ \subtype D_1\ldots D_nZ}
+\end{gather*}
+Correspondingly,
+  we define two types of \df{execution steps} ${\cdot}\leadsto{\cdot}$
+  for the subtyping machine:
 \begin{align*}
-  & Z C_m C_{m-1} \ldots C_1 \< D_1 D_2 \ldots D_n Z
-\\\leadsto\quad
-  & Z E_p E_{p-1} \ldots E_2 \> D_2 D_3 \ldots D_n Z
+  (Z C_m\ldots C_1 \< Z) \;&\leadsto\; {\bullet}
 \end{align*}
+if $C_1\ldots C_mZ \inh^* Z$, and
+\begin{align*}
+  (Z C_m \ldots C_1 \< D_1  \ldots D_n Z)
+\;\leadsto\;
+  (Z E_p \ldots E_2 \> D_2 \ldots D_n Z)
+\end{align*}
+if $C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ$.
+The special configuration~$\bullet$ is called the \df{halting} configuration.
 
 Recall that $\inh^*$ is the reflexive transitive closure of a relation
   defined by the class table.
@@ -305,16 +321,25 @@ Also, because $\inh^*$~is reflexive, the following execution step is enabled:
   \label{eq:step0}
 \end{align}
 
-A subtyping machine \df{halts}
-  if it reaches a configuration $t \< Z$ such that $t \inh^* Z$.
-In particular, a subtyping machine halts if it reaches $Z \< Z$.
-Note that
-  this halting criterion corresponds to situations in which applying~\eqref{proof-rule}
-  would lead to zero subtyping proof sub-goals.
-\rg{TODO: getting stuck; correspondence with proofs.}
+Subtyping machine runs are in one-to-one correspondence with (partial) proofs.
+Halting runs correspond to completed proofs.
+Stuck runs correspond to failed proofs.
+The subtyping machine may be nondeterministic,
+  which corresponds to situations in which one may apply proof rule~\eqref{proof-rule}
+    in several ways.
+But, the subtyping machine is deterministic
+  if multiple instantiation inheritance is forbidden, which is our case.
+There is nothing deep about subtyping machines:
+  they are introduced simply because the new notation will make it much easier
+  to notice certain patterns.
 
-Observe that a subtyping machine is deterministic if and only if
-  its class table does not use multiple instantiation inheritance.
+\begin{proposition}
+Consider a subtyping machine corresponding to a given class table.
+We have
+  \[ C_1 \ldots C_m Z \subtype D_1\ldots D_n Z \]
+if and only if there exists a halting run
+  \[ (Z C_m\ldots C_1 \< D_1\ldots D_n Z) \;\leadsto^*\; {\bullet}\]
+\end{proposition}
 
 \begin{example}\label{ex:<->}
 In preparation for the main reduction,
@@ -369,6 +394,19 @@ Some lines group together two execution steps
   so that the overall pattern is clearer:
   we have a head traveling back-and-forth over a tape!
 \end{example}
+
+\paragraph{Well-formedness.}
+\cite{kennedy2007} prove that the subtyping relation is transitive if and only if
+  certain well-formedness conditions hold.
+These conditions are also necessary for semantic soundness.
+We will only be looking at the case of arity~$\le1$ with all type arguments
+  being contravariant.
+In this case, the well-formedness condition is simply this:
+  If an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
+  then $n$~must be odd.
+See \cite{kennedy2007} for the proof.
+Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
+  are well-formed.
 
 % >>>
 \section{Main Result}\label{sec:result} % <<<
@@ -615,8 +653,9 @@ Equivalently, we can say that we start the subtyping machine from the configurat
     L_\#N\, M^{\sf R}N\, L_{a_1}N \ldots L_{a_m}N\, L_\#N\, EEZ
 \]
 
-Let us first check that the class table in \autoref{fig:reduction}
-  does not use multiple instantiation inheritance.
+It is trivial to check that the inheritance rules in \autoref{fig:reduction}
+  are well-formed.
+Now let us check whether they use multiple instantiation inheritance.
 For this, we build an inheritance graph,
   which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
 \begin{center}
