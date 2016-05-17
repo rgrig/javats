@@ -152,7 +152,7 @@ In this paper we shall show that
 We formalize a fragment of Java's type system, following \cite{kennedy2007}.
 \df{Types} are defined inductively:
   if $x$~is a (type) variable, then $x$~is a type;
-  if $C$~is a class of arity~$m$ and $t_1,\ldots,t_m$ are types,
+  if $C$~is a class of arity $m\ge0$ and $t_1,\ldots,t_m$ are types,
     then $Ct_1\ldots t_m$ is a type.
 Given a class~$C$, we write $\arity(C)$ for its arity;
 given a type~$t$, we write $\vars(t)$ for the variables occurring in~$t$.
@@ -160,18 +160,18 @@ If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
   from a finite set $\dom(\sigma)$ of variables to types;
   we write $t\sigma$ for the result of applying $\sigma$ to~$t$.
-A \df{class table} is a set of rules of the form
+A \df{class table} is a set of \df{inheritance rules} of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
 \end{align*}
 such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for $1 \le j \le n$,
-  where $m$ is $\arity(C)$ and $n$ is $\arity(D)$.
+  where $m=\arity(C)$ and $n=\arity(D)$.
 A class table defines a binary relation $\inh$ between types:
-  if $t_L \inh t_R$ is a class table rule,
+  if $t_L \inh t_R$ is an inheritance rule,
   then $t_L\sigma \inh t_R\sigma$ for all substitutions~$\sigma$.
 (Note that we slightly abuse the notation~$\inh$,
   using it both as a binary relation on types
-  and as a syntactic separator in rules of the class table.)
+  and as a syntactic separator in inheritance rules.)
 
 Java forbids \df{multiple instantiation inheritance}:
   that is, in Java,
@@ -195,7 +195,7 @@ If $t \subtype t'$,
   and $t'$~is a \df{supertype} of~$t$.
 In rule~\eqref{proof-rule},
   types $t''_*$ occur in the supertype of the goal but in the subtype of assumptions.
-In other words, we consider only the contravariant case.
+In other words, we consider only the \df{contravariant} case.
 It is known that Java's wildcards can encode declaration-site contravariance
   (see \autoref{app:use-vs-decl-variance}).
 It is also known that subtyping is decidable in the absence of contravariance
@@ -210,17 +210,16 @@ It is undecidable whether $t \subtype t'$ according to a given class table.
 
 
 The proof is a direct reduction from the halting problem of Turing machines.
-%  see \cite{turing,goldreich}.
 A \df{Turing machine}~$\cT$
   is a tuple $(Q,q_{\sf I},q_{\sf H}, \Sigma,\delta)$,
   where $Q$~is a finite set of \df{states},
-  $q_{\sf S}$~is the \df{initial state},
+  $q_{\sf I}$~is the \df{initial state},
   $q_{\sf H}$~is the \df{halt state},
   $\Sigma$~is a finite \df{alphabet},
   and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,+1\}$
     is a \df{transition function}.
-We have $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$;
-  and we have $\delta(q_{\sf H},\bot)=(q_{\sf H},a,0)$ for some~$a\in\Sigma$.
+We require $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$,
+  and $\delta(q_{\sf H},\bot)=(q_{\sf H},a,0)$ for some~$a\in\Sigma$.
 A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
 A \df{configuration} is a tuple $(q,T,i)$ of
   a state~$q$, a tape~$T$, and a tape \df{position}~$i$.
@@ -400,9 +399,9 @@ Some lines group together two execution steps
 \cite{kennedy2007} prove that the subtyping relation is transitive if and only if
   certain well-formedness conditions hold.
 These conditions are also necessary for semantic soundness.
-We will only be looking at the case of arity~$\le1$ with all type arguments
-  being contravariant.
-In this case, the well-formedness condition is simply this:
+We are looking at the case of arity~$\le1$,
+  with all type arguments contravariant.
+In our case, the well-formedness condition is simply this:
   If an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
   then $n$~must be odd.
 See \cite{kennedy2007} for the proof.
@@ -490,7 +489,7 @@ As before, we have exactly one class~$Z$ of arity~$0$;
 For each state $q_s \in Q$, we have six classes:
   $Q_s^{\sf wL}$, $Q_s^{\sf wR}$,
   $Q_s^{\sf L}$, $Q_s^{\sf R}$,
-  $Q_s^{\sf LR}$, and $Q_s^{\sf RL}$;
+  $Q_s^{\sf LR}$ and $Q_s^{\sf RL}$;
   for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
 Here, $\#$ is a fresh letter.
 We also make use of four auxiliary classes:
@@ -750,7 +749,7 @@ Let us consider a Turing machine that counts in binary.
 We will feed it a tape that contains a $k$-bit number,
   the machine will count up to $2^k-1$,
   and then it will halt.
-We use the states $Q=\{q_{\sf I}, q_{\sf F}, q_{\sf C}, q_{\sf R}, q_{\sf H}\}$
+We use the states $Q=\{q_{\sf I}, q_{\sf F}, q_{\sf R}, q_{\sf H}\}$
   and the alphabet $\Sigma=\{0,1,\Box\}$.
 The letter~$\Box$ will delimit the binary number on both sides.
 The transition function is as follows:
@@ -812,6 +811,8 @@ In particular, the first few rules that will be used are the following:
   Q_{\sf I}^{\sf R} x &\inh L_\Box N Q_{\sf F}^{\sf wR} M^{\sf R} N L_\Box N x
 \\
   Q_{\sf F}^{\sf wR} x &\inh L_0 N Q_{\sf F}^{\sf wR} L_0 N x
+\\
+  &\vdots
 \end{align*}
 The full Java code is too big to fit in an article,
   but it can be found online%
@@ -907,7 +908,7 @@ Nada Amin answered my questions about Scala.
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
 
-It well known, although perhaps not immediately clear,
+It is well known, although perhaps not immediately clear,
   how to encode declaration site variance using Java's wildcards.
 Consider the following Java code:
 \input{small-contravariance}
@@ -918,8 +919,8 @@ In general,
   the encoding of declaration site variance into use site variance is automatic.
 For a bigger example, see \autoref{fig:java<->}.
 For maximum fun,
-  I recommend increasing the size of the stack
-  (for example, use {\tt javac -J-Xss100M}).
+  I recommend increasing the size of the stack;
+  for example, use {\tt javac -J-Xss100M}.
 
 % >>>
 % coda <<<
