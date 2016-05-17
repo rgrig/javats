@@ -150,12 +150,12 @@ In this paper we shall show that
 \section{Preliminaries} % <<<
 
 We formalize a fragment of Java's type system, following \cite{kennedy2007}.
-Java types are defined inductively:
-  if $x$~is a (type) variable, then $x$~is a Java type;
-  if $C$~is a class of arity~$m$ and $t_1,\ldots,t_m$ are Java types,
-    then $Ct_1\ldots t_m$ is a Java type.
-Given a class~$C$, we write $\arity(C)$ for its arity.
-Given a type~$t$, we write $\vars(t)$ for the variables occurring in~$t$.
+\df{Types} are defined inductively:
+  if $x$~is a (type) variable, then $x$~is a type;
+  if $C$~is a class of arity~$m$ and $t_1,\ldots,t_m$ are types,
+    then $Ct_1\ldots t_m$ is a type.
+Given a class~$C$, we write $\arity(C)$ for its arity;
+given a type~$t$, we write $\vars(t)$ for the variables occurring in~$t$.
 If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
   from a finite set $\dom(\sigma)$ of variables to types;
@@ -217,7 +217,7 @@ A \df{Turing machine}~$\cT$
   $q_{\sf S}$~is the \df{initial state},
   $q_{\sf H}$~is the \df{halt state},
   $\Sigma$~is a finite \df{alphabet},
-  and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,1\}$
+  and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,+1\}$
     is a \df{transition function}.
 We have $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$;
   and we have $\delta(q_{\sf H},\bot)=(q_{\sf H},a,0)$ for some~$a\in\Sigma$.
@@ -237,7 +237,7 @@ T'(j) &= \begin{cases}
   a &\text{if $j=i$}
 \end{cases}
 \end{align*}
-for some letter~$a\in\Sigma$ and move~$d$.
+for some letter~$a\in\Sigma$ and move~$d\in\{-1,0,+1\}$.
 A \df{run} on input tape $T_{\sf I}$ is a sequence of execution steps
   starting from configuration $(q_{\sf I},T_{\sf I},1)$.
 If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
