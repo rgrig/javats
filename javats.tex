@@ -268,24 +268,25 @@ Since we restrict our attention to arity~$\le1$,
 \begin{gather*}
 \frac%
   {C_1\ldots C_mZ \inh^* Z}%
-  {\color{darkblue} C_1\ldots C_m Z \subtype Z}
+  {\color{darkgreen} C_1\ldots C_m Z \subtype Z}
 \\[1ex]
 \frac%
   {C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ
-    \quad \color{darkblue} D_2\ldots D_nZ \subtype E_2\ldots E_pZ}%
-  {\color{darkblue} C_1\ldots C_mZ \subtype D_1\ldots D_nZ}
+    \quad \color{blue} D_2\ldots D_nZ \subtype E_2\ldots E_pZ}%
+  {\color{darkgreen} C_1\ldots C_mZ \subtype D_1\ldots D_nZ}
 \end{gather*}
 Correspondingly,
   we define two types of \df{execution steps} ${\cdot}\leadsto{\cdot}$
   for the subtyping machine:
 \begin{align*}
-  (Z C_m\ldots C_1 \< Z) \;&\leadsto\; {\bullet}
+  (\color{darkgreen}Z C_m\ldots C_1 \< Z\color{black})
+  \;&\leadsto\; {\bullet}
 \end{align*}
 if $C_1\ldots C_mZ \inh^* Z$, and
 \begin{align*}
-  (Z C_m \ldots C_1 \< D_1  \ldots D_n Z)
+  (\color{darkgreen}Z C_m \ldots C_1 \< D_1  \ldots D_n Z\color{black})
 \;\leadsto\;
-  (Z E_p \ldots E_2 \> D_2 \ldots D_n Z)
+  (\color{blue}Z E_p \ldots E_2 \> D_2 \ldots D_n Z\color{black})
 \end{align*}
 if $C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ$.
 The special configuration~$\bullet$ is called the \df{halting} configuration.
@@ -321,20 +322,20 @@ Also, because $\inh^*$~is reflexive, the following execution step is enabled:
   \label{eq:step0}
 \end{align}
 
-Subtyping machine runs are in one-to-one correspondence with (partial) proofs.
-Halting runs correspond to completed proofs.
-Stuck runs correspond to failed proofs.
+The runs of subtyping machines correspond to (partial) proofs.
+Runs that halt correspond to completed proofs.
+Runs that get stuck correspond to failed proofs.
 The subtyping machine may be nondeterministic,
   which corresponds to situations in which one may apply proof rule~\eqref{proof-rule}
-    in several ways.
-But, the subtyping machine is deterministic
+    in several ways;
+but, the subtyping machine is deterministic
   if multiple instantiation inheritance is forbidden, which is our case.
 There is nothing deep about subtyping machines:
   they are introduced simply because the new notation will make it much easier
   to notice certain patterns.
 
 \begin{proposition}
-Consider a subtyping machine corresponding to a given class table.
+Consider a subtyping machine described by a given class table.
 We have
   \[ C_1 \ldots C_m Z \subtype D_1\ldots D_n Z \]
 if and only if there exists a halting run
@@ -918,7 +919,7 @@ In general,
 For a bigger example, see \autoref{fig:java<->}.
 For maximum fun,
   I recommend increasing the size of the stack
-  (for example, use {\tt javac -J-Xss1000M}).
+  (for example, use {\tt javac -J-Xss100M}).
 
 % >>>
 % coda <<<
