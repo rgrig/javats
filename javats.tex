@@ -1,3 +1,4 @@
+\pdfoutput=1
 \documentclass[preprint]{sigplanconf} % <<< prelude
 
 \usepackage{amsmath}
@@ -42,6 +43,7 @@
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
 
 \renewcommand\sectionautorefname{Section}
+\renewcommand\subsectionautorefname{Section}
 
 \DeclareMathOperator\dom{dom}
 
@@ -137,14 +139,7 @@ To my knowledge, this is the first nontrivial lower bound directly applicable
 In this paper we shall show that
   Java's type system can in fact recognize recursive languages.
 
-%\rg{TODO: Add the following bits, somehow.}
-%\begin{itemize}
-%\item
-%  typechecking in System~$F$ is undecidable;
-%  subtype checking in $F_{\subtype}$ is undecidable
-%\item
-%  Hindley--Milner (i.e., ML type inference/checking decidable)
-%\end{itemize}
+\rg{TODO: Add roadmap.}
 
 % >>>
 \section{Preliminaries} % <<<
@@ -745,7 +740,24 @@ In fact, all these exercises are solved in \autoref{fig:reduction}.
 We have proved the main result:
 \thmmain*
 
-\begin{example}
+\rg{TODO: Give bounds on the reduction (proposition).}
+
+% >>>
+\section{Examples and Applications}\label{sec:applications} % <<<
+
+\autoref{thm:main} gives a strong lower bound
+  for the complexity of (sub)type checking in Java.
+In this section,
+  we shall look at three examples that concretely exhibit
+  exponential behaviour (\autoref{sec:counting}),
+  nonprimitive recursive behavior (\autoref{sec:ackermann}), and
+  nontermination (\autoref{sec:zfc}).
+Finally, we strengthen the result of \cite{det-cfg-java},
+  with a construction that may be useful in implementing fluent interfaces
+  (\autoref{sec:fluent}).
+
+\subsection{Counting in Binary} \label{sec:counting} % <<<
+
 Let us consider a Turing machine that counts in binary.
 We will feed it a tape that contains a $k$-bit number,
   the machine will count up to $2^k-1$,
@@ -817,9 +829,33 @@ In particular, the first few rules that will be used are the following:
 \end{align*}
 The full Java code is too big to fit in an article,
   but it can be found online%
-  \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}.
-\end{example}
+  \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}
 
+% >>>
+
+\subsection{Computing Ackermann} \label{sec:ackermann} % <<<
+
+\rg{TODO}
+
+% >>>
+\subsection{Is ZFC consistent?} \label{sec:zfc} % <<<
+
+\rg{TODO}
+
+% >>>
+\subsection{Fluent Interfaces} \label{sec:fluent} % <<<
+
+A \df{fluent interface} is one that encourages
+  a style of programming that chains method calls,
+  as in
+\input{guava}
+Such interfaces can be seen as an easy way
+  to implement a DSL (domain specific language), using Java as a host language.
+In particular, we can see method names as tokens.
+
+
+
+% >>>
 % >>>
 \section{Discussion} % <<<
 
@@ -894,6 +930,33 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
   It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
 
+
+% >>>
+\section{Related Work} % <<<
+
+\rg{TODO: More in-depth discussion of related work.}
+\begin{itemize}
+\item
+  reduction of \cite{kennedy2007}; nondeterminism vs determinism
+\item
+  decidable alternatives;
+  explain clearly that we use a model of the real thing,
+  that for decidability we want the model to be more expressive
+    (which is tricky to get right!),
+  and that for undecidability we want the model to be less expressive
+    (which is easier to get right)
+\item
+  typechecking in System~$F$ is undecidable;
+  subtype checking in $F_{\subtype}$ is undecidable
+\item
+  Hindley--Milner (i.e., ML type inference/checking decidable)
+\end{itemize}
+
+
+% >>>
+\section{Conclusions} % <<<
+
+\rg{TODO: Briefly summarize the content.}
 
 % >>>
 \acks % <<<
