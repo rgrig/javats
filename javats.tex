@@ -27,6 +27,7 @@
 \renewcommand*\>{\mathrel{\blacktriangleright}}
 
 \newcommand*\cA{{\mathcal A}}
+\newcommand*\cL{{\mathcal L}}
 \newcommand*\cQ{{\mathcal Q}}
 \newcommand*\cT{{\mathcal T}}
 \newcommand*\arity{{\it arity}}
@@ -835,25 +836,88 @@ The full Java code is too big to fit in an article,
 
 \subsection{Computing Ackermann} \label{sec:ackermann} % <<<
 
-\rg{TODO}
+\rg{TODO: Implement Ackermann, the way \cite{schnoebelen} does;
+i.e., tail recursive.
+I'll probably need a compiler for this one,
+  but procedure calls aren't needed -- because tail recursive.}
 
 % >>>
 \subsection{Is ZFC consistent?} \label{sec:zfc} % <<<
 
-\rg{TODO}
+\rg{TODO: Compile the Turing machine from \cite{busybeaver} (or a newer one)
+to a Java program.
+If that program compiles, math is in trouble.}
 
 % >>>
 \subsection{Fluent Interfaces} \label{sec:fluent} % <<<
 
-A \df{fluent interface} is one that encourages
-  a style of programming that chains method calls,
-  as in
-\input{guava}
-Such interfaces can be seen as an easy way
-  to implement a DSL (domain specific language), using Java as a host language.
-In particular, we can see method names as tokens.
+Consider a Java library.
+We say that it has a \df{fluent interface}
+  when it encourages its users to chain method calls:
+  $f().g().h()$.
+Programs written in the fluent style are more readable
+  than programs written in the traditional, sequential style:
+  $f(); g(); h()$.
+Why?
+In the fluent style,
+  the order in which methods are called is constrained by the type checker.
+If the library is well designed,
+  its types will constrain the chains of method calls
+  such that they are easy to read and understand.
+In the traditional style,
+  we cannot use the type checker to enforce a readable style.
 
+\cite{det-cfg-java} propose a principled method for designing fluent interfaces.
+We start by describing the allowed chains of methods using a context free grammar:
+  method names are tokens,
+  and allowed chains of method names
+    are words in the corresponding context free language.
+Their main result is the following:
 
+\begin{theorem}[\cite{det-cfg-java}]
+Given are a set~$\Sigma$ of method names,
+  and a deterministic context free grammar that describes a language
+    $\cL\subseteq\Sigma^*$.
+There exist
+  Java class definitions,
+  a type~${\it Type}$,
+  and expressions ${\it Start}$, ${\it Stop}$
+such that the code
+\[ {\it Type}\; \ell \quad=\quad
+  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
+type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
+\end{theorem}
+
+Their proof is constructive:
+  we can extract from it a kind of parser generator,
+  which reads a deterministic context free grammar
+  and generates the desired Java classes.
+(The parts $\it Type$, $\it Start$ and $\it Stop$ are trivial to generate.)
+Unfortunately,
+  the generated code could be exponentially larger than the given grammar,
+  because it relies on a conversion from deterministic pushdown automata
+    to jump-deterministic pushdown automata \cite{courcelle}.
+Based on \autoref{thm:main},
+  we can give a similar but stronger result:
+  (a)~the context free grammar will not be required to be deterministic, and
+  (b)~the generated code will be guaranteed
+    to be polynomial in the size of the grammar.
+
+\begin{theorem}
+Given is a context free grammar~$G$
+  that describes a language $\cL\subseteq\Sigma^*$
+  over an alphabet~$\Sigma$ of method names.
+We can construct Java class definitions such that
+\[ {\it Type}\; x
+  \quad=\quad
+  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop}
+\]
+type checks if and only if $f^{(1)}\ldots f^{(m)}\in\cL$.
+Moreover, the size of the class definitions is polynomial in the size of~$G$.
+\end{theorem}
+
+\rg{The idea is to implement a Turing machine which in turn
+  implements the CYK parsing algorithm.}
 
 % >>>
 % >>>
@@ -911,6 +975,8 @@ In other words,
 A simple fix might be to change the specification of {\tt instanceof}
   to allow it to throw a timeout exception.
 Let us hope that a better solution exists.
+
+\rg{TODO: discuss the `parser generator' for fluent interfaces}
 
 \smallskip
 
