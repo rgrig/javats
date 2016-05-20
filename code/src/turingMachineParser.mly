@@ -4,6 +4,7 @@
 
 %token ALPHABET
 %token CLOSE
+%token EOF
 %token HALT
 %token LEFT
 %token OPEN
@@ -15,41 +16,44 @@
 
 %token <string> ID
 
-%start <unit> machine
+%start <TuringMachine.machine> machine
 
 %%
 
 machine:
-  states_declaration
-  alphabet_declaration
-  transition_function
-  {()}
+  s=states_declaration
+  a=alphabet_declaration
+  t=transition_function
+  EOF
+   {{ T.states = s; alphabet = a; transitions = t }}
 ;
 
 states_declaration:
-  STATES delimited(OPEN, list(ID), CLOSE)
-  {()}
+  STATES s=delimited(OPEN, list(ID), CLOSE)
+    { s }
 ;
 
 alphabet_declaration:
-  ALPHABET delimited(OPEN, list(ID), CLOSE)
-  {()}
+  ALPHABET a=delimited(OPEN, list(ID), CLOSE)
+    { a }
 ;
 
 transition_function:
-  TRANSITIONS delimited(OPEN, list(transition), CLOSE)
-  {()}
+  TRANSITIONS t=delimited(OPEN, list(transition), CLOSE)
+    { t }
 ;
 
 transition:
-    ID ID TO ID ID direction {()}
-  | ID ID TO HALT {()}
+    old_state=ID old_letter=ID TO new_state=ID new_letter=ID d=direction
+      { (old_state, old_letter, new_state, new_letter, d) }
+  | old_state=ID old_letter=ID TO HALT
+      { (old_state, old_letter, "halt", "blank", T.Stay) }
 ;
 
 direction:
-    LEFT {()}
-  | RIGHT {()}
-  | STAY {()}
+    LEFT  { T.Left }
+  | RIGHT { T.Right }
+  | STAY  { T.Stay }
 ;
 
 

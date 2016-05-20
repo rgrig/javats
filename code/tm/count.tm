@@ -1,11 +1,11 @@
-states { flip rewind }
-alphabet { b0 b1 end }
-transitions {
-  start end -> flip end right
-  flip b0 -> rewind b1 left
-  flip b1 -> flip b0 right
-  flip end -> halt
-  rewind b0 -> rewind b0 left
-  rewind b1 -> rewind b1 left
-  rewind end -> flip end right
+States { flip rewind }
+Alphabet { b0 b1 end }
+Transitions {
+  start end -> flip end Right
+  flip b0 -> rewind b1 Left
+  flip b1 -> flip b0 Right
+  flip end -> Halt
+  rewind b0 -> rewind b0 Left
+  rewind b1 -> rewind b1 Left
+  rewind end -> flip end Right
 }
