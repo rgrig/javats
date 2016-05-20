@@ -25,7 +25,7 @@ machine:
   a=alphabet_declaration
   t=transition_function
   EOF
-   {{ T.states = s; alphabet = T.hash_letter :: a; transitions = t }}
+   { T.fix { T.states = s; alphabet = a; transitions = t }}
 ;
 
 states_declaration:
@@ -47,7 +47,7 @@ transition:
     old_state=ID old_letter=ID TO new_state=ID new_letter=ID d=direction
       { (old_state, old_letter, new_state, new_letter, d) }
   | old_state=ID old_letter=ID TO HALT
-      { (old_state, old_letter, "halt", T.hash_letter, T.Stay) }
+      { (old_state, old_letter, T.halt_state, T.hash_letter, T.Stay) }
 ;
 
 direction:

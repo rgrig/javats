@@ -1,7 +1,6 @@
 open Format
 
 module T = TuringMachine
-module Tops = TuringMachineOps
 
 let (&) f x =
   f x
@@ -55,33 +54,48 @@ let pp_body c f tm =
     fprintf f "@\n%s<?super %s> %s() {return null;}" n c n in
   let pn f (n1,n2) =
     fprintf f "@\nC%s<?super N<?super %s>> %s() {return null;}" n1 c n2 in
-  (* XXX fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm); *)
+  fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
   let mkp n = ("L"^n, n) in
-  let ls = (* XXX ("ML", "ML") :: ("MR", "MR") :: *) List.map mkp tm.T.alphabet in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: List.map mkp tm.T.alphabet in
   fprintf f "%a" (pp_list pn) ls
 
-let pp_interface f (c, ps, tm) =
-  fprintf f "@\n@[<2>interface %s" c;
-  if ps <> [] then begin
-    let pp_parent f x = fprintf f "@\n%s" x in
-    fprintf f " extends%a@]@\n@[<2>" (pp_list_sep "," pp_parent) ps
-  end;
-  fprintf f " {}@]"
+let pp_builder f tm =
+  let p f n =
+    fprintf f "@\nabstract %s %s();" (mk "Builder" & mks n "x") n in
+  let pn f (n1,n2) =
+    fprintf f "@\nabstract %s %s();" (mk "Builder" & mks n1 & mks "N" "x") n2 in
+  let mkp n = ("L"^n, n) in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: List.map mkp tm.T.alphabet in
+  fprintf f "@\n@[<2>abstract class Builder<x> {";
+  fprintf f "@\nabstract x build();";
+  fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
+  fprintf f "%a" (pp_list pn) ls;
+  fprintf f "@]@\n}"
+
 
 let pp_class f (c, tm) =
   fprintf f "@\n@[<2>class C%s implements %s {%a@]@\n}"
     c c (pp_body c) tm
 
+let pp_interface f (c, ps, tm) =
+  fprintf f "@\n@[<2>interface %s" c;
+  if ps <> [] then begin
+    let pp_parent f x = fprintf f "@\n%s" x in
+    fprintf f " extends%a" (pp_list_sep "," pp_parent) ps
+  end;
+  fprintf f " {}@]"
+(*  pp_class f (c, tm) *)
+
 let pp_q_w d1 d2 tm f c =
-  let p1 = mk ("M"^d1) & mks "N" & mk ("Q"^d1^c) & "x" in
-  let p2 =  mk ("M"^d2) & mks "N" & mk ("QW"^d1^c) & mks ("M"^d2) & mk "N" & "x" in
+  let p1 = mk ("M"^d1) & mks "N" & mks ("Q"^d1^c) & "x" in
+  let p2 =  mk ("M"^d2) & mks "N" & mk ("QW"^d1^c) & mks ("M"^d2) & mks "N" & "x" in
   let p3 a =
-    mk ("L"^a) & mks "N" & mks ("QW"^d1^c) & mks ("L"^a) & mk "N" & "x" in
+    mk ("L"^a) & mks "N" & mks ("QW"^d1^c) & mks ("L"^a) & mks "N" & "x" in
   let p4 =
     if c = T.halt_state then
-      mk "E" & mks ("QL"^d2^c) & mk "N" & "x"
+      mk "E" & mks "E" & "Z"
     else
-      mk "E" & mks "E" & "Z" in
+      mk "E" & mks ("Q"^d1^d2^c) & mks "N" & "x" in
   let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
   pp_interface f ("QW"^d1^c^"<x>", ps, tm)
 
@@ -98,13 +112,13 @@ let pp_q d1 d2 tm f c =
           if ol = T.hash_letter
           then mks ("L"^ol) & mks "N" & p
           else p in
-        mk ("L"^ol) & mks "N" & mks ("QW"^d1^c) & p in
+        mk ("L"^ol) & mks "N" & mks ("QW"^d1^nq) & p in
       if desc d = d1 then
-        pre & mks ("M"^d1) & mks "N" & mks ("L"^nl) & mk "N" & "x"
+        pre & mks ("M"^d1) & mks "N" & mks ("L"^nl) & mks "N" & "x"
       else if desc d = "S" then
-        pre & mks ("M"^d2) & mks "N" & mks ("L"^nl) & mk "N" & "x"
+        pre & mks ("M"^d2) & mks "N" & mks ("L"^nl) & mks "N" & "x"
       else
-        pre & mks ("L"^nl) & mks "N" & mks ("M"^d2) & mk "N" & "x"
+        pre & mks ("L"^nl) & mks "N" & mks ("M"^d2) & mks "N" & "x"
     end :: acc) in
   let ps = List.fold_left get_p [] tm.T.transitions in
   pp_interface f ("Q"^d1^c^"<x>", ps, tm)
@@ -127,9 +141,9 @@ let pp_mr f tm = pp_interface f ("MR<x>", [], tm)
 
 let pp_e f tm =
   let mk_l x =
-    mk ("QLR"^x) & mks "N" & mks ("QWR"^x) & mks "E" & mk "E" "x" in
+    mk ("QLR"^x) & mks "N" & mks ("QWR"^x) & mks "E" & mks "E" "x" in
   let mk_r x =
-    mk ("QRL"^x) & mks "N" & mks ("QWL"^x) & mks "E" & mk "E" "x" in
+    mk ("QRL"^x) & mks "N" & mks ("QWL"^x) & mks "E" & mks "E" "x" in
   let ps = List.map mk_l tm.T.states @ List.map mk_r tm.T.states in
   pp_interface f ("E<x>", ps, tm)
 
@@ -144,14 +158,11 @@ let pp_qs f tm =
     (pp_list (pp_q_rl tm)) cs
 
 let pp_ls f tm =
-  let pi f c = pp_interface f ("L"^c^"<x>", [], tm) in
-  let pc f c = pp_class f ("L"^c^"<x>", tm) in
-  fprintf f "%a%a"
-    (pp_list pi) tm.T.alphabet
-    (pp_list pc) tm.T.alphabet
+  let p f c = pp_interface f ("L"^c^"<x>", [], tm) in
+  fprintf f "%a" (pp_list p) tm.T.alphabet
 
 let pp_tm f tm =
-  fprintf f "%a%a%a%a%a%a%a@\n"
+  fprintf f "%a%a%a%a%a%a%a%a@\n"
     pp_z tm
     pp_n tm
     pp_e tm
@@ -159,6 +170,7 @@ let pp_tm f tm =
     pp_mr tm
     pp_qs tm
     pp_ls tm
+    pp_builder tm
 
 let print_java fn tm =
   let oc = open_out fn in

@@ -1,34 +1,27 @@
-interface Z {}
-interface E<x> {}
-interface L0<x> {}
-interface L1<x> {}
-
-class cZ implements Z {
-  static cZ Start;
-  cE<? super Z> E() { return null; }
-  cL0<? super Z> L0() { return null; }
-  cL1<? super Z> L1() { return null; }
+interface Z {
+  E<? super Z> E();
+  L0<? super Z> L0();
+  L1<? super Z> L1();
 }
-class cE<x> implements E<x> {
-  cE<? super E<x>> E() { return null; }
-  cL0<? super E<x>> L0() { return null; }
-  cL1<? super E<x>> L1() { return null; }
+interface E<x> {
+  E<? super E<x>> E();
+  L0<? super E<x>> L0();
+  L1<? super E<x>> L1();
 }
-class cL0<x> implements L0<x> {
-  cE<? super L0<x>> E() { return null; }
-  cL0<? super L0<x>> L0() { return null; }
-  cL1<? super L0<x>> L1() { return null; }
+interface L0<x> {
+  E<? super L0<x>> E();
+  L0<? super L0<x>> L0();
+  L1<? super L0<x>> L1();
 }
-class cL1<x> implements L1<x> {
-  cE<? super L1<x>> E() { return null; }
-  cL0<? super L1<x>> L0() { return null; }
-  cL1<? super L1<x>> L1() { return null; }
+interface L1<x> {
+  E<? super L1<x>> E();
+  L0<? super L1<x>> L0();
+  L1<? super L1<x>> L1();
 }
 
 public class A {
-  void f() {
-    Z x0 = cZ.Start;
-    L0<?> x1 = cZ.Start.L0();
-    L1<?> x2 = cZ.Start.L0().L1().L0().L1().L1().L1().L0().L1();
+  void f(Z Start) {
+    L0<?> x1 = Start.L0();
+    L1<?> x2 = Start.L0().L1().L0().L1().L1().L1().L0().L1();
   }
 }
