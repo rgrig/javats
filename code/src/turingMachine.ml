@@ -12,3 +12,6 @@ type machine =
   { states : state list
   ; alphabet : letter list
   ; transitions : transition list }
+
+let halt_state = "halt"
+let hash_letter = "hash"

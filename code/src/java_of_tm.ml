@@ -1,5 +1,192 @@
+open Format
+
+module T = TuringMachine
+module Tops = TuringMachineOps
+
+let (&) f x =
+  f x
+
+let rec pp_list pp f = function
+  | [] -> ()
+  | x :: xs -> fprintf f "%a%a" pp x (pp_list pp) xs
+
+let pp_list_sep sep pp f =
+  let ppp f x = fprintf f "%s%a" sep pp x in
+  function
+  | [] -> ()
+  | [x] -> fprintf f "%a" pp x
+  | x :: xs -> fprintf f "%a%a" pp x (pp_list ppp) xs
+
+let pp_string f x =
+  fprintf f "%s" x
+
+let sup x = "?super " ^ x
+let mk x y = sprintf "%s<%s>" x y
+let mks x y = mk x & sup & y
+
+let get_Qnames pre tm =
+  List.map ((^) pre) tm.T.states
+
+let get_QLnames = get_Qnames "QL"
+let get_QRnames = get_Qnames "QR"
+let get_QLRnames = get_Qnames "QLR"
+let get_QRLnames = get_Qnames "QRL"
+let get_QWLnames = get_Qnames "QWL"
+let get_QWRnames = get_Qnames "QWR"
+
+let get_Qnames_all tm =
+  get_QLnames tm
+  @ get_QRnames tm
+  @ get_QLRnames tm
+  @ get_QRLnames tm
+  @ get_QWLnames tm
+  @ get_QWRnames tm
+
+let get_Lnames tm =
+  List.map ((^) "L") tm.T.alphabet
+
+let get_all_unary_names tm =
+  [ "N"; "E"; "ML"; "MR" ]
+  @ get_Qnames_all tm
+  @ get_Lnames tm
+
+let pp_body c f tm =
+  let p f n =
+    fprintf f "@\n%s<?super %s> %s() {return null;}" n c n in
+  let pn f (n1,n2) =
+    fprintf f "@\nC%s<?super N<?super %s>> %s() {return null;}" n1 c n2 in
+  (* XXX fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm); *)
+  let mkp n = ("L"^n, n) in
+  let ls = (* XXX ("ML", "ML") :: ("MR", "MR") :: *) List.map mkp tm.T.alphabet in
+  fprintf f "%a" (pp_list pn) ls
+
+let pp_interface f (c, ps, tm) =
+  fprintf f "@\n@[<2>interface %s" c;
+  if ps <> [] then begin
+    let pp_parent f x = fprintf f "@\n%s" x in
+    fprintf f " extends%a@]@\n@[<2>" (pp_list_sep "," pp_parent) ps
+  end;
+  fprintf f " {}@]"
+
+let pp_class f (c, tm) =
+  fprintf f "@\n@[<2>class C%s implements %s {%a@]@\n}"
+    c c (pp_body c) tm
+
+let pp_q_w d1 d2 tm f c =
+  let p1 = mk ("M"^d1) & mks "N" & mk ("Q"^d1^c) & "x" in
+  let p2 =  mk ("M"^d2) & mks "N" & mk ("QW"^d1^c) & mks ("M"^d2) & mk "N" & "x" in
+  let p3 a =
+    mk ("L"^a) & mks "N" & mks ("QW"^d1^c) & mks ("L"^a) & mk "N" & "x" in
+  let p4 =
+    if c = T.halt_state then
+      mk "E" & mks ("QL"^d2^c) & mk "N" & "x"
+    else
+      mk "E" & mks "E" & "Z" in
+  let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
+  pp_interface f ("QW"^d1^c^"<x>", ps, tm)
+
+let pp_q d1 d2 tm f c =
+  let desc = function
+    | T.Left -> "L"
+    | T.Stay -> "S"
+    | T.Right -> "R" in
+  let get_p acc (oq, ol, nq, nl, d) =
+    if oq <> c then acc
+    else (begin
+      let pre p =
+        let p =
+          if ol = T.hash_letter
+          then mks ("L"^ol) & mks "N" & p
+          else p in
+        mk ("L"^ol) & mks "N" & mks ("QW"^d1^c) & p in
+      if desc d = d1 then
+        pre & mks ("M"^d1) & mks "N" & mks ("L"^nl) & mk "N" & "x"
+      else if desc d = "S" then
+        pre & mks ("M"^d2) & mks "N" & mks ("L"^nl) & mk "N" & "x"
+      else
+        pre & mks ("L"^nl) & mks "N" & mks ("M"^d2) & mk "N" & "x"
+    end :: acc) in
+  let ps = List.fold_left get_p [] tm.T.transitions in
+  pp_interface f ("Q"^d1^c^"<x>", ps, tm)
+
+let pp_q_wl = pp_q_w "L" "R"
+let pp_q_wr = pp_q_w "R" "L"
+let pp_q_l = pp_q "L" "R"
+let pp_q_r = pp_q "R" "L"
+
+let pp_q_lr tm f c =
+  pp_interface f ("QLR"^c^"<x>", [], tm)
+
+let pp_q_rl tm f c =
+  pp_interface f ("QRL"^c^"<x>", [], tm)
+
+let pp_z f tm = pp_interface f ("Z", [], tm)
+let pp_n f tm = pp_interface f ("N<x>", [], tm)
+let pp_ml f tm = pp_interface f ("ML<x>", [], tm)
+let pp_mr f tm = pp_interface f ("MR<x>", [], tm)
+
+let pp_e f tm =
+  let mk_l x =
+    mk ("QLR"^x) & mks "N" & mks ("QWR"^x) & mks "E" & mk "E" "x" in
+  let mk_r x =
+    mk ("QRL"^x) & mks "N" & mks ("QWL"^x) & mks "E" & mk "E" "x" in
+  let ps = List.map mk_l tm.T.states @ List.map mk_r tm.T.states in
+  pp_interface f ("E<x>", ps, tm)
+
+let pp_qs f tm =
+  let cs = tm.T.states in
+  fprintf f "%a%a%a%a%a%a"
+    (pp_list (pp_q_wl tm)) cs
+    (pp_list (pp_q_wr tm)) cs
+    (pp_list (pp_q_l tm)) cs
+    (pp_list (pp_q_r tm)) cs
+    (pp_list (pp_q_lr tm)) cs
+    (pp_list (pp_q_rl tm)) cs
+
+let pp_ls f tm =
+  let pi f c = pp_interface f ("L"^c^"<x>", [], tm) in
+  let pc f c = pp_class f ("L"^c^"<x>", tm) in
+  fprintf f "%a%a"
+    (pp_list pi) tm.T.alphabet
+    (pp_list pc) tm.T.alphabet
+
+let pp_tm f tm =
+  fprintf f "%a%a%a%a%a%a%a@\n"
+    pp_z tm
+    pp_n tm
+    pp_e tm
+    pp_ml tm
+    pp_mr tm
+    pp_qs tm
+    pp_ls tm
+
+let print_java fn tm =
+  let oc = open_out fn in
+  let f = formatter_of_out_channel oc in
+  fprintf f "@[%a@]@?" pp_tm tm;
+  close_out_noerr oc
+
+let java_file_name tfn =
+  let n =
+    if Filename.check_suffix tfn ".tm" then
+      Filename.chop_suffix tfn ".tm"
+    else
+      tfn in
+  sprintf "%s.java" n
+
+let convert fn =
+  try
+    let tm = Helper.parse fn in
+    let jfn = java_file_name fn in
+    print_java jfn tm
+  with
+    | Helper.Parsing_failed m ->
+        eprintf "@[%s: parsing failed: %s@." fn m
+    | Failure m ->
+        eprintf "@[%s: failure: %s @." fn m
+    | _ ->
+        eprintf "@[%s: unexpected exception@." fn
 
 let () =
-  let go f = ignore (Helper.parse f) in
-  Arg.parse [] go "usage"
+  Arg.parse [] convert "usage: java_of_tm TM_FILE_LIST"
 
