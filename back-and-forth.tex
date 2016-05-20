@@ -1,0 +1,28 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PY{k+kd}{interface} \PY{n+nc}{Z} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{N}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{L}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{Qlr}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{Qrl}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{E}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{k+kd}{extends}
+  \PY{n}{Qlr}\PY{o}{\PYZlt{}}\PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{Qr}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{,}
+  \PY{n}{Qrl}\PY{o}{\PYZlt{}}\PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{Ql}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{Ql}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{k+kd}{extends}
+  \PY{n}{L}\PY{o}{\PYZlt{}}\PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{Ql}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{L}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{,}
+  \PY{n}{E}\PY{o}{\PYZlt{}}\PY{n}{Qlr}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+\PY{k+kd}{interface} \PY{n+nc}{Qr}\PY{o}{\PYZlt{}}\PY{n}{x}\PY{o}{\PYZgt{}} \PY{k+kd}{extends}
+  \PY{n}{L}\PY{o}{\PYZlt{}}\PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{Qr}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{L}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{,}
+  \PY{n}{E}\PY{o}{\PYZlt{}}\PY{n}{Qrl}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{x}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}} \PY{o}{\PYZob{}}\PY{o}{\PYZcb{}}
+
+\PY{k+kd}{class} \PY{n+nc}{Main} \PY{o}{\PYZob{}}
+    \PY{n}{L}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super}
+    \PY{n}{L}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super}
+    \PY{n}{L}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{N}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super}
+    \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?}\PY{k+kd}{super} \PY{n}{Z}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}
+  \PY{n}{doit}\PY{o}{(}
+    \PY{n}{Qr}\PY{o}{\PYZlt{}}\PY{o}{?} \PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?} \PY{k+kd}{super} \PY{n}{E}\PY{o}{\PYZlt{}}\PY{o}{?} \PY{k+kd}{super} \PY{n}{Z}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}}\PY{o}{\PYZgt{}} \PY{n}{v}
+  \PY{o}{)} \PY{o}{\PYZob{}}
+    \PY{k}{return} \PY{n}{v}\PY{o}{;}
+  \PY{o}{\PYZcb{}}
+\PY{o}{\PYZcb{}}
+\end{Verbatim}
