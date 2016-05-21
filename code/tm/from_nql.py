@@ -20,7 +20,7 @@ while n < len(state_names):
 all_names = list(state_names.keys())
 for i in range(len(all_names)):
   if all_names[i] == '!ENTRY':
-    new_name = 'start'
+    new_name = 's0'
   else:
     new_name = ''
     ii = i
