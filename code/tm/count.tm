@@ -1,4 +1,4 @@
-States { flip rewind }
+States { start flip rewind }
 Alphabet { b0 b1 end }
 Transitions {
   start end -> flip end Right

@@ -2,8 +2,17 @@ open Format
 
 module T = TuringMachine
 
-let (&) f x =
-  f x
+let (&) f x = f x
+
+let q_make xs = (xs, [])
+let q_push (xs, ys) x = (xs, x :: ys)
+let q_pop n (xs, ys) =
+  let rec f zs xs ys n = match xs, ys, n with
+    | _, _, 0 -> (List.rev zs, (xs, ys))
+    | [], [], _ -> (List.rev zs, ([], []))
+    | [], ys, n -> f zs (List.rev ys) [] n
+    | x :: xs, ys, n -> f (x :: zs) xs ys (n - 1) in
+  f [] xs ys n
 
 let rec pp_list pp f = function
   | [] -> ()
@@ -73,18 +82,30 @@ let pp_builder f tm =
   fprintf f "@]@\n}"
 
 
-let pp_class f (c, tm) =
-  fprintf f "@\n@[<2>class C%s implements %s {%a@]@\n}"
-    c c (pp_body c) tm
-
+(* NOTE: Adds auxiliary interfaces to get around Java's limit on the size of
+signatures. *)
+let inheritance_limit = 128
 let pp_interface f (c, ps, tm) =
-  fprintf f "@\n@[<2>interface %s" c;
-  if ps <> [] then begin
-    let pp_parent f x = fprintf f "@\n%s" x in
-    fprintf f " extends%a" (pp_list_sep "," pp_parent) ps
-  end;
-  fprintf f " {}@]"
-(*  pp_class f (c, tm) *)
+  if ps = [] then
+    fprintf f "@\ninterface %s<x> {}" c
+  else begin
+    let pp cc ps =
+      let po f x = fprintf f "@\n%s" x in
+      fprintf f "@\n@[<2>interface %s<x> extends%a {}@]"
+        cc (pp_list_sep "," po) ps in
+    let name =
+      let n = ref (-1) in
+      fun () -> incr n; sprintf "%s_%d" c !n in
+    let rec loop q =
+      assert (inheritance_limit >= 2);
+      let ps, q = q_pop inheritance_limit q in
+      if List.length ps < inheritance_limit then ps else begin
+        let cc = name () in
+        pp cc ps;
+        loop (q_push q (cc^"<x>"))
+      end in
+    pp c (loop (q_make ps))
+  end
 
 let pp_q_w d1 d2 tm f c =
   let p1 = mk ("M"^d1) & mks "N" & mks ("Q"^d1^c) & "x" in
@@ -97,7 +118,7 @@ let pp_q_w d1 d2 tm f c =
     else
       mk "E" & mks ("Q"^d1^d2^c) & mks "N" & "x" in
   let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
-  pp_interface f ("QW"^d1^c^"<x>", ps, tm)
+  pp_interface f ("QW"^d1^c, ps, tm)
 
 let pp_q d1 d2 tm f c =
   let desc = function
@@ -121,7 +142,7 @@ let pp_q d1 d2 tm f c =
         pre & mks ("L"^nl) & mks "N" & mks ("M"^d2) & mks "N" & "x"
     end :: acc) in
   let ps = List.fold_left get_p [] tm.T.transitions in
-  pp_interface f ("Q"^d1^c^"<x>", ps, tm)
+  pp_interface f ("Q"^d1^c, ps, tm)
 
 let pp_q_wl = pp_q_w "L" "R"
 let pp_q_wr = pp_q_w "R" "L"
@@ -129,15 +150,15 @@ let pp_q_l = pp_q "L" "R"
 let pp_q_r = pp_q "R" "L"
 
 let pp_q_lr tm f c =
-  pp_interface f ("QLR"^c^"<x>", [], tm)
+  pp_interface f ("QLR"^c, [], tm)
 
 let pp_q_rl tm f c =
-  pp_interface f ("QRL"^c^"<x>", [], tm)
+  pp_interface f ("QRL"^c, [], tm)
 
-let pp_z f tm = pp_interface f ("Z", [], tm)
-let pp_n f tm = pp_interface f ("N<x>", [], tm)
-let pp_ml f tm = pp_interface f ("ML<x>", [], tm)
-let pp_mr f tm = pp_interface f ("MR<x>", [], tm)
+let pp_z f tm = fprintf f "@\ninterface Z {}"
+let pp_n f tm = pp_interface f ("N", [], tm)
+let pp_ml f tm = pp_interface f ("ML", [], tm)
+let pp_mr f tm = pp_interface f ("MR", [], tm)
 
 let pp_e f tm =
   let mk_l x =
@@ -145,7 +166,7 @@ let pp_e f tm =
   let mk_r x =
     mk ("QRL"^x) & mks "N" & mks ("QWL"^x) & mks "E" & mks "E" "x" in
   let ps = List.map mk_l tm.T.states @ List.map mk_r tm.T.states in
-  pp_interface f ("E<x>", ps, tm)
+  pp_interface f ("E", ps, tm)
 
 let pp_qs f tm =
   let cs = tm.T.states in
@@ -158,7 +179,7 @@ let pp_qs f tm =
     (pp_list (pp_q_rl tm)) cs
 
 let pp_ls f tm =
-  let p f c = pp_interface f ("L"^c^"<x>", [], tm) in
+  let p f c = pp_interface f ("L"^c, [], tm) in
   fprintf f "%a" (pp_list p) tm.T.alphabet
 
 let pp_tm f tm =
