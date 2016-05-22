@@ -51,13 +51,13 @@ let fix { states; alphabet; transitions } =
   List.iter register_definition transitions;
   let expand ((oq, ol, nq, nl, d) as t) =
     if ol <> any then [t] else begin
-      assert (nl = any && nq = oq);
+      assert (nl = any);
       let rec f ts = function
         | [] -> ts
         | l :: ls ->
-            if is_defined (oq, l)
+            if is_defined (oq, l) || l = hash_letter
             then f ts ls
-            else f ((oq, l, oq, l, d) :: ts) ls in
+            else f ((oq, l, nq, l, d) :: ts) ls in
       f [] alphabet
     end in
   let transitions = transitions >>= expand in

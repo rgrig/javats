@@ -51,6 +51,8 @@ transition:
       { (old_state, old_letter, T.halt_state, T.hash_letter, T.Stay) }
   | old_state=ID ANY TO d=direction
       { (old_state, "_", old_state, "_", d) }
+  | old_state=ID ANY TO new_state=ID
+      { (old_state, "_", new_state, "_", T.Stay) }
 ;
 
 direction:
