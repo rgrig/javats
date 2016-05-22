@@ -3,6 +3,7 @@
 %}
 
 %token ALPHABET
+%token ANY
 %token CLOSE
 %token EOF
 %token HALT
@@ -25,7 +26,7 @@ machine:
   a=alphabet_declaration
   t=transition_function
   EOF
-   { T.fix { T.states = s; alphabet = a; transitions = t }}
+    { T.fix { T.states = s; alphabet = a; transitions = t }}
 ;
 
 states_declaration:
@@ -48,6 +49,8 @@ transition:
       { (old_state, old_letter, new_state, new_letter, d) }
   | old_state=ID old_letter=ID TO HALT
       { (old_state, old_letter, T.halt_state, T.hash_letter, T.Stay) }
+  | old_state=ID ANY TO d=direction
+      { (old_state, "_", old_state, "_", d) }
 ;
 
 direction:
@@ -55,7 +58,6 @@ direction:
   | RIGHT { T.Right }
   | STAY  { T.Stay }
 ;
-
 
 %%
 

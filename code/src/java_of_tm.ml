@@ -215,6 +215,8 @@ let convert fn =
   with
     | Helper.Parsing_failed m ->
         eprintf "@[%s: parsing failed: %s@." fn m
+    | T.Typecheck m ->
+        eprintf "@[%s: typecheck error: %s@." fn m
     | Failure m ->
         eprintf "@[%s: failure: %s @." fn m
     | _ ->

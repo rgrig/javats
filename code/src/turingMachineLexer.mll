@@ -19,10 +19,12 @@ let ws = [' ' '\t' '\r']+
 
 rule token = parse
   | ws { token lexbuf }
+  | "//" [^ '\n']* { token lexbuf }
   | '\n' { Lexing.new_line lexbuf; token lexbuf }
   | '{' { OPEN }
   | '}' { CLOSE }
   | "->" { TO }
+  | '_' { ANY }
   | id as x { keyword x }
   | eof { EOF }
   | _ { raise Error }
