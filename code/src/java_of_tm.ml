@@ -1,4 +1,5 @@
 open Format
+open Std
 
 module T = TuringMachine
 
@@ -13,20 +14,6 @@ let q_pop n (xs, ys) =
     | [], ys, n -> f zs (List.rev ys) [] n
     | x :: xs, ys, n -> f (x :: zs) xs ys (n - 1) in
   f [] xs ys n
-
-let rec pp_list pp f = function
-  | [] -> ()
-  | x :: xs -> fprintf f "%a%a" pp x (pp_list pp) xs
-
-let pp_list_sep sep pp f =
-  let ppp f x = fprintf f "%s%a" sep pp x in
-  function
-  | [] -> ()
-  | [x] -> fprintf f "%a" pp x
-  | x :: xs -> fprintf f "%a%a" pp x (pp_list ppp) xs
-
-let pp_string f x =
-  fprintf f "%s" x
 
 let sup x = "?super " ^ x
 let mk x y = sprintf "%s<%s>" x y
@@ -199,18 +186,10 @@ let print_java fn tm =
   fprintf f "@[%a@]@?" pp_tm tm;
   close_out_noerr oc
 
-let java_file_name tfn =
-  let n =
-    if Filename.check_suffix tfn ".tm" then
-      Filename.chop_suffix tfn ".tm"
-    else
-      tfn in
-  sprintf "%s.java" n
-
 let convert fn =
   try
-    let tm = Helper.parse fn in
-    let jfn = java_file_name fn in
+    let tm = Helper.parse_tm fn in
+    let jfn = change_suffix ".tm" ".java" fn in
     print_java jfn tm
   with
     | Helper.Parsing_failed m ->
