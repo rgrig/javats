@@ -744,7 +744,7 @@ We have proved the main result:
 \rg{TODO: Give bounds on the reduction (proposition).}
 
 % >>>
-\section{Examples and Applications}\label{sec:applications} % <<<
+\section{Examples}\label{sec:examples} % <<<
 
 \autoref{thm:main} gives a strong lower bound
   for the complexity of (sub)type checking in Java.
@@ -842,14 +842,39 @@ I'll probably need a compiler for this one,
   but procedure calls aren't needed -- because tail recursive.}
 
 % >>>
-\subsection{Is ZFC consistent?} \label{sec:zfc} % <<<
+\subsection{Is Set Theory Consistent?} \label{sec:zfc} % <<<
 
-\rg{TODO: Compile the Turing machine from \cite{busybeaver} (or a newer one)
-to a Java program.
-If that program compiles, math is in trouble.}
+Given a set of axioms,
+  one can program a Turing machine that enumerates all proofs based on those axioms,
+  and halts if and only if it finds a proof that concludes {\bf false}.
+In other words,
+  the Turing machine halts if and only if the axioms are inconsistent.
+In particular,
+  one can program such a Turing machine
+  for the ZF (Zermelo--Fraenkel) axioms of set theory
+  \cite{busybeaver}.
+The smallest known such a Turing machine has $1919$~states.
+Does this machine halt?
+If we find a contradiction in ZF, then that would prove the machine halts.
+But, no one knows of such a contradiction.
+Now suppose we find a proof that the machine does not halt.
+Which axioms does our proof rely on?
+Most mathematical proofs can be interpreted in ZF set theory.
+But, if that were the case for our proof,
+  then we would know from G\"odel's second incompleteness theorem
+  that ZF must be inconsistent.
+
+Starting from the $1919$~state Turing machine
+  and using our construction (\autoref{fig:reduction}),
+  we obtain a Java source code of $\sim 3\,\rm MiB$.
+If Java's type checker succeeds on this program without running out of resources,
+  then mathematics is in trouble, or there is a bug in the Java compiler.
+
+\rg{Add link to the TM, the Java code, and the bytecode?}
 
 % >>>
-\subsection{Fluent Interfaces} \label{sec:fluent} % <<<
+% >>>
+\section{Application: Fluent Interfaces} \label{sec:fluent} % <<<
 
 Consider a Java library.
 We say that it has a \df{fluent interface}
@@ -919,7 +944,11 @@ Moreover, the size of the class definitions is polynomial in the size of~$G$.
 \rg{The idea is to implement a Turing machine which in turn
   implements the CYK parsing algorithm.}
 
-% >>>
+%>>>
+\section{Implementation} % <<<
+
+\rg{TODO}
+
 % >>>
 \section{Discussion} % <<<
 
