@@ -37,3 +37,6 @@ let rec cartesian = function
       let rss = cartesian rss in
       let pre r = List.map (fun rs -> r :: rs) rss in
       rs >>= pre
+
+module StringSet = Set.Make (String)
+

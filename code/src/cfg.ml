@@ -29,17 +29,51 @@ let normalize (rules : t) : cnf =
     rules >>= expand [] in
   let rm_epsilon rules = (*XXX TODO *)false, rules in
   let rm_equal_nt rules =
-    let equal = Hashtbl.create 101 in
-    let get_eq f l = try Hashtbl.find equal l with Not_found -> f l in
-    let split rules (l, rs) = match rs with
-      | [r] -> Hashtbl.replace equal l (r :: get_eq (c1 []) l); rules
-      | _ -> (l, rs) :: rules in
+    let get_def d h k = try Hashtbl.find h k with Not_found -> d in
+    let collect_nt acc (l, rs) =
+      let c acc r = if is_nonterminal r then StringSet.add r acc else acc in
+      List.fold_left c acc (l :: rs) in
+    let all_nts = List.fold_left collect_nt StringSet.empty rules in
+    let rep = Hashtbl.create 101 in
+    let register_seed (l, rs) =
+      let add_seed x = Hashtbl.replace rep x (StringSet.singleton x) in
+      (match rs with _ :: _ :: _ -> add_seed l | _ -> ());
+      let it r = if is_terminal r then add_seed r in
+      List.iter it rs in
+    List.iter register_seed rules;
+    let dir = Hashtbl.create 101 in
+    let rev = Hashtbl.create 101 in
+    let add_pair h (a, b) =
+      let old = get_def StringSet.empty h a in
+      Hashtbl.replace h a (StringSet.add b old) in
+    let register_ntnt (a, b) =
+      add_pair dir (a, b);
+      add_pair rev (b, a) in
+    let split rules = function
+      | (l, [r]) when is_nonterminal l && is_nonterminal r ->
+          register_ntnt (l, r); rules
+      | other -> other :: rules in
     let rules = List.fold_left split [] rules in
+    let rec loop todo = if not (StringSet.is_empty todo) then begin
+      let x = StringSet.choose todo in
+      let todo = StringSet.remove x todo in
+      let o = get_def StringSet.empty rep x in
+      let f y rs = StringSet.union (get_def StringSet.empty rep y) rs in
+      let n = StringSet.fold f (get_def StringSet.empty dir x) StringSet.empty in
+      let todo =
+        if StringSet.is_empty n
+        then todo
+        else StringSet.union todo (get_def StringSet.empty rev x) in
+      Hashtbl.replace rep x (StringSet.union o n);
+      loop todo
+    end in
+    loop all_nts;
     let expand (l, rs) =
-      let rss = List.map (get_eq (fun x->[x])) rs in
+      let rss = List.map (Hashtbl.find rep) rs in
+      let rss = List.map StringSet.elements rss in
       List.map (fun rs -> (l, rs)) (cartesian rss) in
     let rules = rules >>= expand in
-    Hashtbl.find equal "START", rules in
+    StringSet.elements (Hashtbl.find rep "START"), rules in
   let add_unit_rules rules =
     let ts = Hashtbl.create 101 in
     let element r =
