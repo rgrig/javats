@@ -144,3 +144,20 @@ let normalize (rules : t) : cnf =
   ; cnf_binary_rules
   ; cnf_unary_rules }
 
+(* DBG *)
+let pp cfg =
+  let ppe f s = fprintf f " %s" s in
+  let pp f (l, rs) = fprintf f "%s ::= %a@\n" l (pp_list ppe) rs in
+  printf "@[%a@]" (pp_list pp) cfg
+
+(* DBG *)
+let pp_cnf cnf =
+  let p1 f (l, r) = fprintf f "@\n%s ::= %s" l r in
+  let p2 f (l, (r1, r2)) = fprintf f "@\n%s ::= %s %s" l r1 r2 in
+  printf "@\n@[<2>normalized";
+  printf "@\nhas_empty: %b" cnf.cnf_has_emptyword;
+  printf "@\nstarts: %a" (pp_list_sep " " pp_string) cnf.cnf_starts;
+  printf "@\n@[<2>binary:%a@]" (pp_list p2) cnf.cnf_binary_rules;
+  printf "@\n@[<2>unary:%a@]" (pp_list p1) cnf.cnf_unary_rules;
+  printf "@]@\n"
+

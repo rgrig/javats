@@ -3,18 +3,34 @@ open Std
 
 let todo () = failwith "todo"
 
+let pp_init_loop get_id f rules =
+  fprintf f "@\ni := 0";
+  fprintf f "@\n@[<2>while i != n {";
+  fprintf f "@\n@[<2>match input[i] {";
+  let one (l, r) =
+    fprintf f "@\n%s { cyk[0][i][%d] := 1 }" r (get_id l) in
+  List.iter one rules;
+  fprintf f "@]@\n}";
+  fprintf f "@\n++i";
+  fprintf f "@]@\n}"
+
 let print_ram rfn cfg =
-  let ppe f s = fprintf f " %s" s in
-  let pp f (l, rs) = fprintf f "%s ::= %a@\n" l (pp_list ppe) rs in
-  printf "@[%a@]" (pp_list pp) cfg;
   let cnf = Cfg.normalize cfg in
-  let p1 f (l, r) = fprintf f "@\n%s ::= %s" l r in
-  let p2 f (l, (r1, r2)) = fprintf f "@\n%s ::= %s %s" l r1 r2 in
-  printf "@\n@[<2>normalized";
-  printf "@\nhas_empty: %b" cnf.Cfg.cnf_has_emptyword;
-  printf "@\nstarts: %a" (pp_list_sep " " pp_string) cnf.Cfg.cnf_starts;
-  printf "@\n@[<2>binary:%a@]" (pp_list p2) cnf.Cfg.cnf_binary_rules;
-  printf "@\n@[<2>unary:%a@]" (pp_list p1) cnf.Cfg.cnf_unary_rules;
+  Cfg.pp_cnf cnf;
+  let id_of_nt = Hashtbl.create 101 in
+  let get_id = Hashtbl.find id_of_nt in
+  let register_nt nt =
+    if not (Hashtbl.mem id_of_nt nt) then
+      Hashtbl.add id_of_nt nt (Hashtbl.length id_of_nt) in
+  let register_rule_nts (l, (r1, r2)) =
+    register_nt l; register_nt r1; register_nt r2 in
+  List.iter (fun (l, _) -> register_nt l) cnf.Cfg.cnf_unary_rules;
+  List.iter register_rule_nts cnf.Cfg.cnf_binary_rules;
+  printf "@[<2>";
+  printf "@\nconst n = len(Input)";
+  printf "@\nvar cyk : array[n,n,%d] nat" (Hashtbl.length id_of_nt);
+  printf "@\nvar i : nat";
+  printf "%a" (pp_init_loop get_id) cnf.Cfg.cnf_unary_rules;
   printf "@]@\n"
 
 let convert fn =
