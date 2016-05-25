@@ -34,3 +34,7 @@ let parse_cfg =
     (module CfgParser)
     (CfgParser.rule_list CfgLexer.token)
 
+let parse_ram =
+  parse
+    (module RamParser)
+    (RamParser.machine RamLexer.token)

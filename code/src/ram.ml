@@ -1,0 +1,1 @@
+type machine = unit (* XXX *)

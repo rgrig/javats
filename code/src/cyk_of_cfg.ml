@@ -18,7 +18,9 @@ let pp_main_loop get_id f rules =
   fprintf f "@\nk := 1";
   fprintf f "@\n@[<2>while k != n {";
   fprintf f "@\ni := 0";
-  fprintf f "@\n@[<2>while i != n - k {";
+  fprintf f "@\niLim := n";
+  fprintf f "@\n--iLim";
+  fprintf f "@\n@[<2>while i != iLim {";
   fprintf f "@\nj := 0";
   fprintf f "@\njj := k";
   fprintf f "@\n--jj";
@@ -26,7 +28,7 @@ let pp_main_loop get_id f rules =
   fprintf f "@\n++ii";
   fprintf f "@\n@[<2>while j != k {";
   let one (l, (r1, r2)) =
-    fprintf f "@\n if cyk[j,i,%d]=1 && cyk[jj,ii,%d]=1 { cyk[k,i,%d] := 1 }"
+    fprintf f "@\n if cyk[j,i,%d]==1 && cyk[jj,ii,%d]==1 { cyk[k,i,%d] := 1 }"
       (get_id r1) (get_id r2) (get_id l)
   in
   List.iter one rules;
@@ -37,20 +39,21 @@ let pp_main_loop get_id f rules =
   fprintf f "@\n++i";
   fprintf f "@]@\n}";
   fprintf f "@\n++k";
+  fprintf f "@\n--iLim";
   fprintf f "@]@\n}"
 
 let pp_check get_id f starts =
   fprintf f "@\n--n";
   let one t =
-    fprintf f "@\nif cyk[n,0,%d]=1 { halt }" (get_id t) in
+    fprintf f "@\nif cyk[n,0,%d]==1 { halt }" (get_id t) in
   List.iter one starts
 
 let pp_cnf id_of_nt f cnf =
   let get_id = Hashtbl.find id_of_nt in
-  fprintf f "@\nvar i, ii, j, jj, k, n, cyk";
+  fprintf f "@\nvar i, ii, iLim, j, jj, k, n, cyk";
   fprintf f "@\nn := len(input)";
   if cnf.Cfg.cnf_has_emptyword then
-    fprintf f "@\nif n = 0 { halt }";
+    fprintf f "@\nif n == 0 { halt }";
   fprintf f "@\ncyk := array[n,n,%d](0)" (Hashtbl.length id_of_nt);
   fprintf f "%a" (pp_init_loop get_id) cnf.Cfg.cnf_unary_rules;
   fprintf f "%a" (pp_main_loop get_id) cnf.Cfg.cnf_binary_rules;
