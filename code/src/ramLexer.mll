@@ -6,6 +6,7 @@
     List.iter (fun (k, v) -> Hashtbl.add table k v)
       [ "array", ARRAY
       ; "dec", DEC
+      ; "goto", GOTO
       ; "halt", HALT
       ; "if", IF
       ; "inc", INC
@@ -16,7 +17,7 @@
     fun id -> (try Hashtbl.find table id with Not_found -> ID id)
 }
 
-let id = ['a'-'z' 'A'-'Z']+
+let id = ['a'-'z' 'A'-'Z'] ['a'-'z' 'A'-'Z' '0'-'9']*
 let num = ['0'-'9']+
 let ws = [' ' '\t' '\r']+
 
@@ -37,6 +38,7 @@ rule token = parse
   | '}' { RC }
   | ')' { RP }
   | ',' { COMMA }
+  | ':' { COLON }
   | '\n' { Lexing.new_line lexbuf; token lexbuf }
   | id as x { keyword x }
   | num as x { NUM (Scanf.sscanf x "%d" (fun x->x)) }

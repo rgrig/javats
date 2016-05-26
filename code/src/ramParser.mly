@@ -1,14 +1,24 @@
 %{
   module R = Ram
+
+  let mk_cond x xs =
+    let mk_atom (l, o, r) = R.CondAtom (l, o, r) in
+    let mk_op (l, o, r) = R.CondOp (l, o, r) in
+    let rec go x = function
+      | [] -> x
+      | (o, y) :: ys -> mk_op (x, o, go (mk_atom y) ys) in
+    go (mk_atom x) xs
 %}
 
 %token AND
 %token ARRAY
+%token COLON
 %token COMMA
 %token DEC
 %token EOF
 %token EQ
 %token GET
+%token GOTO
 %token HALT
 %token IF
 %token INC
@@ -33,73 +43,80 @@
 %%
 
 machine:
-    variables_declaration
-    body
+    xs=variables_declaration
+    cs=body
     EOF
-      { () }
+      {{ R.ram_declarations = xs; ram_body = cs }}
 ;
 
 variables_declaration:
-    VAR separated_nonempty_list(COMMA, ID)
-      { () }
+    VAR xs=separated_nonempty_list(COMMA, ID)
+      { xs }
 ;
 
-body:
-    command*
-      { () }
-;
+body: cs=command* { cs };
 
 command:
-    variable GET value {()}
-  | IF condition LC body RC {()}
-  | WHILE condition LC body RC {()}
-  | MATCH value LC match_branch* RC {()}
-  | INC variable {()}
-  | DEC variable {()}
-  | HALT {()}
+    l=label COLON { R.CmdLabel l }
+  | l=variable GET r=value { R.CmdAssignment (l, r) }
+  | IF c=condition LC b=body RC { R.CmdIf (c, b) }
+  | WHILE c=condition LC b=body RC { R.CmdWhile (c, b) }
+  | MATCH v=value LC bs=match_branch* RC { R.CmdMatch (v, bs) }
+  | INC x=variable { R.CmdInc x }
+  | DEC x=variable { R.CmdDec x }
+  | GOTO l=label { R.CmdGoto l }
+  | HALT { R.CmdHalt }
 ;
+
+label:  l=ID { l };
 
 variable:
-    ID {()}
-  | ID LB separated_list(COMMA, value) RB {()}
+    v=simple_variable
+      { R.LSimple v }
+  | a=ID LB xs=separated_list(COMMA, simple_value) RB
+      { R.LArray (a, xs) }
 ;
 
-constant:
-    NUM {()}
+simple_variable:
+    x=ID { x }
 ;
 
 value:
-    variable {()}
-  | constant {()}
-  | LEN LP variable RP {()}
-  | ARRAY LB separated_nonempty_list(COMMA,value) RB LP value RP {()}
-  (* XXX: separate out "simple" values? *)
+    v=simple_value
+      { R.RSimple v }
+  | LEN LP x=variable RP
+      { R.RLen x }
+  | ARRAY LB ss=separated_nonempty_list(COMMA,simple_value) RB LP d=simple_value RP
+      { R.RConstArray (ss, d) }
 ;
 
-match_branch:
-    value LC body RC {()}
+simple_value:
+    v=simple_variable { R.RVar v }
+  | c=NUM { R.RConstNum c }
 ;
+
+match_branch: v=pair(value, delimited(LC, body, RC)) {v};
 
 condition:
-  one_condition condition_cont* {()}
+  x=one_condition xs=condition_cont*
+    { mk_cond x xs }
 ;
 
 one_condition:
-    value compare_op value {()}
+    l=simple_value o=compare_op r=simple_value
+      { (l, o, r) }
 ;
 
-condition_cont:
-    logic_op one_condition {()}
-;
+condition_cont: v=pair(logic_op, one_condition) {v};
 
 logic_op:
-    AND {()}
-  | OR {()}
+    AND { R.OpAnd }
+  | OR { R.OpOr }
 ;
 
 compare_op:
-    EQ {()}
-  | NEQ {()}
+    EQ { R.PredEq }
+  | NEQ { R.PredNeq }
 ;
 
 
