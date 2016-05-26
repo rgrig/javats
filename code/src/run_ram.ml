@@ -1,8 +1,10 @@
 open Format
 open Std
 
+
 let interpret fn =
   let ram = Helper.parse_ram fn in
+  Ram.check ram;
   ()
 
 let () =

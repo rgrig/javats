@@ -58,44 +58,36 @@ body: cs=command* { cs };
 
 command:
     l=label COLON { R.CmdLabel l }
-  | l=variable GET r=value { R.CmdAssignment (l, r) }
+  | GOTO l=label { R.CmdGoto l }
+  | l=lvalue GET r=value { R.CmdAssignment (l, r) }
   | IF c=condition LC b=body RC { R.CmdIf (c, b) }
   | WHILE c=condition LC b=body RC { R.CmdWhile (c, b) }
   | MATCH v=value LC bs=match_branch* RC { R.CmdMatch (v, bs) }
-  | INC x=variable { R.CmdInc x }
-  | DEC x=variable { R.CmdDec x }
-  | GOTO l=label { R.CmdGoto l }
+  | INC x=lvalue { R.CmdInc x }
+  | DEC x=lvalue { R.CmdDec x }
   | HALT { R.CmdHalt }
 ;
 
 label:  l=ID { l };
 
-variable:
-    v=simple_variable
-      { R.LSimple v }
-  | a=ID LB xs=separated_list(COMMA, simple_value) RB
-      { R.LArray (a, xs) }
+lvalue:
+    v=ID { R.Var v }
+  | a=ID LB xs=separated_nonempty_list(COMMA, value) RB { R.Arr (a, xs) }
 ;
 
-simple_variable:
-    x=ID { x }
+rvalue:
+    LEN LP l=lvalue RP { R.Len l }
+  | ARRAY LB xs=separated_nonempty_list(COMMA, value) RB LP d=value RP
+      { R.ConstArr (xs, d) }
+  | x=NUM { R.ConstNum x }
 ;
 
 value:
-    v=simple_value
-      { R.RSimple v }
-  | LEN LP x=variable RP
-      { R.RLen x }
-  | ARRAY LB ss=separated_nonempty_list(COMMA,simple_value) RB LP d=simple_value RP
-      { R.RConstArray (ss, d) }
+    l=lvalue { R.L l }
+  | r=rvalue { R.R r }
 ;
 
-simple_value:
-    v=simple_variable { R.RVar v }
-  | c=NUM { R.RConstNum c }
-;
-
-match_branch: v=pair(value, delimited(LC, body, RC)) {v};
+match_branch: v=pair(value, delimited(LC, body, RC)) { v };
 
 condition:
   x=one_condition xs=condition_cont*
@@ -103,11 +95,11 @@ condition:
 ;
 
 one_condition:
-    l=simple_value o=compare_op r=simple_value
+    l=value o=compare_op r=value
       { (l, o, r) }
 ;
 
-condition_cont: v=pair(logic_op, one_condition) {v};
+condition_cont: v=pair(logic_op, one_condition) { v };
 
 logic_op:
     AND { R.OpAnd }
