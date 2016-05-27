@@ -17,6 +17,12 @@ let nat = function VNat x -> x | _ -> tc_err ()
 let bol = function VBool x -> x | _ -> tc_err ()
 let arr = function VArr (ds, a) -> (ds, a) | _ -> tc_err ()
 
+let read_input () =
+  let rec loop ss =
+    let s = Scanf.scanf "%s " (fun x->x) in
+    if s <> "" then loop (s :: ss) else List.rev ss in
+  loop []
+
 let interpret fn =
   let ram = Helper.parse_ram fn in
   Ram.check ram;
@@ -26,13 +32,17 @@ let interpret fn =
     try Hashtbl.find memory x
     with Not_found -> failwith ("INTERNAL: "^x^" not in memory") in
   List.iter mem_init ram.Ram.ram_declarations;
+  let ss = Array.of_list @@ List.map (fun x -> VSym x) @@ read_input () in
+  Hashtbl.replace memory Ram.input (VArr ([Array.length ss], ss));
   let aindex dimensions indices =
     let ps = List.combine dimensions indices in
     let f (d, i) (size, ii) = (d * size, ii + i * size) in
     let _, r = List.fold_right f ps (1, 0) in
     r in
   let body_by_label l = todo () in
-  let len (v : value) : value = todo () in
+  let len = function
+    | VArr (d :: _, _) -> VNat d
+    | _ -> todo () in
   let rec eval = function
     | Ram.L (Ram.Var x) -> read x
     | Ram.L (Ram.Arr (x, es)) ->
@@ -47,8 +57,14 @@ let interpret fn =
     | Ram.R (Ram.ConstNum n) ->
         assert (n >= 0);
         VNat n
+    | Ram.R (Ram.ConstSym s) ->
+        VSym s
   in
-  let eval_cond (b : Ram.condition) : bool = todo () in
+  let rec eval_cond = function
+    | Ram.CondAtom (a, Ram.PredEq, b) -> eval a = eval b
+    | Ram.CondAtom (a, Ram.PredNeq, b) -> eval a <> eval b
+    | Ram.CondOp (a, Ram.OpOr, b) -> eval_cond a || eval_cond b
+    | Ram.CondOp (a, Ram.OpAnd, b) -> eval_cond a && eval_cond b in
   let change_nat f x =
     let xv = nat (read x) in
     Hashtbl.replace memory x (VNat (f xv)) in

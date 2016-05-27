@@ -12,6 +12,7 @@ and rvalue =
   | Len of lvalue
   | ConstArr of value list * value (* sizes, then init value *)
   | ConstNum of int
+  | ConstSym of string
 
 and value =
   | L of lvalue
@@ -106,6 +107,8 @@ let check { ram_declarations; ram_body } =
         value tt w
     | ConstNum _ ->
         set t TNat
+    | ConstSym _ ->
+        set t TSym
   and value t = function
     | L l -> lvalue t l
     | R r -> rvalue t r in

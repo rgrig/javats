@@ -37,6 +37,7 @@
 
 %token <string> ID
 %token <int> NUM
+%token <string> SYM
 
 %start <Ram.machine> machine
 
@@ -80,6 +81,7 @@ rvalue:
   | ARRAY LB xs=separated_nonempty_list(COMMA, value) RB LP d=value RP
       { R.ConstArr (xs, d) }
   | x=NUM { R.ConstNum x }
+  | x=SYM { R.ConstSym x }
 ;
 
 value:
