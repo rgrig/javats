@@ -1,15 +1,112 @@
 open Format
 open Std
 
+type value =
+  | VSym of string
+  | VNat of int
+  | VBool of bool
+  | VArr of int list * value array
+
+let tc_err () =
+  failwith "INTERNAL: type checker missed a problem"
+  (* TODO: actually, type checker *will* miss initializations that come after
+  use, I think*)
+
+let sym = function VSym x -> x | _ -> tc_err ()
+let nat = function VNat x -> x | _ -> tc_err ()
+let bol = function VBool x -> x | _ -> tc_err ()
+let arr = function VArr (ds, a) -> (ds, a) | _ -> tc_err ()
 
 let interpret fn =
   let ram = Helper.parse_ram fn in
   Ram.check ram;
-  ()
+  let memory = Hashtbl.create 101 in
+  let mem_init x = Hashtbl.replace memory x (VNat 0) in
+  let read x =
+    try Hashtbl.find memory x
+    with Not_found -> failwith ("INTERNAL: "^x^" not in memory") in
+  List.iter mem_init ram.Ram.ram_declarations;
+  let aindex dimensions indices =
+    let ps = List.combine dimensions indices in
+    let f (d, i) (size, ii) = (d * size, ii + i * size) in
+    let _, r = List.fold_right f ps (1, 0) in
+    r in
+  let body_by_label l = todo () in
+  let len (v : value) : value = todo () in
+  let rec eval = function
+    | Ram.L (Ram.Var x) -> read x
+    | Ram.L (Ram.Arr (x, es)) ->
+        let vs = List.map nat @@ List.map eval @@ es in
+        let ds, a = arr (read x) in
+        a.(aindex ds vs)
+    | Ram.R (Ram.Len l) -> len @@ eval @@ Ram.L l
+    | Ram.R (Ram.ConstArr (es, d)) ->
+        let vs = List.map nat @@ List.map eval @@ es in
+        let size = List.fold_left ( * ) 1 vs in
+        VArr (vs, Array.make size (eval d))
+    | Ram.R (Ram.ConstNum n) ->
+        assert (n >= 0);
+        VNat n
+  in
+  let eval_cond (b : Ram.condition) : bool = todo () in
+  let change_nat f x =
+    let xv = nat (read x) in
+    Hashtbl.replace memory x (VNat (f xv)) in
+  let change_arr f x es =
+    let vs = List.map nat @@ List.map eval es in
+    let ds, a = arr (read x) in
+    let i = aindex ds vs in
+    a.(i) <- VNat (f (nat a.(i))) in
+  let rec body = function
+    | [] -> printf "STUCK@\n"
+    | Ram.CmdLabel _ :: cs ->
+        body cs
+    | Ram.CmdGoto l :: _ ->
+        body (body_by_label l)
+    | Ram.CmdAssignment (Ram.Var x, r) :: cs ->
+        Hashtbl.replace memory x (eval r); body cs
+    | Ram.CmdAssignment (Ram.Arr (x, es), r) :: cs ->
+        let vs = List.map nat @@ List.map eval es in
+        let ds, a = arr (read x) in
+        a.(aindex ds vs) <- eval r;
+        body cs
+    | Ram.CmdIf (b, ys) :: cs ->
+        let y = eval_cond b in
+        let cs = if y then ys @ cs else cs in
+        body cs
+    | (Ram.CmdWhile (b, ys) :: cs) as ds ->
+        let y = eval_cond b in
+        let cs = if y then ys @ ds else cs in
+        body cs
+    | Ram.CmdMatch (v, bs) :: cs ->
+        let vv = eval v in
+        let rec go = function
+          | [] -> body cs
+          | (w, ys) :: bs ->
+              if vv = eval w then body (ys @ cs) else go bs in
+        go bs
+    | Ram.CmdInc (Ram.Var x) :: cs ->
+        change_nat succ x;
+        body cs
+    | Ram.CmdInc (Ram.Arr (x, es)) :: cs ->
+        change_arr succ x es;
+        body cs
+    | Ram.CmdDec (Ram.Var x) :: cs ->
+        change_nat pred x;
+        body cs
+    | Ram.CmdDec (Ram.Arr (x, es)) :: cs ->
+        change_arr pred x es;
+        body cs
+    | Ram.CmdHalt :: _ -> printf "HALT@\n"
+  in
+  body ram.Ram.ram_body
 
 let () =
   if Array.length Sys.argv <> 2 then
     printf "@[usage: echo \"TAPE\" | %s RAM@." Sys.argv.(0)
-  else
-    interpret Sys.argv.(1)
+  else begin
+    printf "@[";
+    interpret Sys.argv.(1);
+    printf "@."
+  end
 
