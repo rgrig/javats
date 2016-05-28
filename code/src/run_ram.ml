@@ -1,11 +1,22 @@
 open Format
 open Std
 
+let debug = true
+
 type value =
   | VSym of string
   | VNat of int
   | VBool of bool
   | VArr of int list * value array
+
+let rec pp_value f = function
+  | VSym s -> fprintf f "\"%s\"" s
+  | VNat n -> fprintf f "%d" n
+  | VBool b -> fprintf f "%b" b
+  | VArr (ds, a) ->
+      fprintf f "array[%a]{%a}"
+        (pp_list_sep "," pp_int) ds
+        (pp_list_sep " " pp_value) (Array.to_list a)
 
 let tc_err () =
   failwith "INTERNAL: type checker missed a problem"
@@ -21,7 +32,9 @@ let read_input () =
   let rec loop ss =
     let s = Scanf.scanf "%s " (fun x->x) in
     if s <> "" then loop (s :: ss) else List.rev ss in
-  loop []
+  let r = loop [] in
+  if debug then printf "@[INPUT: %a@]@\n" (pp_list_sep " " pp_string) r;
+  r
 
 let interpret fn =
   let ram = Helper.parse_ram fn in
@@ -29,12 +42,15 @@ let interpret fn =
   let memory = Hashtbl.create 101 in
   let mem_init x = Hashtbl.replace memory x (VNat 0) in
   let read x =
+    if debug then printf "@[read %s@]@\n" x;
     try Hashtbl.find memory x
     with Not_found -> failwith ("INTERNAL: "^x^" not in memory") in
   List.iter mem_init ram.Ram.ram_declarations;
   let ss = Array.of_list @@ List.map (fun x -> VSym x) @@ read_input () in
   Hashtbl.replace memory Ram.input (VArr ([Array.length ss], ss));
   let aindex dimensions indices =
+    let pp f x = fprintf f " %d" x in
+    if debug then printf "@[aindex%a@]@\n" (pp_list pp) indices;
     let ps = List.combine dimensions indices in
     let f (d, i) (size, ii) = (d * size, ii + i * size) in
     let _, r = List.fold_right f ps (1, 0) in
@@ -61,18 +77,40 @@ let interpret fn =
         VSym s
   in
   let rec eval_cond = function
-    | Ram.CondAtom (a, Ram.PredEq, b) -> eval a = eval b
+    | Ram.CondAtom (a, Ram.PredEq, b) ->
+        let va, vb = eval a, eval b in
+        let r = va = vb in
+        if debug then printf "@[Equal? %a %a %b@]@\n" pp_value va pp_value vb r;
+        r
     | Ram.CondAtom (a, Ram.PredNeq, b) -> eval a <> eval b
     | Ram.CondOp (a, Ram.OpOr, b) -> eval_cond a || eval_cond b
     | Ram.CondOp (a, Ram.OpAnd, b) -> eval_cond a && eval_cond b in
+  let write x v =
+    if debug then printf "@[%s := %a@]@\n" x pp_value v;
+    Hashtbl.replace memory x v in
+  let write_arr x is v =
+    let is = List.map nat is in
+    let ds, a = arr (read x) in
+    let i = aindex ds is in
+    if debug then
+      printf "@[%s[%a] := %a@]@\n" x (pp_list_sep "," pp_int) is pp_value v;
+    a.(i) <- v in
   let change_nat f x =
     let xv = nat (read x) in
+    let yv = f xv in
+    if debug then printf "@[%s := %d (was %d)@]@\n" x yv xv;
     Hashtbl.replace memory x (VNat (f xv)) in
   let change_arr f x es =
     let vs = List.map nat @@ List.map eval es in
     let ds, a = arr (read x) in
     let i = aindex ds vs in
-    a.(i) <- VNat (f (nat a.(i))) in
+    let ov = nat a.(i) in
+    let nv = f ov in
+    if debug then begin
+      printf "@[%s[%a] := %d@ (was %d)]@\n"
+        x (pp_list_sep "," pp_int) vs nv ov
+    end;
+    a.(i) <- VNat nv in
   let rec body = function
     | [] -> printf "STUCK@\n"
     | Ram.CmdLabel _ :: cs ->
@@ -80,11 +118,10 @@ let interpret fn =
     | Ram.CmdGoto l :: _ ->
         body (body_by_label l)
     | Ram.CmdAssignment (Ram.Var x, r) :: cs ->
-        Hashtbl.replace memory x (eval r); body cs
+        write x (eval r);
+        body cs
     | Ram.CmdAssignment (Ram.Arr (x, es), r) :: cs ->
-        let vs = List.map nat @@ List.map eval es in
-        let ds, a = arr (read x) in
-        a.(aindex ds vs) <- eval r;
+        write_arr x (List.map eval es) (eval r);
         body cs
     | Ram.CmdIf (b, ys) :: cs ->
         let y = eval_cond b in
@@ -99,7 +136,10 @@ let interpret fn =
         let rec go = function
           | [] -> body cs
           | (w, ys) :: bs ->
-              if vv = eval w then body (ys @ cs) else go bs in
+              let ww = eval w in
+              if debug then
+                printf "@[match? %a %a %b@]@\n" pp_value vv pp_value ww (vv=ww);
+              if vv = ww then body (ys @ cs) else go bs in
         go bs
     | Ram.CmdInc (Ram.Var x) :: cs ->
         change_nat succ x;

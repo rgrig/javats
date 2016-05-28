@@ -24,6 +24,9 @@ let pp_list_sep sep pp f =
 let pp_string f x =
   fprintf f "%s" x
 
+let pp_int f x =
+  fprintf f "%d" x
+
 let fresh =
   let n = ref (-1) in
   fun pre -> incr n; sprintf "%s%d" pre !n

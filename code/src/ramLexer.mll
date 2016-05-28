@@ -19,7 +19,6 @@
 
 let id = ['a'-'z' 'A'-'Z'] ['a'-'z' 'A'-'Z' '0'-'9']*
 let num = ['0'-'9']+
-let sym = '"' id '"'
 let ws = [' ' '\t' '\r']+
 
 rule token = parse
@@ -41,7 +40,7 @@ rule token = parse
   | ',' { COMMA }
   | ':' { COLON }
   | '\n' { Lexing.new_line lexbuf; token lexbuf }
-  | sym as x { SYM x }
+  | '"' (id as x) '"' { SYM x }
   | id as x { keyword x }
   | num as x { NUM (Scanf.sscanf x "%d" (fun x->x)) }
   | eof { EOF }
