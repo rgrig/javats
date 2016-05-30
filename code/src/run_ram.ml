@@ -55,10 +55,24 @@ let interpret fn =
     let f (d, i) (size, ii) = (d * size, ii + i * size) in
     let _, r = List.fold_right f ps (1, 0) in
     r in
-  let body_by_label l = todo () in
+  let body_by_label =
+    let bbl = Hashtbl.create 101 in
+    let rec collect zs = function
+      | [] -> ()
+      | Ram.CmdLabel l :: cs -> Hashtbl.add bbl l (cs @ zs)
+      | Ram.CmdIf (_, cs) :: ds -> collect (zs @ ds) cs; collect zs ds
+      | (Ram.CmdWhile (_, cs) :: ds) as es -> collect (es @ zs) cs; collect zs ds
+      | Ram.CmdMatch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
+      | _ :: cs -> collect zs cs
+    and collect_branch zs (_, cs) = collect zs cs in
+    collect [] ram.Ram.ram_body;
+    Hashtbl.find bbl
+  in
   let len = function
     | VArr (d :: _, _) -> VNat d
-    | _ -> todo () in
+    | _ -> todo ()
+    (* consider droping the len function, and introduce a special variable *)
+  in
   let rec eval = function
     | Ram.L (Ram.Var x) -> read x
     | Ram.L (Ram.Arr (x, es)) ->

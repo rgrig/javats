@@ -58,6 +58,7 @@ let rec pp_type f = function
 
 let input = "input"
 
+(* TODO: check for repeated labels; check that goto labels exist *)
 let check { ram_declarations; ram_body } =
   let err e f =
     fprintf str_formatter "mismatched types: %a and %a" pp_type e pp_type f;
