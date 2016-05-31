@@ -43,5 +43,13 @@ let rec cartesian = function
 
 module StringSet = Set.Make (String)
 
+let uniq xs =
+  let rec f xs y = function
+    | [] -> y :: xs
+    | z :: zs -> if z = y then f xs y zs else f (y :: xs) z zs in
+  match List.sort compare xs with
+  | [] -> []
+  | x :: xs -> f [] x xs
+
 let todo () =
   failwith "todo"
