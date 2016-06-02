@@ -1,14 +1,21 @@
+open Format
 open Std
 
 type state = string
 type letter = string
-type direction =
+type movement =
   | Left
   | Right
   | Stay
+(* what follows are extensions *)
+  | Goto of letter
 
 type transition =
-  state * letter * state * letter * direction
+  { old_state : state
+  ; old_letter : letter
+  ; new_state : state
+  ; new_letters : letter list (* length 1 in non-extended TMs *)
+  ; movement : movement }
 
 type machine =
   { states : state list
@@ -23,16 +30,19 @@ let hash_letter = "hash"
 
 exception Typecheck of string
 
+(* TODO: stay can only be used with exactly one new letter *)
 let check ({ states; alphabet; transitions } as tm) =
   let check_state q =
     if not (List.mem q states) then raise (Typecheck ("undeclared state "^q)) in
   let check_letter l =
     if not (List.mem l alphabet) then raise (Typecheck ("undeclared letter "^l)) in
-  let check_one_transition (oq, ol, nq, nl, d) =
-    check_state oq;
-    check_state nq;
-    check_letter ol;
-    check_letter nl in
+  let check_one_transition
+    { old_state; old_letter; new_state; new_letters; movement }
+  =
+    check_state old_state;
+    check_state new_state;
+    check_letter old_letter;
+    List.iter check_letter new_letters in
   List.iter check_one_transition transitions;
   tm
 
@@ -41,24 +51,33 @@ let fix { states; alphabet; transitions } =
   let alphabet = uniq (hash_letter :: alphabet) in
   let states = uniq (halt_state :: states) in
   let defined = Hashtbl.create 101 in
-  let register_definition (q, l, _, _, _) = Hashtbl.add defined (q, l) None in
+  let register_definition { old_state; old_letter; _} =
+    let k = (old_state, old_letter) in
+    if Hashtbl.mem defined k then
+      eprintf "@[WARNING: multiple rules for (%s,%s)@]@\n" old_state old_letter;
+    Hashtbl.add defined k () in
   let is_defined = Hashtbl.mem defined in
   List.iter register_definition transitions;
-  let expand ((oq, ol, nq, nl, d) as t) =
-    if ol <> any then [t] else begin
-      assert (nl = any);
+  let expand
+    ({ old_state; old_letter; new_state; new_letters; movement } as t)
+  =
+    if old_letter <> any then [t] else begin
+      assert (new_letters = [any]);
       let rec f ts = function
         | [] -> ts
         | l :: ls ->
-            if is_defined (oq, l) || l = hash_letter
+            if is_defined (old_state, l)
             then f ts ls
-            else f ((oq, l, nq, l, d) :: ts) ls in
+            else f ({ t with old_letter = l; new_letters = [l] } :: ts) ls in
       f [] alphabet
     end in
   let transitions = transitions >>= expand in
   let transitions =
-    List.map (fun a -> (halt_state, a, halt_state, hash_letter, Stay)) alphabet
-    @ transitions in
+    let halt_on a =
+      { old_state = halt_state; old_letter = a
+      ; new_state = halt_state; new_letters = [hash_letter]; movement = Stay }
+    in
+    List.map halt_on alphabet @ transitions in
   check { states; alphabet; transitions }
 
 let pp tm =

@@ -25,6 +25,7 @@ rule token = parse
   | '}' { CLOSE }
   | "->" { TO }
   | '_' { ANY }
+  | ';' { SEMI }
   | id as x { keyword x }
   | eof { EOF }
   | _ { raise Error }

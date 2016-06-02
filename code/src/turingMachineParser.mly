@@ -10,6 +10,7 @@
 %token LEFT
 %token OPEN
 %token RIGHT
+%token SEMI
 %token STATES
 %token STAY
 %token TO
@@ -45,14 +46,34 @@ transition_function:
 ;
 
 transition:
-    old_state=ID old_letter=ID TO new_state=ID new_letter=ID d=direction
-      { (old_state, old_letter, new_state, new_letter, d) }
+    old_state=ID old_letter=ID
+    TO
+    new_state=ID
+    nl=ID nls=list(preceded(SEMI,ID))
+    movement=direction
+      { { T.old_state
+        ; old_letter
+        ; new_state
+        ; new_letters = nl :: nls
+        ; movement } }
   | old_state=ID old_letter=ID TO HALT
-      { (old_state, old_letter, T.halt_state, T.hash_letter, T.Stay) }
-  | old_state=ID ANY TO d=direction
-      { (old_state, "_", old_state, "_", d) }
+      { { T.old_state
+        ; old_letter
+        ; new_state = T.halt_state
+        ; new_letters = [T.hash_letter]
+        ; movement = T.Stay } }
+  | old_state=ID ANY TO movement=direction
+      { { T.old_state
+        ; old_letter = T.any
+        ; new_state = old_state
+        ; new_letters = [T.any]
+        ; movement } }
   | old_state=ID ANY TO new_state=ID
-      { (old_state, "_", new_state, "_", T.Stay) }
+      { { T.old_state
+        ; old_letter = T.any
+        ; new_state
+        ; new_letters = [T.any]
+        ; movement = T.Stay } }
 ;
 
 direction:

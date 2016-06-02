@@ -3,7 +3,7 @@ States {
   wla wha wra
   wlb whb wrb
   stop
-  gotoRightOfA initA
+  gra initA
 }
 Alphabet {
   leftInput rightInput
@@ -16,15 +16,12 @@ Transitions {
   start _ -> Left
   wri hash -> wla rightInput Right
   wri _ -> Right
-  wla hash -> wha leftA Right
-  wha hash -> wra hash Right
+  wla hash -> wra leftA Right
   wra hash -> wlb rightA Right
-  wlb hash -> whb leftB Right
-  whb hash -> wrb hash Right
-  wrb hash -> gotoRightOfA rightB Left
-  gotoRightOfA leftA -> initA leftA Right
-//  gotoRightOfA hash -> Halt
-  gotoRightOfA _ -> Left
-  initA hash -> stop b0 Right
-  stop hash -> Halt
+  wlb hash -> wrb leftB Right
+  wrb hash -> gra rightB Left
+  gra leftA -> initA leftA Right
+  gra _ -> Left
+  initA rightA -> stop b0;rightA Right
+  stop leftB -> Halt
 }
