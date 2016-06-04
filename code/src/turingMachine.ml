@@ -80,5 +80,34 @@ let fix { states; alphabet; transitions } =
     List.map halt_on alphabet @ transitions in
   check { states; alphabet; transitions }
 
-let pp tm =
-  todo ()
+let pp_movement f = function
+  | Left -> fprintf f "Left"
+  | Right -> fprintf f "Right"
+  | Stay -> fprintf f "Stay"
+  | Goto _ -> fprintf f "TODO_GOTO"
+
+let pp_one_transition f
+  { old_state; old_letter; new_state; new_letters; movement }
+=
+  fprintf f "@[%s %s -> %s %a %a@]"
+    old_state
+    old_letter
+    new_state
+    (pp_list_sep ";" pp_string) new_letters
+    pp_movement movement
+
+let pp_nl pp f x =
+  fprintf f "@\n%a" pp x
+
+let pp_set pp m f xs =
+  fprintf f "@[<2>%s {%a@]@\n}@\n" m (pp_list @@ pp_nl pp) xs
+
+let pp_states = pp_set pp_string "States"
+let pp_alphabet = pp_set pp_string "Alphabet"
+let pp_transitions = pp_set pp_one_transition "Transitions"
+
+let pp f tm =
+  fprintf f "@[%a%a%a@]"
+    pp_states tm.states
+    pp_alphabet tm.alphabet
+    pp_transitions tm.transitions

@@ -13,7 +13,6 @@ let left = sprintf "left%s"
 let right = sprintf "right%s"
 
 let ( |> ) x f = f x
-let seq f g x = g (f x)
 let seqs fs x = List.fold_left ( |> ) x fs
 
 let handle_letter f tm =
@@ -63,13 +62,15 @@ let allocate_variables vs x =
 
 let tm_of_ram { Ram.ram_declarations; ram_body } =
   let tm = T.empty_machine in
+  printf "@[decls %a@]@\n" (pp_list_sep "," pp_string) ram_declarations;
   let q_afteralloc, tm = allocate_variables ram_declarations ("start", tm) in
-  todo ()
+  tm
+  (* todo () *)
 
 let convert fn =
   let ram = Helper.parse_ram fn in
   Ram.check ram;
-  T.pp (tm_of_ram ram)
+  printf "@[%a@]@\n" T.pp (tm_of_ram ram)
 
 let () =
   let usage = sprintf "usage: %s RAMFILES" Sys.argv.(0) in
