@@ -1,20 +1,75 @@
 open Format
 open Std
 
-module Tm = TuringMachine
+module T = TuringMachine
 
-let allocate_variables entry exit tm =
-  todo ()
+let add_transitions tm ts =
+  { tm with T.transitions = ts @ tm.T.transitions }
+
+let mk_state () =
+  fresh "state"
+
+let left = sprintf "left%s"
+let right = sprintf "right%s"
+
+let ( |> ) x f = f x
+let seq f g x = g (f x)
+let seqs fs x = List.fold_left ( |> ) x fs
+
+let handle_letter f tm =
+  let new_state = mk_state () in
+  (new_state, add_transitions tm (List.map (f new_state) tm.T.alphabet))
+
+let goOne movement (old_state, tm) =
+  let mk_t new_state old_letter =
+    { T.old_state; old_letter
+    ; new_state; new_letters = [old_letter]; movement } in
+  handle_letter mk_t tm
+
+let goLeft = goOne T.Left
+let goRight = goOne T.Right
+
+let write l (old_state, tm) =
+  let mk_t new_state old_letter =
+    { T.old_state; old_letter
+    ; new_state; new_letters = [l]; movement = T.Stay } in
+  handle_letter mk_t tm
+
+let goTo movement l (old_state, tm) =
+  let mk_t new_state old_letter =
+    if l = old_letter
+    then
+      { T.old_state; old_letter
+      ; new_state; new_letters = [old_letter]; movement = T.Stay }
+    else
+      { T.old_state; old_letter
+      ; new_state = old_state; new_letters = [old_letter]; movement }
+  in
+  handle_letter mk_t tm
+
+let goLeftTo = goTo T.Left
+let goRightTo = goTo T.Right
+
+let allocate_variables vs x =
+  let init v =
+    seqs [goRight; write (left v); goRight; write "b0"; goRight; write (right v)]
+  in
+  x
+  |> goLeftTo T.hash_letter
+  |> write (left "input")
+  |> goRightTo T.hash_letter
+  |> write (right "input")
+  |> seqs (List.map init vs)
 
 let tm_of_ram { Ram.ram_declarations; ram_body } =
-  let tm = Tm.empty_machine in
-  let tm = allocate_variables "start" "exec" tm in
+  let tm = T.empty_machine in
+  let q_afteralloc, tm = allocate_variables ram_declarations ("start", tm) in
   todo ()
 
 let convert fn =
   let ram = Helper.parse_ram fn in
   Ram.check ram;
-  Tm.pp (tm_of_ram ram)
+  T.pp (tm_of_ram ram)
 
 let () =
   let usage = sprintf "usage: %s RAMFILES" Sys.argv.(0) in
