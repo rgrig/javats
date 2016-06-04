@@ -3,8 +3,6 @@ open Std
 
 module T = TuringMachine
 
-let (&) f x = f x
-
 let q_make xs = (xs, [])
 let q_push (xs, ys) x = (xs, x :: ys)
 let q_pop n (xs, ys) =
@@ -17,7 +15,10 @@ let q_pop n (xs, ys) =
 
 let sup x = "?super " ^ x
 let mk x y = sprintf "%s<%s>" x y
-let mks x y = mk x & sup & y
+let mks x y = mk x @@ sup @@ y
+let mkn l x = mks l @@ mks "N" @@ x
+let mkl l = mkn ("L"^l)
+let mkls = List.fold_right mkl
 
 let get_Qnames pre tm =
   List.map ((^) pre) tm.T.states
@@ -57,9 +58,9 @@ let pp_body c f tm =
 
 let pp_builder f tm =
   let p f n =
-    fprintf f "@\nabstract %s %s();" (mk "Builder" & mks n "x") n in
+    fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mks n "x") n in
   let pn f (n1,n2) =
-    fprintf f "@\nabstract %s %s();" (mk "Builder" & mks n1 & mks "N" "x") n2 in
+    fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mks n1 @@ mks "N" "x") n2 in
   let mkp n = ("L"^n, n) in
   let ls = ("ML", "ML") :: ("MR", "MR") :: List.map mkp tm.T.alphabet in
   fprintf f "@\n@[<2>abstract class Builder<x> {";
@@ -95,18 +96,19 @@ let pp_interface f (c, ps, tm) =
   end
 
 let pp_q_w d1 d2 tm f c =
-  let p1 = mk ("M"^d1) & mks "N" & mks ("Q"^d1^c) & "x" in
-  let p2 =  mk ("M"^d2) & mks "N" & mk ("QW"^d1^c) & mks ("M"^d2) & mks "N" & "x" in
+  let p1 = mk ("M"^d1) @@ mks "N" @@ mks ("Q"^d1^c) @@ "x" in
+  let p2 =  mk ("M"^d2) @@ mks "N" @@ mk ("QW"^d1^c) @@ mks ("M"^d2) @@ mks "N" @@ "x" in
   let p3 a =
-    mk ("L"^a) & mks "N" & mks ("QW"^d1^c) & mks ("L"^a) & mks "N" & "x" in
+    mk ("L"^a) @@ mks "N" @@ mks ("QW"^d1^c) @@ mks ("L"^a) @@ mks "N" @@ "x" in
   let p4 =
     if c = T.halt_state then
-      mk "E" & mks "E" & "Z"
+      mk "E" @@ mks "E" @@ "Z"
     else
-      mk "E" & mks ("Q"^d1^d2^c) & mks "N" & "x" in
+      mk "E" @@ mks ("Q"^d1^d2^c) @@ mks "N" @@ "x" in
   let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
   pp_interface f ("QW"^d1^c, ps, tm)
 
+(* XXX
 let pp_q d1 d2 tm f c =
   let desc = function
     | T.Left -> "L"
@@ -118,15 +120,42 @@ let pp_q d1 d2 tm f c =
       let pre p =
         let p =
           if ol = T.hash_letter
-          then mks ("L"^ol) & mks "N" & p
+          then mks ("L"^ol) @@ mks "N" @@ p
           else p in
-        mk ("L"^ol) & mks "N" & mks ("QW"^d1^nq) & p in
+        mk ("L"^ol) @@ mks "N" @@ mks ("QW"^d1^nq) @@ p in
       if desc d = d1 then
-        pre & mks ("M"^d1) & mks "N" & mks ("L"^nl) & mks "N" & "x"
+        pre @@ mks ("M"^d1) @@ mks "N" @@ mks ("L"^nl) @@ mks "N" @@ "x"
       else if desc d = "S" then
-        pre & mks ("M"^d2) & mks "N" & mks ("L"^nl) & mks "N" & "x"
+        pre @@ mks ("M"^d2) @@ mks "N" @@ mks ("L"^nl) @@ mks "N" @@ "x"
       else
-        pre & mks ("L"^nl) & mks "N" & mks ("M"^d2) & mks "N" & "x"
+        pre @@ mks ("L"^nl) @@ mks "N" @@ mks ("M"^d2) @@ mks "N" @@ "x"
+    end :: acc) in
+  let ps = List.fold_left get_p [] tm.T.transitions in
+  pp_interface f ("Q"^d1^c, ps, tm)
+*)
+
+let pp_q d1 d2 tm f c =
+  let desc = function
+    | T.Left -> "L"
+    | T.Stay -> "S"
+    | T.Right -> "R"
+    | T.Goto _ -> todo () in
+  let get_p acc
+    { T.old_state = oq; old_letter = ol
+    ; new_state = nq; new_letters = nls
+    ; movement }
+  =
+    if oq <> c then acc
+    else (begin
+      let pre p =
+        let p = if ol = T.hash_letter then mkl ol p else p in
+        mk ("L"^ol) @@ mks "N" @@ mks ("QW"^d1^nq) @@ p in
+      if desc movement = d1 then
+        pre @@ mkn ("M"^d1) @@ mkls nls @@ "x"
+      else if desc movement = "S" then
+        (assert (List.length nls = 1); pre @@ mkn ("M"^d2) @@ mkls nls  @@ "x")
+      else
+        pre @@ mkls nls @@ mkn ("M"^d2) @@ "x"
     end :: acc) in
   let ps = List.fold_left get_p [] tm.T.transitions in
   pp_interface f ("Q"^d1^c, ps, tm)
@@ -149,9 +178,9 @@ let pp_mr f tm = pp_interface f ("MR", [], tm)
 
 let pp_e f tm =
   let mk_l x =
-    mk ("QLR"^x) & mks "N" & mks ("QWR"^x) & mks "E" & mks "E" "x" in
+    mk ("QLR"^x) @@ mks "N" @@ mks ("QWR"^x) @@ mks "E" @@ mks "E" "x" in
   let mk_r x =
-    mk ("QRL"^x) & mks "N" & mks ("QWL"^x) & mks "E" & mks "E" "x" in
+    mk ("QRL"^x) @@ mks "N" @@ mks ("QWL"^x) @@ mks "E" @@ mks "E" "x" in
   let ps = List.map mk_l tm.T.states @ List.map mk_r tm.T.states in
   pp_interface f ("E", ps, tm)
 
