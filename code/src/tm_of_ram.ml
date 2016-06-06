@@ -3,8 +3,28 @@ open Std
 
 module T = TuringMachine
 
+let add_alphabet tm cs =
+  let condition b acc = todo () in
+  let lvalue v acc = todo () in
+  let value v acc = todo () in
+  let rec command x acc = match x with
+    | Ram.CmdAssignment (l, v) -> lvalue l @@ value v @@ acc
+    | Ram.CmdIf (b, cs)
+    | Ram.CmdWhile (b, cs) -> condition b @@ List.fold_right command cs @@ acc
+    | Ram.CmdMatch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
+    | Ram.CmdInc l | Ram.CmdDec l -> lvalue l @@ acc
+    | _ -> acc
+  and branch (v, cs) acc =
+    value v @@ List.fold_right command cs @@ acc in
+  todo ()
+
 let add_transitions tm ts =
-  { tm with T.transitions = ts @ tm.T.transitions }
+  let a = List.length tm.T.transitions in
+  let r = { tm with T.transitions = ts @ tm.T.transitions } in
+  let b = List.length ts in
+  let c = List.length r.T.transitions in
+  printf "@[%d+%d=%d@]@\n" a b c;
+  r
 
 let mk_state () =
   fresh "state"
@@ -62,6 +82,7 @@ let allocate_variables vs x =
 
 let tm_of_ram { Ram.ram_declarations; ram_body } =
   let tm = T.empty_machine in
+  let tm = add_alphabet tm ram_body in
   printf "@[decls %a@]@\n" (pp_list_sep "," pp_string) ram_declarations;
   let q_afteralloc, tm = allocate_variables ram_declarations ("start", tm) in
   tm
