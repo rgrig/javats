@@ -3,10 +3,21 @@ open Std
 
 module T = TuringMachine
 
-let add_alphabet tm cs =
-  let condition b acc = todo () in
-  let lvalue v acc = todo () in
-  let value v acc = todo () in
+let left = sprintf "left%s"
+let right = sprintf "right%s"
+
+let add_alphabet tm ram =
+  let rec rvalue v acc = match v with
+    | Ram.ConstArr (_, w) -> value w @@ acc
+    | Ram.ConstSym x -> StringSet.add x @@ acc
+    | _ -> acc
+  and lvalue _ acc = acc
+  and value v acc = match v with
+    | Ram.L v -> lvalue v acc
+    | Ram.R v -> rvalue v acc in
+  let rec condition b acc = match b with
+    | Ram.CondAtom (v1, _, v2) -> value v1 @@ value v2 @@ acc
+    | Ram.CondOp (b1, _, b2) -> condition b1 @@ condition b2 @@ acc in
   let rec command x acc = match x with
     | Ram.CmdAssignment (l, v) -> lvalue l @@ value v @@ acc
     | Ram.CmdIf (b, cs)
@@ -16,27 +27,24 @@ let add_alphabet tm cs =
     | _ -> acc
   and branch (v, cs) acc =
     value v @@ List.fold_right command cs @@ acc in
-  todo ()
+  let add f x = StringSet.add @@ f x in
+  let letters = List.fold_right command ram.Ram.ram_body StringSet.empty in
+  let letters = List.fold_right (add left) ram.Ram.ram_declarations letters in
+  let letters = List.fold_right (add right) ram.Ram.ram_declarations letters in
+  let letters = add left "input" @@ add right "input" @@ letters in
+  let letters = StringSet.add "b0" @@ StringSet.add "b1" @@ letters in
+  let letters = StringSet.add T.hash_letter @@ letters in
+  { tm with T.alphabet = StringSet.elements letters }
 
 let add_transitions tm ts =
-  let a = List.length tm.T.transitions in
-  let r = { tm with T.transitions = ts @ tm.T.transitions } in
-  let b = List.length ts in
-  let c = List.length r.T.transitions in
-  printf "@[%d+%d=%d@]@\n" a b c;
-  r
-
-let mk_state () =
-  fresh "state"
-
-let left = sprintf "left%s"
-let right = sprintf "right%s"
+  { tm with T.transitions = ts @ tm.T.transitions }
 
 let ( |> ) x f = f x
 let seqs fs x = List.fold_left ( |> ) x fs
 
 let handle_letter f tm =
-  let new_state = mk_state () in
+  let new_state = fresh "state" in
+  let tm = { tm with T.states = new_state :: tm.T.states } in
   (new_state, add_transitions tm (List.map (f new_state) tm.T.alphabet))
 
 let goOne movement (old_state, tm) =
@@ -80,10 +88,9 @@ let allocate_variables vs x =
   |> write (right "input")
   |> seqs (List.map init vs)
 
-let tm_of_ram { Ram.ram_declarations; ram_body } =
-  let tm = T.empty_machine in
-  let tm = add_alphabet tm ram_body in
-  printf "@[decls %a@]@\n" (pp_list_sep "," pp_string) ram_declarations;
+let tm_of_ram ({ Ram.ram_declarations; ram_body } as ram) =
+  let tm = { T.empty_machine with T.states = [ "start" ] } in
+  let tm = add_alphabet tm ram in
   let q_afteralloc, tm = allocate_variables ram_declarations ("start", tm) in
   tm
   (* todo () *)
