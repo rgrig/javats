@@ -31,9 +31,12 @@ let add_alphabet tm ram =
   let letters = List.fold_right command ram.Ram.ram_body StringSet.empty in
   let letters = List.fold_right (add left) ram.Ram.ram_declarations letters in
   let letters = List.fold_right (add right) ram.Ram.ram_declarations letters in
-  let letters = add left "input" @@ add right "input" @@ letters in
-  let letters = StringSet.add "b0" @@ StringSet.add "b1" @@ letters in
-  let letters = StringSet.add T.hash_letter @@ letters in
+  let letters =
+    List.fold_right StringSet.add
+      [ left "input"; right "input"
+      ; "b0"; "b1"; "b0mark"; "b1mark"
+      ; T.hash_letter ]
+      letters in
   { tm with T.alphabet = StringSet.elements letters }
 
 let add_transitions tm ts =
@@ -88,17 +91,43 @@ let allocate_variables vs x =
   |> write (right "input")
   |> seqs (List.map init vs)
 
-let tm_of_ram ({ Ram.ram_declarations; ram_body } as ram) =
+let desugar_ram { Ram.ram_declarations; ram_body } =
+  let rec body = function
+    | Ram.CmdWhile (b, cs) :: ds ->
+        let l = fresh "whileLabel" in
+        Ram.CmdLabel l
+        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l])
+        :: body ds
+    | Ram.CmdMatch (v, bs) :: ds ->
+        let after = fresh "afterMatchLabel" in
+        let f (w, cs) =
+          let bl = fresh "matchBranchLabel" in
+          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ])
+          , Ram.CmdLabel bl :: body cs @ [ Ram.CmdGoto after ]) in
+        let xs, ys = List.split (List.map f bs) in
+        xs @ List.concat ys @ [ Ram.CmdLabel after ] @ body ds
+    | [] -> []
+    | c :: cs -> c :: body cs in
+  { Ram.ram_declarations; ram_body = body ram_body }
+
+let tm_of_ram ram =
+  let ram = desugar_ram ram in
   let tm = { T.empty_machine with T.states = [ "start" ] } in
   let tm = add_alphabet tm ram in
-  let q_afteralloc, tm = allocate_variables ram_declarations ("start", tm) in
+  let q_afteralloc, tm =
+    allocate_variables ram.Ram.ram_declarations ("start", tm) in
+  (* todo: state for each label; convert; optimize *)
   tm
   (* todo () *)
 
 let convert fn =
   let ram = Helper.parse_ram fn in
   Ram.check ram;
-  printf "@[%a@]@\n" T.pp (tm_of_ram ram)
+  let tm = tm_of_ram ram in
+  let tmfn = change_suffix ".ram" ".tm" fn in
+  let out = open_out tmfn in
+  fprintf (formatter_of_out_channel out) "@[%a@]@?" T.pp tm;
+  close_out_noerr out
 
 let () =
   let usage = sprintf "usage: %s RAMFILES" Sys.argv.(0) in
