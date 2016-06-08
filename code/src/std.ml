@@ -41,6 +41,7 @@ let rec cartesian = function
       let pre r = List.map (fun rs -> r :: rs) rss in
       rs >>= pre
 
+module StringMap = Map.Make (String)
 module StringSet = Set.Make (String)
 
 let uniq xs =

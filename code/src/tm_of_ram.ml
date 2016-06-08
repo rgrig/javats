@@ -110,12 +110,39 @@ let desugar_ram { Ram.ram_declarations; ram_body } =
     | c :: cs -> c :: body cs in
   { Ram.ram_declarations; ram_body = body ram_body }
 
+let get_state_of_label { Ram.ram_declarations; ram_body } =
+  let rec command x acc = match x with
+    | Ram.CmdLabel l ->
+        assert (not (StringMap.mem l acc)); (* typechecker should catch this *)
+        StringMap.add l l acc
+    | Ram.CmdIf (_, cs) -> List.fold_right command cs acc
+    | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (yqbfcublou)"
+    | _ -> acc in
+  let state_of_label = List.fold_right command ram_body StringMap.empty in
+  (fun l -> StringMap.find l state_of_label)
+
+let changeToState new_state (old_state, tm) =
+  todo ()
+
+let rec convert_command state_of_label cmd x = match cmd with
+  | Ram.CmdLabel l -> x
+  | Ram.CmdGoto l -> x |> changeToState (state_of_label l)
+  | Ram.CmdAssignment (l, v) -> todo ()
+  | Ram.CmdIf (b, cs) -> todo ()
+  | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
+  | Ram.CmdInc l -> todo ()
+  | Ram.CmdDec l -> todo ()
+  | Ram.CmdHalt -> x |> changeToState T.halt_state
+
 let tm_of_ram ram =
   let ram = desugar_ram ram in
   let tm = { T.empty_machine with T.states = [ "start" ] } in
   let tm = add_alphabet tm ram in
-  let q_afteralloc, tm =
-    allocate_variables ram.Ram.ram_declarations ("start", tm) in
+  let convert_command = convert_command (get_state_of_label ram) in
+  let q_stuck, tm = ("start", tm)
+    |> allocate_variables ram.Ram.ram_declarations
+    |> seqs (List.map convert_command ram.Ram.ram_body)
+  in
   (* todo: state for each label; convert; optimize *)
   tm
   (* todo () *)
