@@ -1,5 +1,7 @@
 open Format
 
+type 'a auto = 'a -> 'a
+
 let (>>=) xs f = List.concat (List.map f xs)
 
 let change_suffix old_suffix new_suffix old_filename =
@@ -51,6 +53,10 @@ let uniq xs =
   match List.sort compare xs with
   | [] -> []
   | x :: xs -> f [] x xs
+
+let list_mapi f xs =
+  let g (n, ys) x = (n + 1, f n x :: ys) in
+  List.rev (snd (List.fold_left g (0, []) xs))
 
 let todo () =
   failwith "todo"

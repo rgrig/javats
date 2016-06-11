@@ -5,6 +5,8 @@ module T = TuringMachine
 
 let left = sprintf "left%s"
 let right = sprintf "right%s"
+let targetMark = "targetMark"
+let arrayMarker i = sprintf "arrayMarker%d" i
 
 let add_alphabet tm ram =
   let rec rvalue v acc = match v with
@@ -34,7 +36,9 @@ let add_alphabet tm ram =
   let letters =
     List.fold_right StringSet.add
       [ left "input"; right "input"
-      ; "b0"; "b1"; "b0mark"; "b1mark"
+      ; "b0"; "b1"
+      ; targetMark
+      (* XXX add arrayMarker *)
       ; T.hash_letter ]
       letters in
   { tm with T.alphabet = StringSet.elements letters }
@@ -43,29 +47,41 @@ let add_transitions tm ts =
   { tm with T.transitions = ts @ tm.T.transitions }
 
 let ( |> ) x f = f x
+let ( & ) f g x = x |> f |> g
 let seqs fs x = List.fold_left ( |> ) x fs
+let nop x = x
 
-let handle_letter f tm =
-  let new_state = fresh "state" in
+type transformer = (T.state * T.machine) -> (T.state * T.machine)
+type branch = (T.state * T.machine) -> (T.state * T.state * T.machine)
+type join = (T.state * T.state * T.machine) -> (T.state * T.machine)
+
+let handle_alphabet new_state f tm =
   let tm = { tm with T.states = new_state :: tm.T.states } in
-  (new_state, add_transitions tm (List.map (f new_state) tm.T.alphabet))
+  add_transitions tm (List.map (f new_state) tm.T.alphabet)
 
-let goOne movement (old_state, tm) =
+let handle_alphabet_fresh f tm : (T.state * T.machine) =
+  let new_state = fresh "state" in
+  (new_state, handle_alphabet new_state f tm)
+
+let goOne movement : transformer =
+  fun (old_state, tm) ->
   let mk_t new_state old_letter =
     { T.old_state; old_letter
     ; new_state; new_letters = [old_letter]; movement } in
-  handle_letter mk_t tm
+  handle_alphabet_fresh mk_t tm
 
-let goLeft = goOne T.Left
-let goRight = goOne T.Right
+let goLeft : transformer = goOne T.Left
+let goRight : transformer = goOne T.Right
 
-let write l (old_state, tm) =
+let write l : transformer =
+  fun (old_state, tm) ->
   let mk_t new_state old_letter =
     { T.old_state; old_letter
     ; new_state; new_letters = [l]; movement = T.Stay } in
-  handle_letter mk_t tm
+  handle_alphabet_fresh mk_t tm
 
-let goTo movement l (old_state, tm) =
+let goTo movement l : transformer =
+  fun (old_state, tm) ->
   let mk_t new_state old_letter =
     if l = old_letter
     then
@@ -75,21 +91,34 @@ let goTo movement l (old_state, tm) =
       { T.old_state; old_letter
       ; new_state = old_state; new_letters = [old_letter]; movement }
   in
-  handle_letter mk_t tm
+  handle_alphabet_fresh mk_t tm
 
-let goLeftTo = goTo T.Left
-let goRightTo = goTo T.Right
+let goLeftTo : T.letter -> transformer = goTo T.Left
+let goRightTo : T.letter -> transformer = goTo T.Right
 
-let allocate_variables vs x =
+let insertOnRight (mark : T.letter) : transformer =
+  let do_insert (old_state, tm) =
+    let mk_t new_state old_letter =
+      { T.old_state; old_letter
+      ; new_state; new_letters = [old_letter; mark]; movement = T.Left } in
+    handle_alphabet_fresh mk_t tm in
+  ( do_insert & goRight )
+
+
+let allocate_variables vs : transformer =
   let init v =
-    seqs [goRight; write (left v); goRight; write "b0"; goRight; write (right v)]
+    ( goRight
+    & write (left v)
+    & goRight
+    & write "b0"
+    & goRight
+    & write (right v) )
   in
-  x
-  |> goLeftTo T.hash_letter
-  |> write (left "input")
-  |> goRightTo T.hash_letter
-  |> write (right "input")
-  |> seqs (List.map init vs)
+  ( goLeftTo T.hash_letter
+  & write (left "input")
+  & goRightTo T.hash_letter
+  & write (right "input")
+  & seqs (List.map init vs) )
 
 let desugar_ram { Ram.ram_declarations; ram_body } =
   let rec body = function
@@ -121,21 +150,104 @@ let get_state_of_label { Ram.ram_declarations; ram_body } =
   let state_of_label = List.fold_right command ram_body StringMap.empty in
   (fun l -> StringMap.find l state_of_label)
 
-let changeToState new_state (old_state, tm) =
+let changeToState new_state : transformer =
+  fun (old_state, tm) ->
+  let mk_t new_state old_letter =
+    { T.old_state; old_letter
+    ; new_state; new_letters = [old_letter]; movement = T.Stay } in
+  (new_state, handle_alphabet new_state mk_t tm)
+
+let deleteAndGoRight mark : transformer =
   todo ()
 
-let rec convert_command state_of_label cmd x = match cmd with
-  | Ram.CmdLabel l -> x
-  | Ram.CmdGoto l -> x |> changeToState (state_of_label l)
-  | Ram.CmdAssignment (l, v) -> todo ()
+let ifNotZero ys ns : branch =
+  todo ()
+
+let pickYes label : join = fun (y, n, tm) ->
+  let _, tm = changeToState label (n, tm) in
+  (y, tm)
+
+let pickNo label : join = fun (y, n, tm) ->
+  let _, tm = changeToState label (y, tm) in
+  (n, tm)
+
+let join : join = fun (y, n, tm) ->
+  let _, tm = changeToState n (y, tm) in
+  (n, tm)
+
+let decrement : transformer =
+  (fun _ -> todo ())
+
+let var_of_value = function
+  | Ram.L (Ram.Var v) -> v
+  | _ -> failwith "INTERNAL: see array_auxiliaries"
+
+let markArr mark a vs : transformer =
+  let index i v =
+    let label = fresh "state" in
+    ( deleteAndGoRight mark
+    & insertOnRight mark
+    & changeToState label
+    & goLeftTo (left "input")
+    & goRightTo (left v)
+    & ifNotZero
+      ( decrement
+      & goLeftTo (left "input")
+      & goRightTo mark
+      & deleteAndGoRight mark
+      & goRightTo (arrayMarker i)
+      & insertOnRight mark )
+      ( nop )
+    & pickYes label )
+  in
+  ( goLeftTo (left "input")
+  & goRightTo (left a)
+  & insertOnRight mark
+  & goRight (* on mark *)
+  & seqs (list_mapi index vs) )
+
+let markVar mark v : transformer =
+  markArr mark v []
+
+let markLvalue mark lvalue : transformer = match lvalue with
+  | Ram.Var v -> markVar mark v
+  | Ram.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
+
+let eraseBitsAfter mark : transformer = fun x ->
+  todo ()
+
+let assign value : transformer =
+  todo ()
+
+let convert_assignment left right : transformer =
+  ( markLvalue targetMark left
+  & eraseBitsAfter targetMark
+  & assign right )
+
+let rec convert_command state_of_label cmd : transformer =
+  match cmd with
+  | Ram.CmdLabel l -> nop
+  | Ram.CmdGoto l -> changeToState (state_of_label l)
+  | Ram.CmdAssignment (l, v) -> convert_assignment l v
   | Ram.CmdIf (b, cs) -> todo ()
   | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
   | Ram.CmdInc l -> todo ()
   | Ram.CmdDec l -> todo ()
-  | Ram.CmdHalt -> x |> changeToState T.halt_state
+  | Ram.CmdHalt -> changeToState T.halt_state
+
+(* Make sure all array accesses are of one of the following form:
+  a)  a[i,j,k]:=v; i:=0; j:=0; k:=0
+  b)  v:=a[i,j,k]; i:=0; j:=0; k:=0
+The i,j,k,v are variable. The reset of i,j,k will be implicit, meaning that the
+data structure will only have the first assignment, but the later translation to
+TM will implicitly reset the indices. This transformation may introduce
+auxiliary variables. *)
+let array_auxiliaries ram =
+  ram (* TODO *)
 
 let tm_of_ram ram =
   let ram = desugar_ram ram in
+  let ram = array_auxiliaries ram in
   let tm = { T.empty_machine with T.states = [ "start" ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
