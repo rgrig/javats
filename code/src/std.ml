@@ -2,6 +2,12 @@ open Format
 
 type 'a auto = 'a -> 'a
 
+let ( |> ) x f = f x
+let ( <| ) f x = f x
+
+let (@<) f g x = f (g x)
+let (@>) f g x = g (f x)
+
 let (>>=) xs f = List.concat (List.map f xs)
 
 let change_suffix old_suffix new_suffix old_filename =

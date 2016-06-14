@@ -3,10 +3,14 @@ open Std
 
 module T = TuringMachine
 
+(* TODO: use camelCase only for transformer/branch/join, consistently *)
+
 let left = sprintf "left%s"
 let right = sprintf "right%s"
 let targetMark = "targetMark"
 let arrayMarker i = sprintf "arrayMarker%d" i
+
+let stuck_state = "stuckState"
 
 let add_alphabet tm ram =
   let rec rvalue v acc = match v with
@@ -43,11 +47,14 @@ let add_alphabet tm ram =
       letters in
   { tm with T.alphabet = StringSet.elements letters }
 
-let add_transitions tm ts =
-  { tm with T.transitions = ts @ tm.T.transitions }
+let add_states tm =
+  let get acc { T.old_state; new_state; _ } =
+    StringSet.add old_state @@ StringSet.add new_state @@ acc in
+  let states = List.fold_left get StringSet.empty tm.T.transitions in
+  let states = StringSet.elements states in
+  { tm with T.states }
 
-let ( |> ) x f = f x
-let ( & ) f g x = x |> f |> g
+let ( & ) = (@>)
 let seqs fs x = List.fold_left ( |> ) x fs
 let nop x = x
 
@@ -55,34 +62,32 @@ type transformer = (T.state * T.machine) -> (T.state * T.machine)
 type branch = (T.state * T.machine) -> (T.state * T.state * T.machine)
 type join = (T.state * T.state * T.machine) -> (T.state * T.machine)
 
-let handle_alphabet new_state f tm =
-  let tm = { tm with T.states = new_state :: tm.T.states } in
-  add_transitions tm (List.map (f new_state) tm.T.alphabet)
+(* Primitives that look inside transitions to build transformers. *) (*{{{*)
 
-let handle_alphabet_fresh f tm : (T.state * T.machine) =
-  let new_state = fresh "state" in
-  (new_state, handle_alphabet new_state f tm)
+let for_each_letter mk_t tm =
+  if tm.T.alphabet = [] then failwith "INTERNAL: tm must know ALL letters";
+  { tm with T.transitions = List.map mk_t tm.T.alphabet @ tm.T.transitions }
 
-let goOne movement : transformer =
-  fun (old_state, tm) ->
-  let mk_t new_state old_letter =
+let goOne movement : transformer = fun (old_state, tm) ->
+  let new_state = fresh "afterGoOne" in
+  let mk_t old_letter =
     { T.old_state; old_letter
     ; new_state; new_letters = [old_letter]; movement } in
-  handle_alphabet_fresh mk_t tm
+  (new_state, for_each_letter mk_t tm)
 
 let goLeft : transformer = goOne T.Left
 let goRight : transformer = goOne T.Right
 
-let write l : transformer =
-  fun (old_state, tm) ->
-  let mk_t new_state old_letter =
+let write l : transformer = fun (old_state, tm) ->
+  let new_state = fresh "afterWrite" in
+  let mk_t old_letter =
     { T.old_state; old_letter
     ; new_state; new_letters = [l]; movement = T.Stay } in
-  handle_alphabet_fresh mk_t tm
+  (new_state, for_each_letter mk_t tm)
 
-let goTo movement l : transformer =
-  fun (old_state, tm) ->
-  let mk_t new_state old_letter =
+let goTo movement l : transformer = fun (old_state, tm) ->
+  let new_state = fresh "afterGoTo" in
+  let mk_t old_letter =
     if l = old_letter
     then
       { T.old_state; old_letter
@@ -91,18 +96,45 @@ let goTo movement l : transformer =
       { T.old_state; old_letter
       ; new_state = old_state; new_letters = [old_letter]; movement }
   in
-  handle_alphabet_fresh mk_t tm
+  (new_state, for_each_letter mk_t tm)
 
 let goLeftTo : T.letter -> transformer = goTo T.Left
 let goRightTo : T.letter -> transformer = goTo T.Right
 
 let insertOnRight (mark : T.letter) : transformer =
   let do_insert (old_state, tm) =
-    let mk_t new_state old_letter =
+    let new_state = fresh "afterDoInsert" in
+    let mk_t old_letter =
       { T.old_state; old_letter
       ; new_state; new_letters = [old_letter; mark]; movement = T.Left } in
-    handle_alphabet_fresh mk_t tm in
+    (new_state, for_each_letter mk_t tm) in
   ( do_insert & goRight )
+
+(* Letters in [yes] are deleted; letters in [no] are ignored; otherwise stuck.
+In case of delete, move on the letter to the right. In case of ignore, stay.
+Both [yes] and [no] are predicate on [T.letter]. *)
+let maybeDelete yes no : branch = fun (old_state, tm) ->
+  let yq = fresh "yesDelete" in
+  let nq = fresh "noDelete" in
+  let mk_t old_letter =
+    assert (not (yes old_letter && no old_letter));
+    if yes old_letter then
+      { T.old_state; old_letter
+      ; new_state = yq; new_letters = []; movement = T.Right }
+    else if no old_letter then
+      { T.old_state; old_letter
+      ; new_state = nq; new_letters = [old_letter]; movement = T.Stay }
+    else
+      { T.old_state; old_letter
+      ; new_state = stuck_state; new_letters = [old_letter]; movement = T.Stay }
+  in
+  (yq, nq, for_each_letter mk_t tm)
+
+(* }}} *)
+
+let goToMark mark : transformer =
+  ( goLeftTo (left "input")
+  & goRightTo mark )
 
 
 let allocate_variables vs : transformer =
@@ -150,18 +182,14 @@ let get_state_of_label { Ram.ram_declarations; ram_body } =
   let state_of_label = List.fold_right command ram_body StringMap.empty in
   (fun l -> StringMap.find l state_of_label)
 
-let changeToState new_state : transformer =
-  fun (old_state, tm) ->
-  let mk_t new_state old_letter =
+let changeToState new_state : transformer = fun (old_state, tm) ->
+  let mk_t old_letter =
     { T.old_state; old_letter
     ; new_state; new_letters = [old_letter]; movement = T.Stay } in
-  (new_state, handle_alphabet new_state mk_t tm)
-
-let deleteAndGoRight mark : transformer =
-  todo ()
+  (new_state, for_each_letter mk_t tm)
 
 let ifNotZero ys ns : branch =
-  todo ()
+  fun x -> failwith "todo ifNotZero (hximtyxelq)"
 
 let pickYes label : join = fun (y, n, tm) ->
   let _, tm = changeToState label (n, tm) in
@@ -175,8 +203,12 @@ let join : join = fun (y, n, tm) ->
   let _, tm = changeToState n (y, tm) in
   (n, tm)
 
+let deleteAndGoRight l : transformer =
+  ( maybeDelete ((=) l) (c1 false)
+  & join )
+
 let decrement : transformer =
-  (fun _ -> todo ())
+  (fun _ -> failwith "todo decrement (bmvnjqhqip)")
 
 let var_of_value = function
   | Ram.L (Ram.Var v) -> v
@@ -188,20 +220,17 @@ let markArr mark a vs : transformer =
     ( deleteAndGoRight mark
     & insertOnRight mark
     & changeToState label
-    & goLeftTo (left "input")
-    & goRightTo (left v)
+    & goToMark (left v)
     & ifNotZero
       ( decrement
-      & goLeftTo (left "input")
-      & goRightTo mark
+      & goToMark mark
       & deleteAndGoRight mark
       & goRightTo (arrayMarker i)
       & insertOnRight mark )
       ( nop )
     & pickYes label )
   in
-  ( goLeftTo (left "input")
-  & goRightTo (left a)
+  ( goToMark (left a)
   & insertOnRight mark
   & goRight (* on mark *)
   & seqs (list_mapi index vs) )
@@ -213,32 +242,46 @@ let markLvalue mark lvalue : transformer = match lvalue with
   | Ram.Var v -> markVar mark v
   | Ram.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
 
-let eraseBitsAfter mark : transformer = fun x ->
-  todo ()
+let eraseBitsAfter mark : transformer =
+  let is_bit l = l = "b0" || l = "b1" in
+  ( goToMark mark
+  & goRight
+  & maybeDelete is_bit (not @< is_bit)
+  & join )
 
 let assign value : transformer =
-  todo ()
+  fun x -> failwith "uyfzkpnkmapl"
 
 let convert_assignment left right : transformer =
   ( markLvalue targetMark left
   & eraseBitsAfter targetMark
   & assign right )
 
+let command_if condition body : transformer =
+  fun _ -> failwith "todo if (fejpmtbguup)"
+
+(* TODO: when implementing inc/dec, make sure you factor out common code *)
+let command_inc lvalue : transformer =
+  fun _ -> failwith "todo inc (beqvelwrcg)"
+
+let command_dec lvalue : transformer =
+  fun _ -> failwith "todo dec (nukprnebumxv)"
+
 let rec convert_command state_of_label cmd : transformer =
   match cmd with
   | Ram.CmdLabel l -> nop
   | Ram.CmdGoto l -> changeToState (state_of_label l)
   | Ram.CmdAssignment (l, v) -> convert_assignment l v
-  | Ram.CmdIf (b, cs) -> todo ()
+  | Ram.CmdIf (b, cs) -> command_if b cs
   | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
-  | Ram.CmdInc l -> todo ()
-  | Ram.CmdDec l -> todo ()
+  | Ram.CmdInc l -> command_inc l
+  | Ram.CmdDec l -> command_dec l
   | Ram.CmdHalt -> changeToState T.halt_state
 
-(* Make sure all array accesses are of one of the following form:
+(* Make sure all array accesses are of one of the following forms:
   a)  a[i,j,k]:=v; i:=0; j:=0; k:=0
   b)  v:=a[i,j,k]; i:=0; j:=0; k:=0
-The i,j,k,v are variable. The reset of i,j,k will be implicit, meaning that the
+The i,j,k,v are variables. The reset of i,j,k will be implicit, meaning that the
 data structure will only have the first assignment, but the later translation to
 TM will implicitly reset the indices. This transformation may introduce
 auxiliary variables. *)
@@ -255,9 +298,9 @@ let tm_of_ram ram =
     |> allocate_variables ram.Ram.ram_declarations
     |> seqs (List.map convert_command ram.Ram.ram_body)
   in
-  (* todo: state for each label; convert; optimize *)
+  (* todo: convert; optimize *)
+  let tm = add_states tm in
   tm
-  (* todo () *)
 
 let convert fn =
   let ram = Helper.parse_ram fn in
