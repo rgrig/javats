@@ -58,9 +58,14 @@ let ( & ) = (@>)
 let seqs fs x = List.fold_left ( |> ) x fs
 let nop x = x
 
-type transformer = (T.state * T.machine) -> (T.state * T.machine)
-type branch = (T.state * T.machine) -> (T.state * T.state * T.machine)
-type join = (T.state * T.state * T.machine) -> (T.state * T.machine)
+type branches = { yes_branch : T.state; no_branch : T.state }
+type 'a wm = ('a * T.machine)
+type 'a tr = 'a -> 'a
+
+type transformer = T.state wm tr
+type branch = T.state wm -> branches wm
+type join = branches wm -> T.state wm
+type transformer2 = branches wm tr
 
 (* Primitives that look inside transitions to build transformers. *) (*{{{*)
 
@@ -114,21 +119,21 @@ let insertOnRight (mark : T.letter) : transformer =
 In case of delete, move on the letter to the right. In case of ignore, stay.
 Both [yes] and [no] are predicate on [T.letter]. *)
 let maybeDelete yes no : branch = fun (old_state, tm) ->
-  let yq = fresh "yesDelete" in
-  let nq = fresh "noDelete" in
+  let yes_branch = fresh "yesDelete" in
+  let no_branch = fresh "noDelete" in
   let mk_t old_letter =
     assert (not (yes old_letter && no old_letter));
     if yes old_letter then
       { T.old_state; old_letter
-      ; new_state = yq; new_letters = []; movement = T.Right }
+      ; new_state = yes_branch; new_letters = []; movement = T.Right }
     else if no old_letter then
       { T.old_state; old_letter
-      ; new_state = nq; new_letters = [old_letter]; movement = T.Stay }
+      ; new_state = no_branch; new_letters = [old_letter]; movement = T.Stay }
     else
       { T.old_state; old_letter
       ; new_state = stuck_state; new_letters = [old_letter]; movement = T.Stay }
   in
-  (yq, nq, for_each_letter mk_t tm)
+  ({yes_branch; no_branch}, for_each_letter mk_t tm)
 
 (* }}} *)
 
@@ -191,17 +196,23 @@ let changeToState new_state : transformer = fun (old_state, tm) ->
 let ifNotZero ys ns : branch =
   fun x -> failwith "todo ifNotZero (hximtyxelq)"
 
-let pickYes label : join = fun (y, n, tm) ->
-  let _, tm = changeToState label (n, tm) in
-  (y, tm)
+let yes_branch (t : transformer) : transformer2 =
+  fun _ -> failwith "todo yes_branch (srtnuxbaiy)"
 
-let pickNo label : join = fun (y, n, tm) ->
-  let _, tm = changeToState label (y, tm) in
-  (n, tm)
+let no_branch (t : transformer) : transformer2 =
+  fun _ -> failwith "todo no_branch (owataoekhv)"
 
-let join : join = fun (y, n, tm) ->
-  let _, tm = changeToState n (y, tm) in
-  (n, tm)
+let pickYes label : join = fun ({yes_branch; no_branch}, tm) ->
+  let _, tm = changeToState label (no_branch, tm) in
+  (yes_branch, tm)
+
+let pickNo label : join = fun ({yes_branch; no_branch}, tm) ->
+  let _, tm = changeToState label (yes_branch, tm) in
+  (no_branch, tm)
+
+let join : join = fun ({yes_branch; no_branch}, tm) ->
+  let _, tm = changeToState no_branch (yes_branch, tm) in
+  (no_branch, tm)
 
 let deleteAndGoRight l : transformer =
   ( maybeDelete ((=) l) (c1 false)
@@ -291,8 +302,11 @@ let convert_assignment left right : transformer =
   & eraseBitsAfter target_mark
   & assign right )
 
-let command_if condition body : transformer =
-  fun _ -> failwith "todo if (fejpmtbguup)"
+let branch_on condition : branch =
+  fun _ -> failwith "todo branch_on (avfbnkrqxl)"
+
+let command_if condition (body : transformer) : transformer =
+  ( branch_on condition & yes_branch body & join )
 
 (* TODO: when implementing inc/dec, make sure you factor out common code *)
 let command_inc lvalue : transformer =
@@ -302,11 +316,12 @@ let command_dec lvalue : transformer =
   fun _ -> failwith "todo dec (nukprnebumxv)"
 
 let rec convert_command state_of_label cmd : transformer =
+  let rec_cc = convert_command state_of_label in
   match cmd with
   | Ram.CmdLabel l -> nop
   | Ram.CmdGoto l -> changeToState (state_of_label l)
   | Ram.CmdAssignment (l, v) -> convert_assignment l v
-  | Ram.CmdIf (b, cs) -> command_if b cs
+  | Ram.CmdIf (b, cs) -> command_if b (seqs @@ List.map rec_cc cs)
   | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
   | Ram.CmdInc l -> command_inc l
   | Ram.CmdDec l -> command_dec l
