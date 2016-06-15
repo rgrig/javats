@@ -130,6 +130,9 @@ In \cite{taming-wildcards},
   two (mostly) syntactic restrictions on the use of `\hbox{\tt ? super}' are imposed.
 Even more drastic alternatives have been proposed which ensure decidability:
   \cite{f-bounded} and \cite{lightweight-generics}.
+\rg{Ross Tate dislikes describing \cite{f-bounded} as `drastic'
+  because it is a description of what developers already do.
+  To fix.}
 Here, we shall prove that Java's type system is indeed undecidable.
 
 In a separate line of work,
@@ -240,6 +243,10 @@ If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
 \begin{theorem}[\cite{turing}]
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
+
+\rg{Feedback from Joshua Moerman:
+  Practitioners will read this, so make sure they can understand it.
+  In particular, explain contravariance better.}
 
 % >>>
 \section{Subtyping Machines} % <<<
@@ -407,6 +414,10 @@ Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
 
 % >>>
 \section{Main Result}\label{sec:result} % <<<
+
+\rg{TODO: explain better.
+In particular, Ross Tate asked for some explanation of why I can turn the head
+  at the end of the tape \emph{only}.}
 
 Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
   we will construct types $t_1$, $t_2$ and a class table
@@ -1016,10 +1027,15 @@ To summarize, \autoref{thm:main} has two practical implications:
 \item
 If one intends to implement a formally verified type checker for Java,
   it is necessary to choose a subset of the type system that is decidable.
+  \rg{Feedback from Ross Tate: `CompCert also does only partial correctness'.
+  I should check, and clarify my text.}
 \item
 If reified generics are added to Java,
   then one needs to find some solution for not turning {\tt instanceof}
   into a security problem.
+  \rg{Feedback from Ross Tate: `\emph{Anything} that involves inserting
+  runtime checks cannot be semantics preserving.
+  Example: gradual typing.' Great example; I should mention it.}
 \end{enumerate}
 
 \smallskip
@@ -1061,8 +1077,11 @@ The problem formulated by \cite{kennedy2007}
   was brought to my attention by \cite{cstheory-surprising},
   and it started to look very interesting after I read the result of
     \cite{det-cfg-java}.
-Stefan Kiefer and Rasmus Lerchedahl Petersen provided feedback on earlier drafts.
+Stefan Kiefer, Rasmus Lerchedahl Petersen, Joshua Moerman, and Ross Tate
+  provided feedback on earlier drafts.
 Nada Amin answered my questions about Scala.
+Hongseok Yang encouraged me to write a proper paper.
+\rg{I should probably comment out acknowledgments for submission.}
 
 % >>>
 \appendix
