@@ -7,7 +7,7 @@ module T = TuringMachine
 
 let left = sprintf "left%s"
 let right = sprintf "right%s"
-let targetMark = "targetMark"
+let target_mark = "targetMark"
 let arrayMarker i = sprintf "arrayMarker%d" i
 
 let stuck_state = "stuckState"
@@ -41,7 +41,7 @@ let add_alphabet tm ram =
     List.fold_right StringSet.add
       [ left "input"; right "input"
       ; "b0"; "b1"
-      ; targetMark
+      ; target_mark
       (* XXX add arrayMarker *)
       ; T.hash_letter ]
       letters in
@@ -249,12 +249,46 @@ let eraseBitsAfter mark : transformer =
   & maybeDelete is_bit (not @< is_bit)
   & join )
 
-let assign value : transformer =
-  fun x -> failwith "uyfzkpnkmapl"
+let assign_var v : transformer =
+  fun _ -> failwith "todo assign_var (tcfrbwxmq)"
+
+let assign_arr a vs : transformer =
+  fun _ -> failwith "todo assign_arr (elwtizhep)"
+
+let assign_len lvalue : transformer =
+  fun _ -> failwith "todo assign_len (zjjwewuit)"
+
+let assign_constarr vs w : transformer =
+  fun _ -> failwith "todo assign_constarr (fykqbnxags)"
+
+let assign_constnum n : transformer =
+  assert (n >= 0);
+  let rec bits bs n = if n = 0 then bs else bits (n mod 2 :: bs) (n / 2) in
+  let bs = if n = 0 then [0] else bits [] n in
+  let insert = function
+    | 0 -> insertOnRight "b0"
+    | 1 -> insertOnRight "b1"
+    | _ -> failwith "INTERNAL (eijyhgtwgw)" in
+  let do_inserts = List.map insert bs in
+  ( goToMark target_mark
+  & seqs do_inserts
+  & deleteAndGoRight target_mark )
+
+let assign_constsym s : transformer =
+  fun _ -> failwith "todo assign_constsym (ooeugkskll)"
+
+(* Replaces [target_mark] by [value]. *)
+let assign value : transformer = match value with
+  | Ram.L (Ram.Var v) -> assign_var v
+  | Ram.L (Ram.Arr (a, vs)) -> assign_arr a vs
+  | Ram.R (Ram.Len l) -> assign_len l
+  | Ram.R (Ram.ConstArr (vs, w)) -> assign_constarr vs w
+  | Ram.R (Ram.ConstNum n) -> assign_constnum n
+  | Ram.R (Ram.ConstSym s) -> assign_constsym s
 
 let convert_assignment left right : transformer =
-  ( markLvalue targetMark left
-  & eraseBitsAfter targetMark
+  ( markLvalue target_mark left
+  & eraseBitsAfter target_mark
   & assign right )
 
 let command_if condition body : transformer =
