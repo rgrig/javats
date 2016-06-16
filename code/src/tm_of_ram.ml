@@ -302,8 +302,19 @@ let convert_assignment left right : transformer =
   & eraseBitsAfter target_mark
   & assign right )
 
-let branch_on condition : branch =
-  fun _ -> failwith "todo branch_on (avfbnkrqxl)"
+let branch_on_cmp v p w : branch =
+  failwith "todo branch_on_cmp (clqswoyuwi)"
+
+let branch_on_and c1 c2 : branch =
+  failwith "todo branch_on_and (caqozcbjfs)"
+
+let branch_on_or c1 c2 : branch =
+  failwith "todo branch_on_or (hcikxdpidr)"
+
+let branch_on condition : branch = match condition with
+  | Ram.CondAtom (v, p, w) -> branch_on_cmp v p w
+  | Ram.CondOp (c1, Ram.OpAnd, c2) -> branch_on_and c1 c2
+  | Ram.CondOp (c1, Ram.OpOr, c2) -> branch_on_or c1 c2
 
 let command_if condition (body : transformer) : transformer =
   ( branch_on condition & yes_branch body & join )
