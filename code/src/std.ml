@@ -1,7 +1,5 @@
 open Format
 
-type 'a auto = 'a -> 'a
-
 let ( |> ) x f = f x
 let ( <| ) f x = f x
 

@@ -5,10 +5,15 @@ module T = TuringMachine
 
 (* TODO: use camelCase only for transformer/branch/join, consistently *)
 
+let condition_lhs = "conditionLhs"
+let condition_rhs = "conditionRhs"
+
 let left = sprintf "left%s"
 let right = sprintf "right%s"
 let target_mark = "targetMark"
-let arrayMarker i = sprintf "arrayMarker%d" i
+let condition_lhs_mark = "conditionLhsMark"
+let condition_rhs_mark = "conditionRhsMark"
+let array_mark i = sprintf "arrayMark%d" i
 
 let stuck_state = "stuckState"
 
@@ -46,7 +51,7 @@ let add_alphabet tm ram =
       [ left "input"; right "input"
       ; "b0"; "b1"
       ; target_mark
-      (* XXX add arrayMarker *)
+      (* XXX add array_mark *)
       ; T.hash_letter ]
       letters in
   { tm with T.alphabet = StringSet.elements letters }
@@ -139,6 +144,33 @@ let maybeDelete yes no : branch = fun (old_state, tm) ->
   in
   ({yes_branch; no_branch}, for_each_letter mk_t tm)
 
+let saveAndBranch (each : transformer) decider : branch = fun (old_state, tm) ->
+  let yes_branch = fresh "sabYes" in
+  let no_branch = fresh "sabNo" in
+  let decider = decider yes_branch no_branch in
+  let save (tm, qs) old_letter =
+    let new_state = fresh (sprintf "%sXX%s" old_state old_letter) in
+    let t =
+      { T.old_state; old_letter
+      ; new_state; new_letters = [old_letter]; movement = T.Stay } in
+    ( { tm with T.transitions = t :: tm.T.transitions }
+    , (old_letter, new_state) :: qs ) in
+  let cont (tm, qs) (old_letter, old_state) =
+    let new_state, tm = each (old_state, tm) in
+    (tm, (old_letter, new_state) :: qs) in
+  let mk_t old_state saved_letter current_letter =
+    { T.old_state; old_letter = current_letter
+    ; new_state = decider saved_letter current_letter
+    ; new_letters = [current_letter]
+    ; movement = T.Stay } in
+  let exit tm (old_letter, old_state) =
+    for_each_letter (mk_t old_state old_letter) tm in
+  let tm, qs = List.fold_left save (tm, []) tm.T.alphabet in
+  let tm, qs = List.fold_left cont (tm, []) qs in
+  let tm = List.fold_left exit tm qs in
+  ({ yes_branch; no_branch }, tm)
+
+
 (* }}} *)
 
 let goToMark mark : transformer =
@@ -180,6 +212,54 @@ let desugar_ram { Ram.ram_declarations; ram_body } =
     | c :: cs -> c :: body cs in
   { Ram.ram_declarations; ram_body = body ram_body }
 
+(* Replace CmdWhile by CmdIf, CmdGoto, CmdLabel. *)
+let desugar_while { Ram.ram_declarations; ram_body } =
+  let rec body = function
+    | Ram.CmdWhile (b, cs) :: ds ->
+        let l = fresh "whileLabel" in
+        Ram.CmdLabel l
+        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l], [])
+        :: body ds
+    | [] -> []
+    | c :: cs -> c :: body cs in
+  { Ram.ram_declarations; ram_body = body ram_body }
+
+(* Replace CmdMatch by CmdIf, CmdGoto, CmdLabel. *)
+let desugar_match { Ram.ram_declarations; ram_body } =
+  let rec body = function
+    | Ram.CmdMatch (v, bs) :: ds ->
+        let after = fresh "afterMatchLabel" in
+        let f (w, cs) =
+          let bl = fresh "matchBranchLabel" in
+          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
+          , Ram.CmdLabel bl :: body cs @ [ Ram.CmdGoto after ]) in
+        let xs, ys = List.split (List.map f bs) in
+        xs @ List.concat ys @ [ Ram.CmdLabel after ] @ body ds
+    | [] -> []
+    | c :: cs -> c :: body cs in
+  { Ram.ram_declarations; ram_body = body ram_body }
+
+let desugar_condition { Ram.ram_declarations; ram_body } =
+  (* Just add some auxiliaries, used later when translating CmdIf. *)
+  { Ram.ram_declarations = condition_lhs :: condition_rhs :: ram_declarations
+  ; ram_body }
+
+(* Make sure all array accesses are of one of the following forms:
+  a)  a[i,j,k]:=v; i:=0; j:=0; k:=0
+  b)  v:=a[i,j,k]; i:=0; j:=0; k:=0
+The i,j,k,v are variables. The reset of i,j,k will be implicit, meaning that the
+data structure will only have the first assignment, but the later translation to
+TM will implicitly reset the indices. This transformation may introduce
+auxiliary variables. *)
+let desugar_array _ =
+  failwith "todo desugar_array (bkxdfjwhlw)"
+
+let desugar_ram =
+  desugar_while
+  @> desugar_match
+  @> desugar_condition
+  @> desugar_array
+
 let get_state_of_label { Ram.ram_declarations; ram_body } =
   let rec command x acc = match x with
     | Ram.CmdLabel l ->
@@ -209,6 +289,16 @@ let yes_branch (t : transformer) : transformer2 =
 let no_branch (t : transformer) : transformer2 =
   fun _ -> failwith "todo no_branch (owataoekhv)"
 
+let both_branches (t : transformer) : transformer2 =
+  ( yes_branch t
+  & no_branch t )
+
+let not2 : transformer2 = fun ({ yes_branch; no_branch }, q) ->
+  ({ yes_branch = no_branch; no_branch = yes_branch}, q)
+
+let nop2 : transformer2 =
+  (fun x -> x)
+
 let pickYes label : join = fun ({yes_branch; no_branch}, tm) ->
   let _, tm = changeToState label (no_branch, tm) in
   (yes_branch, tm)
@@ -234,7 +324,7 @@ let var_of_value = function
 
 let markArr mark a vs : transformer =
   let index i v =
-    let label = fresh "state" in
+    let label = fresh "index" in
     ( deleteAndGoRight mark
     & insertOnRight mark
     & changeToState label
@@ -243,14 +333,14 @@ let markArr mark a vs : transformer =
       ( decrement
       & goToMark mark
       & deleteAndGoRight mark
-      & goRightTo (arrayMarker i)
+      & goRightTo (array_mark i)
       & insertOnRight mark )
       ( nop )
     & pickYes label )
   in
   ( goToMark (left a)
   & insertOnRight mark
-  & goRight (* on mark *)
+   (* on mark *)
   & seqs (list_mapi index vs) )
 
 let markVar mark v : transformer =
@@ -309,8 +399,30 @@ let convert_assignment left right : transformer =
   & eraseBitsAfter target_mark
   & assign right )
 
-let branch_on_cmp v p w : branch =
-  fun _ -> failwith "todo branch_on_cmp (clqswoyuwi)"
+let branch_on_cmp v1 rel v2 : branch =
+  let loopHead = fresh "compareContinue" in
+  ( convert_assignment (Ram.Var condition_lhs) v1
+  & convert_assignment (Ram.Var condition_rhs) v2
+  & goToMark (left condition_lhs)
+  & insertOnRight condition_lhs_mark
+  & goToMark (left condition_rhs)
+  & changeToState loopHead
+  & insertOnRight condition_rhs_mark
+  & goToMark condition_lhs_mark
+  & deleteAndGoRight condition_lhs_mark
+  & saveAndBranch
+    ( insertOnRight condition_lhs_mark
+    & goToMark condition_rhs_mark
+    & deleteAndGoRight condition_rhs_mark )
+    ( fun yes_branch no_branch saved current ->
+      if saved = right condition_lhs && current = right condition_rhs
+      then yes_branch
+      else if saved = current then loopHead
+      else no_branch )
+  & both_branches (goToMark condition_lhs_mark)
+  & both_branches (deleteAndGoRight condition_lhs_mark)
+  & (if rel = Ram.PredNeq then not2 else nop2 ) )
+
 
 let branch_on_and c1 c2 : branch =
   fun _ -> failwith "todo branch_on_and (caqozcbjfs)"
@@ -351,19 +463,9 @@ let rec convert_command state_of_label cmd : transformer =
   | Ram.CmdDec l -> command_dec l
   | Ram.CmdHalt -> changeToState T.halt_state
 
-(* Make sure all array accesses are of one of the following forms:
-  a)  a[i,j,k]:=v; i:=0; j:=0; k:=0
-  b)  v:=a[i,j,k]; i:=0; j:=0; k:=0
-The i,j,k,v are variables. The reset of i,j,k will be implicit, meaning that the
-data structure will only have the first assignment, but the later translation to
-TM will implicitly reset the indices. This transformation may introduce
-auxiliary variables. *)
-let array_auxiliaries ram =
-  ram (* TODO *)
 
 let tm_of_ram ram =
   let ram = desugar_ram ram in
-  let ram = array_auxiliaries ram in
   let tm = { T.empty_machine with T.states = [ "start" ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
