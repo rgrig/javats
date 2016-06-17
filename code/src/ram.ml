@@ -29,7 +29,7 @@ type command =
   | CmdLabel of label
   | CmdGoto of label
   | CmdAssignment of lvalue * value
-  | CmdIf of condition * command list
+  | CmdIf of condition * command list * command list
   | CmdWhile of condition * command list
   | CmdMatch of value * (value * command list) list
   | CmdInc of lvalue

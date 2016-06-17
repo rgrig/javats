@@ -6,6 +6,7 @@
     List.iter (fun (k, v) -> Hashtbl.add table k v)
       [ "array", ARRAY
       ; "dec", DEC
+      ; "else", ELSE
       ; "goto", GOTO
       ; "halt", HALT
       ; "if", IF

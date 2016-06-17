@@ -26,7 +26,11 @@ let add_alphabet tm ram =
     | Ram.CondOp (b1, _, b2) -> condition b1 @@ condition b2 @@ acc in
   let rec command x acc = match x with
     | Ram.CmdAssignment (l, v) -> lvalue l @@ value v @@ acc
-    | Ram.CmdIf (b, cs)
+    | Ram.CmdIf (b, ys, ns) ->
+        condition b
+        @@ List.fold_right command ys
+        @@ List.fold_right command ns
+        @@ acc
     | Ram.CmdWhile (b, cs) -> condition b @@ List.fold_right command cs @@ acc
     | Ram.CmdMatch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
     | Ram.CmdInc l | Ram.CmdDec l -> lvalue l @@ acc
@@ -162,13 +166,13 @@ let desugar_ram { Ram.ram_declarations; ram_body } =
     | Ram.CmdWhile (b, cs) :: ds ->
         let l = fresh "whileLabel" in
         Ram.CmdLabel l
-        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l])
+        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l], [])
         :: body ds
     | Ram.CmdMatch (v, bs) :: ds ->
         let after = fresh "afterMatchLabel" in
         let f (w, cs) =
           let bl = fresh "matchBranchLabel" in
-          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ])
+          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
           , Ram.CmdLabel bl :: body cs @ [ Ram.CmdGoto after ]) in
         let xs, ys = List.split (List.map f bs) in
         xs @ List.concat ys @ [ Ram.CmdLabel after ] @ body ds
@@ -181,7 +185,10 @@ let get_state_of_label { Ram.ram_declarations; ram_body } =
     | Ram.CmdLabel l ->
         assert (not (StringMap.mem l acc)); (* typechecker should catch this *)
         StringMap.add l l acc
-    | Ram.CmdIf (_, cs) -> List.fold_right command cs acc
+    | Ram.CmdIf (_, ys, ns) ->
+        List.fold_right command ys
+        @@ List.fold_right command ns
+        @@ acc
     | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (yqbfcublou)"
     | _ -> acc in
   let state_of_label = List.fold_right command ram_body StringMap.empty in
@@ -303,21 +310,24 @@ let convert_assignment left right : transformer =
   & assign right )
 
 let branch_on_cmp v p w : branch =
-  failwith "todo branch_on_cmp (clqswoyuwi)"
+  fun _ -> failwith "todo branch_on_cmp (clqswoyuwi)"
 
 let branch_on_and c1 c2 : branch =
-  failwith "todo branch_on_and (caqozcbjfs)"
+  fun _ -> failwith "todo branch_on_and (caqozcbjfs)"
 
 let branch_on_or c1 c2 : branch =
-  failwith "todo branch_on_or (hcikxdpidr)"
+  fun _ -> failwith "todo branch_on_or (hcikxdpidr)"
 
 let branch_on condition : branch = match condition with
   | Ram.CondAtom (v, p, w) -> branch_on_cmp v p w
   | Ram.CondOp (c1, Ram.OpAnd, c2) -> branch_on_and c1 c2
   | Ram.CondOp (c1, Ram.OpOr, c2) -> branch_on_or c1 c2
 
-let command_if condition (body : transformer) : transformer =
-  ( branch_on condition & yes_branch body & join )
+let command_if condition (yc : transformer) (nc : transformer) : transformer =
+  ( branch_on condition
+  & yes_branch yc
+  & no_branch nc
+  & join )
 
 (* TODO: when implementing inc/dec, make sure you factor out common code *)
 let command_inc lvalue : transformer =
@@ -332,7 +342,10 @@ let rec convert_command state_of_label cmd : transformer =
   | Ram.CmdLabel l -> nop
   | Ram.CmdGoto l -> changeToState (state_of_label l)
   | Ram.CmdAssignment (l, v) -> convert_assignment l v
-  | Ram.CmdIf (b, cs) -> command_if b (seqs @@ List.map rec_cc cs)
+  | Ram.CmdIf (b, ys, ns) ->
+      let yc = seqs @@ List.map rec_cc ys in
+      let nc = seqs @@ List.map rec_cc ns in
+      command_if b yc nc
   | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
   | Ram.CmdInc l -> command_inc l
   | Ram.CmdDec l -> command_dec l

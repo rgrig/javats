@@ -15,6 +15,7 @@
 %token COLON
 %token COMMA
 %token DEC
+%token ELSE
 %token EOF
 %token EQ
 %token GET
@@ -61,7 +62,10 @@ command:
     l=label COLON { R.CmdLabel l }
   | GOTO l=label { R.CmdGoto l }
   | l=lvalue GET r=value { R.CmdAssignment (l, r) }
-  | IF c=condition LC b=body RC { R.CmdIf (c, b) }
+  | IF c=condition
+    by=delimited(LC, body, RC)
+    bn=loption(preceded(ELSE, delimited(LC, body, RC)))
+    { R.CmdIf (c, by, bn) }
   | WHILE c=condition LC b=body RC { R.CmdWhile (c, b) }
   | MATCH v=value LC bs=match_branch* RC { R.CmdMatch (v, bs) }
   | INC x=lvalue { R.CmdInc x }

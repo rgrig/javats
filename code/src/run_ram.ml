@@ -60,7 +60,10 @@ let interpret fn =
     let rec collect zs = function
       | [] -> ()
       | Ram.CmdLabel l :: cs -> Hashtbl.add bbl l (cs @ zs)
-      | Ram.CmdIf (_, cs) :: ds -> collect (zs @ ds) cs; collect zs ds
+      | Ram.CmdIf (_, ys, ns) :: ds ->
+          collect (ds @ zs) ys;
+          collect (ds @ zs) ns;
+          collect zs ds
       | (Ram.CmdWhile (_, cs) :: ds) as es -> collect (es @ zs) cs; collect zs ds
       | Ram.CmdMatch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
       | _ :: cs -> collect zs cs
@@ -137,10 +140,8 @@ let interpret fn =
     | Ram.CmdAssignment (Ram.Arr (x, es), r) :: cs ->
         write_arr x (List.map eval es) (eval r);
         body cs
-    | Ram.CmdIf (b, ys) :: cs ->
-        let y = eval_cond b in
-        let cs = if y then ys @ cs else cs in
-        body cs
+    | Ram.CmdIf (b, ys, ns) :: cs ->
+        body ((if (eval_cond b) then ys else ns) @ cs)
     | (Ram.CmdWhile (b, ys) :: cs) as ds ->
         let y = eval_cond b in
         let cs = if y then ys @ ds else cs in
