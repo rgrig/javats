@@ -10,6 +10,7 @@ let condition_rhs = "conditionRhs"
 
 let left = sprintf "left%s"
 let right = sprintf "right%s"
+let source_mark = "sourceMark"
 let target_mark = "targetMark"
 let condition_lhs_mark = "conditionLhsMark"
 let condition_rhs_mark = "conditionRhsMark"
@@ -144,10 +145,11 @@ let maybeDelete yes no : branch = fun (old_state, tm) ->
   in
   ({yes_branch; no_branch}, for_each_letter mk_t tm)
 
-let saveAndBranch (each : transformer) decider : branch = fun (old_state, tm) ->
-  let yes_branch = fresh "sabYes" in
-  let no_branch = fresh "sabNo" in
-  let decider = decider yes_branch no_branch in
+let withSavedLetter
+  (each : T.letter -> transformer)
+  (exit : T.letter -> T.letter -> T.state)
+  : T.state wm -> T.machine
+= fun (old_state, tm) ->
   let save (tm, qs) old_letter =
     let new_state = fresh (sprintf "%sXX%s" old_state old_letter) in
     let t =
@@ -156,11 +158,11 @@ let saveAndBranch (each : transformer) decider : branch = fun (old_state, tm) ->
     ( { tm with T.transitions = t :: tm.T.transitions }
     , (old_letter, new_state) :: qs ) in
   let cont (tm, qs) (old_letter, old_state) =
-    let new_state, tm = each (old_state, tm) in
+    let new_state, tm = each old_letter (old_state, tm) in
     (tm, (old_letter, new_state) :: qs) in
   let mk_t old_state saved_letter current_letter =
     { T.old_state; old_letter = current_letter
-    ; new_state = decider saved_letter current_letter
+    ; new_state = exit saved_letter current_letter
     ; new_letters = [current_letter]
     ; movement = T.Stay } in
   let exit tm (old_letter, old_state) =
@@ -168,15 +170,27 @@ let saveAndBranch (each : transformer) decider : branch = fun (old_state, tm) ->
   let tm, qs = List.fold_left save (tm, []) tm.T.alphabet in
   let tm, qs = List.fold_left cont (tm, []) qs in
   let tm = List.fold_left exit tm qs in
-  ({ yes_branch; no_branch }, tm)
+  tm
+
+let saveAndBranch
+  (each : transformer)
+  (exit : T.letter -> T.letter -> T.state -> T.state -> T.state)
+  : branch
+= fun x ->
+  let each = fun _ -> each in
+  let yes_branch = fresh "sabYes" in
+  let no_branch = fresh "sabNo" in
+  let exit saved_letter current_letter =
+    exit saved_letter current_letter yes_branch no_branch in
+  ({ yes_branch; no_branch }, withSavedLetter each exit x)
+
+let saveAndDo (each : T.letter -> transformer) : transformer = fun x ->
+  let new_state = fresh "afterSaveAndDo" in
+  let exit _ _ = new_state in
+  (new_state, withSavedLetter each exit x)
 
 
 (* }}} *)
-
-let goToMark mark : transformer =
-  ( goLeftTo (left "input")
-  & goRightTo mark )
-
 
 let allocate_variables vs : transformer =
   let init v =
@@ -244,15 +258,62 @@ let desugar_condition { Ram.ram_declarations; ram_body } =
   { Ram.ram_declarations = condition_lhs :: condition_rhs :: ram_declarations
   ; ram_body }
 
-(* Make sure all array accesses are of one of the following forms:
-  a)  a[i,j,k]:=v; i:=0; j:=0; k:=0
-  b)  v:=a[i,j,k]; i:=0; j:=0; k:=0
-The i,j,k,v are variables. The reset of i,j,k will be implicit, meaning that the
-data structure will only have the first assignment, but the later translation to
-TM will implicitly reset the indices. This transformation may introduce
-auxiliary variables. *)
-let desugar_array _ =
-  failwith "todo desugar_array (bkxdfjwhlw)"
+(* Ensures that arrays are only indexed by variables, and that it is safe
+to reset those variables during the access, without changing the semantics.
+This is achieved by introducing auxiliary variables. *)
+let desugar_array { Ram.ram_declarations; ram_body } =
+  let new_aux () = failwith "nmhqdvurlp" in
+  let reset_aux () = failwith "lchyewjjrb" in
+  let all_aux () = failwith "orkppszdnt" in
+  let mapm m (xs, pre) =
+    let f x (xs, pre) =
+      let x, pre = m (x, pre) in
+      (x :: xs, pre) in
+    List.fold_right f xs ([], pre) in
+  let rec pluck_lvalue (l, pre) =
+    failwith "hpovptxivi"
+  and pluck_value (v, pre) =
+    failwith "ypibhmtlkd" in
+  let rec lvalue (l, pre) = match l with
+    | Ram.Arr (a, vs) ->
+        let vs, pre = mapm pluck_value (vs, pre) in
+        (Ram.Arr (a, vs), pre)
+    | l -> (l, pre)
+  and rvalue (r, pre) = match r with
+    | Ram.Len l ->
+        let l, pre = lvalue (l, pre ) in (Ram.Len l, pre)
+    | Ram.ConstArr (vs, w) ->
+        let vs, pre = mapm value (vs, pre) in
+        let w, pre = value (w, pre) in
+        (Ram.ConstArr (vs, w), pre)
+    | r -> (r, pre)
+  and value (v, pre) = match v with
+    | Ram.L l -> let l, pre = lvalue (l, pre) in (Ram.L l, pre)
+    | Ram.R r -> let r, pre = rvalue (r, pre) in (Ram.R r, pre)
+  and condition (v, pre) =
+    failwith "sxddglkbdc"
+  in
+  let rec body cs = cs >>= command
+  and command command =
+    reset_aux ();
+    match command with
+    | Ram.CmdAssignment (l, v) ->
+        let l, cs = lvalue (l, []) in
+        let v, cs = value (v, cs) in
+        cs @ [Ram.CmdAssignment (l, v)]
+    | Ram.CmdIf (b, ys, ns) ->
+        let b, cs = condition (b, []) in
+        cs @ [Ram.CmdIf (b, body ys, body ns)]
+    | Ram.CmdInc l ->
+        let l, cs = lvalue (l, []) in
+        cs @ [Ram.CmdInc l]
+    | Ram.CmdDec l ->
+        let l, cs = lvalue (l, []) in
+        cs @ [Ram.CmdDec l]
+    | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (mxkbyakxpf)"
+    | c -> [c] in
+  { Ram.ram_declarations = all_aux () @ ram_declarations
+  ; ram_body = body ram_body }
 
 let desugar_ram =
   desugar_while
@@ -279,6 +340,9 @@ let changeToState new_state : transformer = fun (old_state, tm) ->
     { T.old_state; old_letter
     ; new_state; new_letters = [old_letter]; movement = T.Stay } in
   (new_state, for_each_letter mk_t tm)
+
+let ifEqual symbol : branch =
+  fun _ -> failwith "todo ifEqual (rntgeztspo)"
 
 let ifNotZero ys ns : branch =
   fun x -> failwith "todo ifNotZero (hximtyxelq)"
@@ -315,12 +379,20 @@ let deleteAndGoRight l : transformer =
   ( maybeDelete ((=) l) (c1 false)
   & join )
 
+let goToMark mark : transformer =
+  ( goLeftTo (left "input")
+  & goRightTo mark )
+
+let removeMark mark : transformer =
+  ( goToMark mark
+  & deleteAndGoRight mark )
+
 let decrement : transformer =
   (fun _ -> failwith "todo decrement (bmvnjqhqip)")
 
 let var_of_value = function
   | Ram.L (Ram.Var v) -> v
-  | _ -> failwith "INTERNAL: see array_auxiliaries"
+  | _ -> failwith "INTERNAL: see desugar_array"
 
 let markArr mark a vs : transformer =
   let index i v =
@@ -358,7 +430,21 @@ let eraseBitsAfter mark : transformer =
   & join )
 
 let assign_var v : transformer =
-  fun _ -> failwith "todo assign_var (tcfrbwxmq)"
+  let copy_loop_head = fresh "copyLoop" in
+  ( goToMark (left v)
+  & insertOnRight source_mark
+  & changeToState copy_loop_head
+  & goToMark source_mark
+  & deleteAndGoRight source_mark
+  & ifEqual (right v)
+  & no_branch
+    ( saveAndDo
+      ( fun saved_letter ->
+        ( insertOnRight source_mark
+        & goToMark target_mark
+        & goLeft
+        & insertOnRight saved_letter ) ) )
+  & pickYes copy_loop_head )
 
 let assign_arr a vs : transformer =
   fun _ -> failwith "todo assign_arr (elwtizhep)"
@@ -379,20 +465,21 @@ let assign_constnum n : transformer =
     | _ -> failwith "INTERNAL (eijyhgtwgw)" in
   let do_inserts = List.map insert bs in
   ( goToMark target_mark
-  & seqs do_inserts
-  & deleteAndGoRight target_mark )
+  & seqs do_inserts )
 
 let assign_constsym s : transformer =
   fun _ -> failwith "todo assign_constsym (ooeugkskll)"
 
 (* Replaces [target_mark] by [value]. *)
-let assign value : transformer = match value with
-  | Ram.L (Ram.Var v) -> assign_var v
-  | Ram.L (Ram.Arr (a, vs)) -> assign_arr a vs
-  | Ram.R (Ram.Len l) -> assign_len l
-  | Ram.R (Ram.ConstArr (vs, w)) -> assign_constarr vs w
-  | Ram.R (Ram.ConstNum n) -> assign_constnum n
-  | Ram.R (Ram.ConstSym s) -> assign_constsym s
+let assign value : transformer =
+  let rm = removeMark target_mark in
+  match value with
+  | Ram.L (Ram.Var v) -> (assign_var v & rm)
+  | Ram.L (Ram.Arr (a, vs)) -> (assign_arr a vs & rm)
+  | Ram.R (Ram.Len l) -> (assign_len l & rm)
+  | Ram.R (Ram.ConstArr (vs, w)) -> (assign_constarr vs w & rm)
+  | Ram.R (Ram.ConstNum n) -> (assign_constnum n & rm)
+  | Ram.R (Ram.ConstSym s) -> (assign_constsym s & rm)
 
 let convert_assignment left right : transformer =
   ( markLvalue target_mark left
