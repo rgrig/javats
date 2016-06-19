@@ -49,12 +49,12 @@ transition:
     old_state=ID old_letter=ID
     TO
     new_state=ID
-    nl=ID nls=list(preceded(SEMI,ID))
+    new_letters=separated_list(SEMI,ID)
     movement=direction
       { { T.old_state
         ; old_letter
         ; new_state
-        ; new_letters = nl :: nls
+        ; new_letters
         ; movement } }
   | old_state=ID old_letter=ID TO HALT
       { { T.old_state

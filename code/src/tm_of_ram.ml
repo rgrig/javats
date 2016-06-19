@@ -51,7 +51,8 @@ let add_alphabet tm ram =
     List.fold_right StringSet.add
       [ left "input"; right "input"
       ; "b0"; "b1"
-      ; target_mark
+      ; source_mark; target_mark
+      ; condition_lhs_mark; condition_rhs_mark
       (* XXX add array_mark *)
       ; T.hash_letter ]
       letters in
@@ -260,11 +261,22 @@ let desugar_condition { Ram.ram_declarations; ram_body } =
 
 (* Ensures that arrays are only indexed by variables, and that it is safe
 to reset those variables during the access, without changing the semantics.
-This is achieved by introducing auxiliary variables. *)
+This is achieved by introducing auxiliary variables.  WARNING: Resulting RAM
+does not type-check. *)
 let desugar_array { Ram.ram_declarations; ram_body } =
-  let new_aux () = failwith "nmhqdvurlp" in
-  let reset_aux () = failwith "lchyewjjrb" in
-  let all_aux () = failwith "orkppszdnt" in
+  let last_aux = ref 0 in
+  let max_aux = ref 0 in
+  let aux = sprintf "arrayAux%d" in
+  let new_aux () =
+    incr last_aux;
+    max_aux := max !max_aux !last_aux;
+    aux !last_aux in
+  let reset_aux () =
+   last_aux := 0 in
+  let all_aux () =
+    let rec loop vs n =
+      if n = 0 then vs else loop (aux n :: vs) (pred n) in
+    loop [] !max_aux in
   let mapm m (xs, pre) =
     let f x (xs, pre) =
       let x, pre = m (x, pre) in
@@ -290,8 +302,15 @@ let desugar_array { Ram.ram_declarations; ram_body } =
   and value (v, pre) = match v with
     | Ram.L l -> let l, pre = lvalue (l, pre) in (Ram.L l, pre)
     | Ram.R r -> let r, pre = rvalue (r, pre) in (Ram.R r, pre)
-  and condition (v, pre) =
-    failwith "sxddglkbdc"
+  and condition (c, pre) = match c with
+    | Ram.CondAtom (v1, op, v2) ->
+        let v1, pre = value (v1, pre) in
+        let v2, pre = value (v2, pre) in
+        (Ram.CondAtom (v1, op, v2), pre)
+    | Ram.CondOp (c1, op, c2) ->
+        let c1, pre = condition (c1, pre) in
+        let c2, pre = condition (c2, pre) in
+        (Ram.CondOp (c1, op, c2), pre)
   in
   let rec body cs = cs >>= command
   and command command =
@@ -341,17 +360,34 @@ let changeToState new_state : transformer = fun (old_state, tm) ->
     ; new_state; new_letters = [old_letter]; movement = T.Stay } in
   (new_state, for_each_letter mk_t tm)
 
+let ifP (p : T.letter -> bool) : branch = fun (old_state, tm) ->
+  let yes_branch = fresh "thenBranch" in
+  let no_branch = fresh "elseBranch" in
+  let mk_t old_letter =
+    if p old_letter then
+      { T.old_state; old_letter
+      ; new_state = yes_branch; new_letters = [old_letter]; movement = T.Stay }
+    else
+      { T.old_state; old_letter
+      ; new_state = no_branch; new_letters = [old_letter]; movement = T.Stay }
+  in
+  ({ yes_branch; no_branch }, for_each_letter mk_t tm)
+
 let ifEqual symbol : branch =
-  fun _ -> failwith "todo ifEqual (rntgeztspo)"
+  ifP ((=) symbol)
 
 let ifNotZero ys ns : branch =
   fun x -> failwith "todo ifNotZero (hximtyxelq)"
 
-let yes_branch (t : transformer) : transformer2 =
-  fun _ -> failwith "todo yes_branch (srtnuxbaiy)"
+let yes_branch (t : transformer) : transformer2
+= fun ({ yes_branch; no_branch }, tm) ->
+  let yes_branch, tm = t (yes_branch, tm) in
+  ({ yes_branch; no_branch }, tm)
 
-let no_branch (t : transformer) : transformer2 =
-  fun _ -> failwith "todo no_branch (owataoekhv)"
+let no_branch (t : transformer) : transformer2
+= fun ({ yes_branch; no_branch }, tm) ->
+  let no_branch, tm = t (no_branch, tm) in
+  ({ yes_branch; no_branch }, tm)
 
 let both_branches (t : transformer) : transformer2 =
   ( yes_branch t
@@ -528,12 +564,25 @@ let command_if condition (yc : transformer) (nc : transformer) : transformer =
   & no_branch nc
   & join )
 
-(* TODO: when implementing inc/dec, make sure you factor out common code *)
+let incDec lvalue b0 b1 : branch =
+  let incdec_loop = fresh "incDecLoop" in
+  ( markLvalue target_mark lvalue
+  & goToMark target_mark
+  & changeToState incdec_loop
+  & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
+  & ifEqual b0
+  & yes_branch ( write b1 ) )
+
 let command_inc lvalue : transformer =
-  fun _ -> failwith "todo inc (beqvelwrcg)"
+  ( incDec lvalue "b0" "b1"
+  & no_branch ( goLeft & insertOnRight "b1" )
+  & join
+  & removeMark target_mark )
 
 let command_dec lvalue : transformer =
-  fun _ -> failwith "todo dec (nukprnebumxv)"
+  ( incDec lvalue "b1" "b0"
+  & pickYes stuck_state
+  & removeMark target_mark )
 
 let rec convert_command state_of_label cmd : transformer =
   let rec_cc = convert_command state_of_label in
