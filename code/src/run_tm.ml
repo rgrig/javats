@@ -29,7 +29,7 @@ let interpret fn init =
     Hashtbl.add delta g a in
   List.iter register_transition tm.T.transitions;
   let pp_config q ls h rs =
-    printf "@[%10s: %a <%s> %a@]@\n"
+    printf "@[%30s: %a <%s> %a@]@\n"
       q
       (pp_list_sep " " pp_string) (List.rev ls)
       h

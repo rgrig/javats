@@ -152,7 +152,7 @@ let withSavedLetter
   : T.state wm -> T.machine
 = fun (old_state, tm) ->
   let save (tm, qs) old_letter =
-    let new_state = fresh (sprintf "%sXX%s" old_state old_letter) in
+    let new_state = fresh (sprintf "%sXX%sXX" old_state old_letter) in
     let t =
       { T.old_state; old_letter
       ; new_state; new_letters = [old_letter]; movement = T.Stay } in
@@ -181,8 +181,7 @@ let saveAndBranch
   let each = fun _ -> each in
   let yes_branch = fresh "sabYes" in
   let no_branch = fresh "sabNo" in
-  let exit saved_letter current_letter =
-    exit saved_letter current_letter yes_branch no_branch in
+  let exit = exit yes_branch no_branch in
   ({ yes_branch; no_branch }, withSavedLetter each exit x)
 
 let saveAndDo (each : T.letter -> transformer) : transformer = fun x ->
@@ -344,7 +343,7 @@ let get_state_of_label { Ram.ram_declarations; ram_body } =
   let rec command x acc = match x with
     | Ram.CmdLabel l ->
         assert (not (StringMap.mem l acc)); (* typechecker should catch this *)
-        StringMap.add l l acc
+        StringMap.add l (sprintf "label%s" l) acc
     | Ram.CmdIf (_, ys, ns) ->
         List.fold_right command ys
         @@ List.fold_right command ns
@@ -375,6 +374,12 @@ let ifP (p : T.letter -> bool) : branch = fun (old_state, tm) ->
 
 let ifEqual symbol : branch =
   ifP ((=) symbol)
+
+let isBit l =
+  l = "b0" || l = "b1"
+
+let ifIsBit : branch =
+  ifP isBit
 
 let ifNotZero ys ns : branch =
   fun x -> failwith "todo ifNotZero (hximtyxelq)"
@@ -408,13 +413,20 @@ let pickNo label : join = fun ({yes_branch; no_branch}, tm) ->
   (no_branch, tm)
 
 let join : join = fun ({yes_branch; no_branch}, tm) ->
-  let _, tm = changeToState no_branch (yes_branch, tm) in
-  (no_branch, tm)
+  let q = fresh "join" in
+  let _, tm = changeToState q (yes_branch, tm) in
+  let _, tm = changeToState q (no_branch, tm) in
+  (q, tm)
 
 let deleteAndGoRight l : transformer =
   ( maybeDelete ((=) l) (c1 false)
   & join )
 
+let deleteBit : transformer =
+  ( maybeDelete isBit (c1 false)
+  & join )
+
+(* TODO: Optimize. *)
 let goToMark mark : transformer =
   ( goLeftTo (left "input")
   & goRightTo mark )
@@ -422,6 +434,9 @@ let goToMark mark : transformer =
 let removeMark mark : transformer =
   ( goToMark mark
   & deleteAndGoRight mark )
+
+let freshStart : transformer = fun (_, tm) ->
+  (fresh "unreachable", tm)
 
 let decrement : transformer =
   (fun _ -> failwith "todo decrement (bmvnjqhqip)")
@@ -460,10 +475,12 @@ let markLvalue mark lvalue : transformer = match lvalue with
 
 let eraseBitsAfter mark : transformer =
   let is_bit l = l = "b0" || l = "b1" in
+  let loop = fresh "eraseBitsLoop" in
   ( goToMark mark
   & goRight
+  & changeToState loop
   & maybeDelete is_bit (not @< is_bit)
-  & join )
+  & pickNo loop )
 
 let assign_var v : transformer =
   let copy_loop_head = fresh "copyLoop" in
@@ -568,27 +585,37 @@ let incDec lvalue b0 b1 : branch =
   let incdec_loop = fresh "incDecLoop" in
   ( markLvalue target_mark lvalue
   & goToMark target_mark
+  & deleteAndGoRight target_mark
   & changeToState incdec_loop
   & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
-  & ifEqual b0
-  & yes_branch ( write b1 ) )
+  & ifEqual b0 & yes_branch ( write b1 ) )
 
 let command_inc lvalue : transformer =
   ( incDec lvalue "b0" "b1"
   & no_branch ( goLeft & insertOnRight "b1" )
-  & join
-  & removeMark target_mark )
+  & join )
 
 let command_dec lvalue : transformer =
   ( incDec lvalue "b1" "b0"
   & pickYes stuck_state
-  & removeMark target_mark )
+  (* If you introduced a leading 0, remove it. *)
+  & goLeft
+  & ifIsBit
+    & yes_branch
+      ( goRight
+      & goRight
+      & ifIsBit
+        & no_branch
+          ( goLeft
+          & deleteBit )
+      & join )
+  & join )
 
 let rec convert_command state_of_label cmd : transformer =
   let rec_cc = convert_command state_of_label in
   match cmd with
-  | Ram.CmdLabel l -> nop
-  | Ram.CmdGoto l -> changeToState (state_of_label l)
+  | Ram.CmdLabel l -> changeToState (state_of_label l)
+  | Ram.CmdGoto l -> (changeToState (state_of_label l) & freshStart)
   | Ram.CmdAssignment (l, v) -> convert_assignment l v
   | Ram.CmdIf (b, ys, ns) ->
       let yc = seqs @@ List.map rec_cc ys in
