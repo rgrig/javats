@@ -76,7 +76,6 @@
 %\preprintfooter{short description of paper}   % 'preprint' option specified.
 
 \title{Java Generics are Turing Complete}
-\subtitle{(short note)}
 
 \authorinfo{Radu Grigore}
            {University of Kent}
@@ -86,15 +85,19 @@
 
 % >>>
 \begin{abstract} % <<<
-This note proves that nominal subtyping with contravariance is undecidable
-  even in the absence of multiple instantiation inheritance,
-thus solving an open problem posed by Kennedy and Pierce in~2007.
+This paper describes a reduction from the halting problem to subtype checking in Java.
+It follows that subtype checking in Java is undecidable,
+  which answers a question posed by Kennedy and Pierce in 2007.
+It also follows that Java's type checker can recognize any recursive language,
+  which improves a result of Gill and Levy from~2016.
+The latter point is illustrated by a parser generator for fluent interfaces.
 \end{abstract}
 
 %\category{CR-number}{subcategory}{third-level}
 
 \keywords
-Java, subtype checking, decidability
+Java, subtype checking, decidability, fluent interface, parser generator,
+  Turing machine
 
 % >>>
 \section{Introduction} % <<<
@@ -132,7 +135,8 @@ Even more drastic alternatives have been proposed which ensure decidability:
   \cite{f-bounded} and \cite{lightweight-generics}.
 \rg{Ross Tate dislikes describing \cite{f-bounded} as `drastic'
   because it is a description of what developers already do.
-  To fix.}
+  To fix.
+  I need to read both references slowly.}
 Here, we shall prove that Java's type system is indeed undecidable.
 
 In a separate line of work,
@@ -148,7 +152,8 @@ In this paper we shall show that
 % >>>
 \section{Java wildcards} %<<<
 
-\rg{todo: a primer on wildcards, bounds, subtyping}
+\rg{TODO: a primer on wildcards, bounds, subtyping;
+  don't forget to mention how wildcard bounds are used.}
 
 % >>>
 \section{Preliminaries} % <<<
@@ -248,10 +253,6 @@ If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
 \begin{theorem}[\cite{turing}]
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
-
-\rg{Feedback from Joshua Moerman:
-  Practitioners will read this, so make sure they can understand it.
-  In particular, explain contravariance better.}
 
 % >>>
 \section{Subtyping Machines} % <<<
@@ -416,6 +417,7 @@ In our case, the well-formedness condition is simply this:
 See \cite{kennedy2007} for the proof.
 Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
   are well-formed.
+\rg{TODO: revise}
 
 % >>>
 \section{Main Result}\label{sec:result} % <<<
@@ -770,9 +772,6 @@ In this section,
   exponential behaviour (\autoref{sec:counting}),
   nonprimitive recursive behavior (\autoref{sec:ackermann}), and
   nontermination for nontrivial reasons (\autoref{sec:zfc}).
-Finally, we strengthen the result of \cite{det-cfg-java},
-  with a construction that may be useful in implementing fluent interfaces
-  (\autoref{sec:fluent}).
 
 \subsection{Counting in Binary} \label{sec:counting} % <<<
 
@@ -850,7 +849,6 @@ The full Java code is too big to fit in an article,
   \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}
 
 % >>>
-
 \subsection{Computing Ackermann} \label{sec:ackermann} % <<<
 
 \rg{TODO: Implement Ackermann, the way \cite{schnoebelen} does;
@@ -967,6 +965,18 @@ Moreover, the size of the class definitions is polynomial in the size of~$G$.
 
 \rg{TODO}
 
+\subsection{From grammars to parsers} % <<<
+\rg{TODO; don't forget to give background on CYK.}
+
+% >>>
+\subsection{From programs to Turing machines} % <<<
+\rg{TODO}
+
+% >>>
+\subsection{From Turing machines to Java} % <<<
+\rg{TODO}
+
+%>>>
 % >>>
 \section{Discussion} % <<<
 
@@ -1093,6 +1103,8 @@ Hongseok Yang encouraged me to write a proper paper.
 \appendix
 \section{Contravariance and Wildcards} % <<<
 \label{app:use-vs-decl-variance}
+
+\rg{TODO: Move this to introductory section on wildcards.}
 
 It is well known, although perhaps not immediately clear,
   how to encode declaration site variance using Java's wildcards.
