@@ -15,9 +15,9 @@
 \include{pyg}
 
 \usepackage{hyperref}
-\definecolor{darkred}{rgb}{0.4,0,0}
-\definecolor{darkgreen}{rgb}{0,0.4,0}
-\definecolor{darkblue}{rgb}{0,0,0.4}
+\definecolor{darkred}{rgb}{0.3,0,0}
+\definecolor{darkgreen}{rgb}{0,0.3,0}
+\definecolor{darkblue}{rgb}{0,0,0.3}
 \hypersetup{colorlinks,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue}
 \hypersetup{
   pdftitle={Java Generics are Turing Complete},
@@ -772,6 +772,8 @@ In this section,
   exponential behaviour (\autoref{sec:counting}),
   nonprimitive recursive behavior (\autoref{sec:ackermann}), and
   nontermination for nontrivial reasons (\autoref{sec:zfc}).
+\rg{TODO: Make a webpage with examples and link to it from here.
+Then remove other links -- to individual examples -- from later.}
 
 \subsection{Counting in Binary} \label{sec:counting} % <<<
 
@@ -847,6 +849,8 @@ In particular, the first few rules that will be used are the following:
 The full Java code is too big to fit in an article,
   but it can be found online%
   \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}
+\rg{TODO: Give some times to show exponential compile times.}
+
 
 % >>>
 \subsection{Computing Ackermann} \label{sec:ackermann} % <<<
@@ -908,67 +912,91 @@ In the traditional style,
   we cannot use the type checker to enforce a readable style.
 
 \cite{det-cfg-java} propose a principled method for designing fluent interfaces.
-We start by describing the allowed chains of methods using a context free grammar:
+We start by describing the allowed chains of method calls using a context free grammar:
   method names are tokens,
-  and allowed chains of method names
-    are words in the corresponding context free language.
+  and allowed chains of method calls correspond to words in a context free grammar.
 Their main result is the following:
 
 \begin{theorem}[\cite{det-cfg-java}]
-Given are a set~$\Sigma$ of method names,
-  and a deterministic context free grammar that describes a language
-    $\cL\subseteq\Sigma^*$.
-There exist
+Given is a \textcolor{darkred}{deterministic} context free grammar~$G$
+  that describes a language $\cL\subseteq\Sigma^*$
+  over an alphabet~$\Sigma$ of method names.
+We can construct
   Java class definitions,
-  a type~${\it Type}$,
+  a type~$T$,
   and expressions ${\it Start}$, ${\it Stop}$
 such that the code
-\[ {\it Type}\; \ell \quad=\quad
+\[ T\; \ell \quad=\quad
   {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
 type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
 \end{theorem}
 
-Their proof is constructive:
-  we can extract from it a kind of parser generator,
-  which reads a deterministic context free grammar
-  and generates the desired Java classes.
-(The parts $\it Type$, $\it Start$ and $\it Stop$ are trivial to generate.)
-Unfortunately,
-  the generated code could be exponentially larger than the given grammar,
-  because it relies on a conversion from deterministic pushdown automata
-    to jump-deterministic pushdown automata \cite{courcelle}.
-Based on \autoref{thm:main},
-  we can give a similar but stronger result:
-  (a)~the context free grammar will not be required to be deterministic, and
-  (b)~the generated code will be guaranteed
-    to be polynomial in the size of the grammar.
+Their construction relies on a conversion
+  from deterministic pushdown automata
+  to realtime jump-deterministic pushdown automata
+  \cite{courcelle}.
+Instead, we can use \autoref{thm:main} to show a similar but stronger result:
+  (a)~the grammar
+    will not required to be deterministic, and
+  (b)~the generated code
+    will be guaranteed to be polynomial in the size of the grammar.
+In other words,
+  instead of a parser generator for ${\rm LR}(k)$ grammars,
+  we give a parser generator for ${\rm GLR}$ grammars
+    which generates polynomially small parsers.
 
 \begin{theorem}
 Given is a context free grammar~$G$
   that describes a language $\cL\subseteq\Sigma^*$
   over an alphabet~$\Sigma$ of method names.
-We can construct Java class definitions such that
-\[ {\it Type}\; x
-  \quad=\quad
-  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop}
-\]
-type checks if and only if $f^{(1)}\ldots f^{(m)}\in\cL$.
-Moreover, the size of the class definitions is polynomial in the size of~$G$.
+We can construct
+  Java class definitions,
+  a type~$T$,
+  and expressions ${\it Start}$, ${\it Stop}$
+such that the code
+\[ T\; \ell \quad=\quad
+  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
+type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
+\textcolor{darkgreen}{%
+Moreover, the size of the class definitions is polynomial in the size of~$G$.}
 \end{theorem}
 
-\rg{The idea is to implement a Turing machine which in turn
-  implements the CYK parsing algorithm.}
-\rg{Perhaps explain some optimizations.}
+\paragraph{Proof outline.}
+From the grammar~$G$, we generate a CYK parser,
+  implemented in a simple imperative language.
+Then, we compile the parser into a Turing machine.
+Then, we compile the Turing machine into Java class definitions,
+  as in \autoref{fig:reduction}.
+Finally, we construct the expression
+\[{\it Start}.f^{(1)}()\ldots f^{(m)}().{\it Stop} \]
+so that it has a type~$S$
+  and so that checking whether $S \subtype T$
+    is equivalent to running the parser on the word $f^{(1)}\ldots f^{(m)}$.
 
-%>>>
-\section{Implementation} % <<<
-
-\rg{TODO}
+\paragraph{Builders.}
+Let us start with the last part.
+We want to initialize the subtyping machine in the following configuration:
+\[
+  \underbrace{\strut ZEENL_\# N M^{\sf R}}_{\strut {\it Start}}
+  \underbrace{\strut N L_{f^{(1)}}}_{\strut f^{(1)}()}
+    \ldots
+  \underbrace{\strut NL_{f^{(m)}}}_{\strut f^{(m)}()}
+  \underbrace{\strut NL_\# Q_{\sf I}^{\sf wR}}_{\strut {\it Stop}}
+  \<
+  \underbrace{\strut EEZ}_{\strut T}
+\]
 
 \subsection{From grammars to parsers} % <<<
 \rg{TODO; don't forget to give background on CYK.}
 
 % >>>
+
+%>>>
+\section{Using a Java compiler as an Interpreter} % <<<
+
+\rg{TODO}
+\rg{Perhaps explain some optimizations.}
+
 \subsection{From programs to Turing machines} % <<<
 \rg{TODO}
 
