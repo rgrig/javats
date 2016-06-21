@@ -968,23 +968,58 @@ Then, we compile the parser into a Turing machine.
 Then, we compile the Turing machine into Java class definitions,
   as in \autoref{fig:reduction}.
 Finally, we construct the expression
-\[{\it Start}.f^{(1)}()\ldots f^{(m)}().{\it Stop} \]
+\begin{align}
+  {\it Start}.f^{(1)}()\ldots f^{(m)}().{\it Stop}
+  \label{eq:java-word}
+\end{align}
 so that it has a type~$S$
   and so that checking whether $S \subtype T$
     is equivalent to running the parser on the word $f^{(1)}\ldots f^{(m)}$.
+
+Once we know \autoref{thm:main},
+  it is not difficult to see that the transformations mentioned above are possible,
+  even if working out all details is tedious.
+In what follows,
+  we unravel enough details to clarify that the construction is polynomial.
+More details are available in a proof of concept implementation,
+  which can be found online~\cite{website}.
 
 \paragraph{Builders.}
 Let us start with the last part.
 We want to initialize the subtyping machine in the following configuration:
 \[
+  \overbrace{
   \underbrace{\strut ZEENL_\# N M^{\sf R}}_{\strut {\it Start}}
   \underbrace{\strut N L_{f^{(1)}}}_{\strut f^{(1)}()}
     \ldots
   \underbrace{\strut NL_{f^{(m)}}}_{\strut f^{(m)}()}
   \underbrace{\strut NL_\# Q_{\sf I}^{\sf wR}}_{\strut {\it Stop}}
+  }^{\strut S}
   \<
-  \underbrace{\strut EEZ}_{\strut T}
+  \overbrace{\strut EEZ}^{\strut T}
 \]
+Over braces, we have shorthand names for the types:
+\begin{align*}
+  S &\defeq
+    Q_{\sf I}^{\sf wR}
+    L_\# N
+      L_{f^{(m)}} N \ldots L_{f^{(1)}} N
+      M^{\sf R} N
+    L_\# N
+    T \\
+  T &\defeq EEZ
+\end{align*}
+Under braces,
+  we see how various parts of the expression~\eqref{eq:java-word} build the type~$S$.
+More precisely,
+  we make use of an abstract class~$B$
+  that is implemented as in \autoref{fig:builder}.
+
+\begin{figure}
+\caption{Builder class, for obtaining a Turing tape out of a chain of method calls}
+\label{fig:builder}
+\end{figure}
+
 
 \subsection{From grammars to parsers} % <<<
 \rg{TODO; don't forget to give background on CYK.}
