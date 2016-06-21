@@ -74,7 +74,7 @@ let interpret fn =
   let len = function
     | VArr (d :: _, _) -> VNat d
     | _ -> todo ()
-    (* consider droping the len function, and introduce a special variable *)
+    (* consider droping the len function, and introducing a special variable *)
   in
   let rec eval = function
     | Ram.L (Ram.Var x) -> read x

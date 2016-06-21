@@ -207,51 +207,40 @@ let allocate_variables vs : transformer =
   & write (right "input")
   & seqs (List.map init vs) )
 
-let desugar_ram { Ram.ram_declarations; ram_body } =
-  let rec body = function
-    | Ram.CmdWhile (b, cs) :: ds ->
-        let l = fresh "whileLabel" in
-        Ram.CmdLabel l
-        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l], [])
-        :: body ds
-    | Ram.CmdMatch (v, bs) :: ds ->
-        let after = fresh "afterMatchLabel" in
-        let f (w, cs) =
-          let bl = fresh "matchBranchLabel" in
-          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
-          , Ram.CmdLabel bl :: body cs @ [ Ram.CmdGoto after ]) in
-        let xs, ys = List.split (List.map f bs) in
-        xs @ List.concat ys @ [ Ram.CmdLabel after ] @ body ds
-    | [] -> []
-    | c :: cs -> c :: body cs in
-  { Ram.ram_declarations; ram_body = body ram_body }
+let rec concat_map_ram f xs =
+  let body = concat_map_ram f in
+  let branch (w, ys) = (w, body ys) in
+  let command = function
+    | Ram.CmdIf (b, ys, ns) -> f @@ Ram.CmdIf (b, body ys, body ns)
+    | Ram.CmdWhile (b, ys) -> f @@ Ram.CmdWhile (b, body ys)
+    | Ram.CmdMatch (v, bs) -> f @@ Ram.CmdMatch (v, List.map branch bs)
+    | c -> f c in
+  List.concat @@ List.map command xs
+
 
 (* Replace CmdWhile by CmdIf, CmdGoto, CmdLabel. *)
 let desugar_while { Ram.ram_declarations; ram_body } =
-  let rec body = function
-    | Ram.CmdWhile (b, cs) :: ds ->
+  let go = function
+    | Ram.CmdWhile (b, cs) ->
         let l = fresh "whileLabel" in
-        Ram.CmdLabel l
-        :: Ram.CmdIf (b, body cs @ [Ram.CmdGoto l], [])
-        :: body ds
-    | [] -> []
-    | c :: cs -> c :: body cs in
-  { Ram.ram_declarations; ram_body = body ram_body }
+        [ Ram.CmdLabel l
+        ; Ram.CmdIf (b, cs @ [Ram.CmdGoto l], []) ]
+    | c -> [c] in
+  { Ram.ram_declarations; ram_body = concat_map_ram go ram_body }
 
 (* Replace CmdMatch by CmdIf, CmdGoto, CmdLabel. *)
 let desugar_match { Ram.ram_declarations; ram_body } =
-  let rec body = function
-    | Ram.CmdMatch (v, bs) :: ds ->
+  let go = function
+    | Ram.CmdMatch (v, bs) ->
         let after = fresh "afterMatchLabel" in
         let f (w, cs) =
           let bl = fresh "matchBranchLabel" in
           ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
-          , Ram.CmdLabel bl :: body cs @ [ Ram.CmdGoto after ]) in
+          , Ram.CmdLabel bl :: cs @ [ Ram.CmdGoto after ]) in
         let xs, ys = List.split (List.map f bs) in
-        xs @ List.concat ys @ [ Ram.CmdLabel after ] @ body ds
-    | [] -> []
-    | c :: cs -> c :: body cs in
-  { Ram.ram_declarations; ram_body = body ram_body }
+        xs @ List.concat ys @ [ Ram.CmdLabel after ]
+    | c -> [c] in
+  { Ram.ram_declarations; ram_body = concat_map_ram go ram_body }
 
 let desugar_condition { Ram.ram_declarations; ram_body } =
   (* Just add some auxiliaries, used later when translating CmdIf. *)
@@ -281,11 +270,11 @@ let desugar_array { Ram.ram_declarations; ram_body } =
       let x, pre = m (x, pre) in
       (x :: xs, pre) in
     List.fold_right f xs ([], pre) in
-  let rec pluck_lvalue (l, pre) =
-    failwith "hpovptxivi"
-  and pluck_value (v, pre) =
-    failwith "ypibhmtlkd" in
-  let rec lvalue (l, pre) = match l with
+  let rec pluck_value (v, pre) =
+    let v, pre = value (v, pre) in
+    let l = Ram.Var (new_aux ()) in
+    (Ram.L l, Ram.CmdAssignment (l, v) :: pre)
+  and lvalue (l, pre) = match l with
     | Ram.Arr (a, vs) ->
         let vs, pre = mapm pluck_value (vs, pre) in
         (Ram.Arr (a, vs), pre)
@@ -311,27 +300,26 @@ let desugar_array { Ram.ram_declarations; ram_body } =
         let c2, pre = condition (c2, pre) in
         (Ram.CondOp (c1, op, c2), pre)
   in
-  let rec body cs = cs >>= command
-  and command command =
-    reset_aux ();
-    match command with
+  let command = function
     | Ram.CmdAssignment (l, v) ->
         let l, cs = lvalue (l, []) in
         let v, cs = value (v, cs) in
-        cs @ [Ram.CmdAssignment (l, v)]
+        List.rev_append cs [Ram.CmdAssignment (l, v)]
     | Ram.CmdIf (b, ys, ns) ->
         let b, cs = condition (b, []) in
-        cs @ [Ram.CmdIf (b, body ys, body ns)]
+        List.rev_append cs [Ram.CmdIf (b, ys, ns)]
     | Ram.CmdInc l ->
         let l, cs = lvalue (l, []) in
-        cs @ [Ram.CmdInc l]
+        List.rev_append cs [Ram.CmdInc l]
     | Ram.CmdDec l ->
         let l, cs = lvalue (l, []) in
-        cs @ [Ram.CmdDec l]
+        List.rev_append cs [Ram.CmdDec l]
     | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (mxkbyakxpf)"
     | c -> [c] in
-  { Ram.ram_declarations = all_aux () @ ram_declarations
-  ; ram_body = body ram_body }
+  let command c = reset_aux (); command c in
+  let ram_body = concat_map_ram command ram_body in
+  let ram_declarations = all_aux () @ ram_declarations in
+  { Ram.ram_declarations; ram_body = ram_body }
 
 let desugar_ram =
   desugar_while
@@ -502,8 +490,24 @@ let assign_var v : transformer =
 let assign_arr a vs : transformer =
   fun _ -> failwith "todo assign_arr (elwtizhep)"
 
+(* TODO: In general, this is *not* the same as in [run_ram].
+For unidimensional arrays of symbols, it should be the same, though. *)
 let assign_len lvalue : transformer =
-  fun _ -> failwith "todo assign_len (zjjwewuit)"
+  let n = match lvalue with | Ram.Var x | Ram.Arr (x, _) -> x in
+  let loop = fresh "lenLoop" in
+  ( goToMark target_mark
+  & insertOnRight "b0"
+  & goToMark (left n)
+  & insertOnRight source_mark
+  & goRight
+  & changeToState loop
+  & deleteAndGoRight source_mark
+  & ifEqual (right n)
+  & no_branch
+    ( insertOnRight source_mark
+    & failwith "todo increment (zjjwewuit)" )
+  & pickYes loop )
+
 
 let assign_constarr vs w : transformer =
   fun _ -> failwith "todo assign_constarr (fykqbnxags)"
