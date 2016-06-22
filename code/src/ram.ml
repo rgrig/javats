@@ -119,3 +119,69 @@ let check { ram_declarations; ram_body } =
     | _ -> () in
   List.iter command ram_body
 
+let rec pp_lvalue f = function
+  | Var v -> fprintf f "%s" v
+  | Arr (a, vs) -> fprintf f "%s[%a]" a (pp_list_sep "," pp_value) vs
+
+and pp_rvalue f = function
+  | Len l ->
+      fprintf f "len(%a)" pp_lvalue l
+  | ConstArr (vs, w) ->
+      fprintf f "array[%a](%a)" (pp_list_sep "," pp_value) vs pp_value w
+  | ConstNum n ->
+      fprintf f "%d" n
+  | ConstSym s ->
+      fprintf f "\"%s\"" s
+
+and pp_value f = function
+  | L l -> pp_lvalue f l
+  | R r -> pp_rvalue f r
+
+let pp_binop f = function
+  | OpAnd -> fprintf f "&&"
+  | OpOr -> fprintf f "||"
+
+let pp_binpred f = function
+  | PredEq -> fprintf f "=="
+  | PredNeq -> fprintf f "!="
+
+let rec pp_condition f = function
+  | CondAtom (v1, op, v2) ->
+      fprintf f "%a%a%a" pp_value v1 pp_binpred op pp_value v2
+  | CondOp (c1, op, c2) ->
+      fprintf f "(%a %a %a)" pp_condition c1 pp_binop op pp_condition c2
+
+let rec pp_body f cs =
+  fprintf f "%a" (pp_list pp_command) cs
+and pp_command f = function
+  | CmdLabel l ->
+      fprintf f "@\n%s:" l
+  | CmdGoto l ->
+      fprintf f "@\ngoto %s" l
+  | CmdAssignment (l, v) ->
+      fprintf f "@\n%a := %a" pp_lvalue l pp_value v
+  | CmdIf (b, ys, ns) ->
+      fprintf f "@\n@[<2>if %a {%a@]@\n@[<2>} else {%a@]@\n}"
+        pp_condition b
+        pp_body ys
+        pp_body ns
+  | CmdWhile (b, ys) ->
+      fprintf f "@\n@[<2>while %a {%a@]@\n}" pp_condition b pp_body ys
+  | CmdMatch (v, bs) ->
+      fprintf f "@\n@[<2>match %a {%a@]@\n}" pp_value v (pp_list pp_branch) bs
+  | CmdInc l ->
+      fprintf f "@\n++%a" pp_lvalue l
+  | CmdDec l ->
+      fprintf f "@\n--%a" pp_lvalue l
+  | CmdHalt ->
+      fprintf f "@\nhalt"
+and pp_branch f (w, cs) =
+  fprintf f "@\n@[<2>%a {%a@]@\n}" pp_value w pp_body cs
+
+let pp_declarations f vs =
+  fprintf f "var %a" (pp_list_sep ", " pp_string) vs
+
+let pp f { ram_declarations; ram_body } =
+  fprintf f "@[%a%a@\n@]"
+    pp_declarations ram_declarations
+    pp_body ram_body

@@ -1,6 +1,8 @@
 open Format
 open Std
 
+(* TODO: Update this to build a [Ram.machine], and then call [Ram.pp]. *)
+
 let pp_init_loop get_id f rules =
   fprintf f "@\ni := 0";
   fprintf f "@\n@[<2>while i != n {";

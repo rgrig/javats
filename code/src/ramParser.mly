@@ -96,6 +96,7 @@ value:
 match_branch: v=pair(value, delimited(LC, body, RC)) { v };
 
 condition:
+  (* TODO: Parse properly; e.g., allow parentheses. *)
   x=one_condition xs=condition_cont*
     { mk_cond x xs }
 ;
