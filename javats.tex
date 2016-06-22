@@ -1040,6 +1040,26 @@ We continue with the first part of the proof:
 The content of this section is standard,
   but it is included for completeness and ease of reference.
 
+Given a finite set~$\Sigma$,
+  we aim to specify subsets of~$\Sigma^*$.
+We call $\Sigma$ an \df{alphabet},
+  we call its elements \df{letters} or \df{terminal symbols} or \df{terminals},
+  and we call subsets of~$\Sigma^*$~\df{languages}.
+To define languages,
+  we introduce another finite set~$\Gamma$,
+  whose elements we call \df{nonterminal symbols} or \df{nonterminals}.
+We denote terminals by lowercase Latin letters ($a$,~$b$, $c$,~\dots),
+  and nonterminals by uppercase Latin letters ($A$,~$B$, $C$,~\dots).
+We denote strings of symbols (from $\Sigma\cup\Gamma$)
+  by lowercase Greek letters ($\alpha$,~$\beta$, $\gamma$, \dots),
+  with $\epsilon$ reserved for the empty string.
+A \df{production} is a relation $A\to\theta$
+  where $A$~is a nonterminal and $\theta$~is a string of symbols.
+A (context free) \df{grammar}~$G$ is a set of productions
+  together with a distinguished \df{start nonterminal}~$S$.
+
+
+
 
 % >>>
 \subsection{A Simper Language} % <<<
