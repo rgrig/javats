@@ -943,7 +943,7 @@ Instead, we can use \autoref{thm:main} to show a similar but stronger result:
 In other words,
   instead of a parser generator for ${\rm LR}(k)$ grammars,
   we give a parser generator for ${\rm GLR}$ grammars
-    which generates polynomially small parsers.
+    that guarantees to generate polynomially small parsers.
 
 \begin{theorem}
 Given is a context free grammar~$G$
@@ -984,17 +984,11 @@ In what follows,
 More details are available in a proof of concept implementation,
   which can be found online~\cite{website}.
 
-\begin{figure}
-\include{builder}
-\caption{
-  Builder class, for obtaining a Turing tape out of a chain of method calls.
-  In this example, the alphabet is $\Sigma=\{a,b,c\}$.
-}
-\label{fig:builder}
-\end{figure}
+\subsection{Builders} % <<<
 
-\paragraph{Builders.}
-Let us start with the last part.
+We start with the last part of the proof:
+  how to chose the expressions ${\it Start}$ and ${\it Stop}$
+  from~\eqref{eq:java-word}.
 We want to initialize the subtyping machine in the following configuration:
 \[
   \overbrace{
@@ -1028,29 +1022,44 @@ Given such a class~$B$, we can easily build the required type~$S$; for example,
 would check if the word ${\it aabc}$ is in the language~$\cL$,
   which is being considered.
 
-\paragraph{Parsers.}
-The language~$\cL$ is described by a context free grammar~$G$.
-In this section,
-  we recall how CYK parsers work,
-  and we define a small imperative language
-    that is sufficient for implementing such parser.
-We shall see later, in the next section,
-  how to translate any program written in our small imperative language
-  into a Turing machine.
-\rg{CONTINUE HERE}
-
-\subsection{From grammars to parsers} % <<<
-\rg{TODO; don't forget to give background on CYK.}
+\begin{figure}
+\include{builder}
+\caption{
+  Builder class, for obtaining a Turing tape out of a chain of method calls.
+  In this example, the alphabet is $\Sigma=\{a,b,c\}$.
+  In the general case, there is one method for each letter.
+}
+\label{fig:builder}
+\end{figure}
 
 % >>>
+\subsection{Background: Grammars and Parsers} % <<<
 
+We continue with the first part of the proof:
+  how to go from a context free grammar to a parser.
+The content of this section is standard,
+  but it is included for completeness and ease of reference.
+
+
+% >>>
+\subsection{A Simper Language} % <<<
+
+This section introduces a simple, imperative language,
+  which we call \emph{Simper}.
+In Simper, we can easily implement CYK parsers.
+Furthermore, we can easily compile any Simper program into a Turing machine
+  (\autoref{sec:tm-of-ram}).
+
+\rg{todo}
+
+% >>>
 %>>>
 \section{Using a Java compiler as an Interpreter} % <<<
 
 \rg{TODO}
 \rg{Perhaps explain some optimizations.}
 
-\subsection{From programs to Turing machines} % <<<
+\subsection{From programs to Turing machines}\label{sec:tm-of-ram} % <<<
 \rg{TODO}
 
 % >>>
