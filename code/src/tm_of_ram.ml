@@ -433,6 +433,23 @@ let var_of_value = function
   | Ram.L (Ram.Var v) -> v
   | _ -> failwith "INTERNAL: see desugar_array"
 
+(* NOTE: The "no" branch asks the user to treat explicitly the case when a
+nonbit is seen. This happens, for example, when overflowing. *)
+let incDecTarget b0 b1 : branch =
+  let incdec_loop = fresh "incDecLoop" in
+  ( goToMark target_mark
+  & deleteAndGoRight target_mark
+  & changeToState incdec_loop
+  & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
+  & ifEqual b0 & yes_branch ( write b1 ) )
+
+let incTarget : branch =
+  incDecTarget "b0" "b1"
+
+let decTarget : branch =
+  incDecTarget "b1" "b0"
+
+
 let markArr mark a vs : transformer =
   let index i v =
     let label = fresh "index" in
@@ -505,7 +522,8 @@ let assign_len lvalue : transformer =
   & ifEqual (right n)
   & no_branch
     ( insertOnRight source_mark
-    & failwith "todo increment (zjjwewuit)" )
+    & incTarget & no_branch ( goLeft & insertOnRight "b1" ) & join
+    & goToMark source_mark )
   & pickYes loop )
 
 
@@ -585,22 +603,15 @@ let command_if condition (yc : transformer) (nc : transformer) : transformer =
   & no_branch nc
   & join )
 
-let incDec lvalue b0 b1 : branch =
-  let incdec_loop = fresh "incDecLoop" in
-  ( markLvalue target_mark lvalue
-  & goToMark target_mark
-  & deleteAndGoRight target_mark
-  & changeToState incdec_loop
-  & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
-  & ifEqual b0 & yes_branch ( write b1 ) )
-
 let command_inc lvalue : transformer =
-  ( incDec lvalue "b0" "b1"
+  ( markLvalue target_mark lvalue
+  & incTarget
   & no_branch ( goLeft & insertOnRight "b1" )
   & join )
 
 let command_dec lvalue : transformer =
-  ( incDec lvalue "b1" "b0"
+  ( markLvalue target_mark lvalue
+  & decTarget
   & pickYes stuck_state
   (* If you introduced a leading 0, remove it. *)
   & goLeft
