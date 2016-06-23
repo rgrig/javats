@@ -30,11 +30,13 @@
 \newcommand*\cL{{\mathcal L}}
 \newcommand*\cQ{{\mathcal Q}}
 \newcommand*\cT{{\mathcal T}}
+\newcommand*\cyk{{\it cyk}}
 \newcommand*\arity{{\it arity}}
 \newcommand*\defeq{\mathrel{:=}}
 \newcommand*\df[1]{\emph{#1}}
 \newcommand*\inh{\mathrel{<::}}
 \newcommand*\NN{\mathbb{N}}
+\newcommand*\pt{{\it ptrees}}
 \newcommand*\rev[1]{{#1}^{{\rm rev}}}
 \newcommand*\vars{{\it vars}}
 \newcommand*\subtype{\mathrel{<:}}
@@ -942,7 +944,7 @@ Instead, we can use \autoref{thm:main} to show a similar but stronger result:
     will be guaranteed to be polynomial in the size of the grammar.
 In other words,
   instead of a parser generator for ${\rm LR}(k)$ grammars,
-  we give a parser generator for ${\rm GLR}$ grammars
+  we give a parser generator for all context free grammars
     that guarantees to generate polynomially small parsers.
 
 \begin{theorem}
@@ -958,7 +960,10 @@ such that the code
   {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
 type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
 \textcolor{darkgreen}{%
-Moreover, the size of the class definitions is polynomial in the size of~$G$.}
+Moreover,
+  the class definitions have size polynomial in the size of~$G$,
+  and the Java code can be type-checked in time polynomial in the size of~$G$.
+}
 \end{theorem}
 
 \paragraph{Proof outline.}
@@ -1050,7 +1055,7 @@ To define languages,
   whose elements we call \df{nonterminal symbols} or \df{nonterminals}.
 We denote terminals by lowercase Latin letters ($a$,~$b$, $c$,~\dots),
   and nonterminals by uppercase Latin letters ($A$,~$B$, $C$,~\dots).
-We denote strings of symbols (from $\Sigma\cup\Gamma$)
+We denote strings of symbols, from $\Sigma\cup\Gamma$,
   by lowercase Greek letters ($\alpha$,~$\beta$, $\gamma$, \dots),
   with $\epsilon$ reserved for the empty string.
 A \df{production} is a relation $A\to\theta$
@@ -1058,8 +1063,76 @@ A \df{production} is a relation $A\to\theta$
 A (context free) \df{grammar}~$G$ is a set of productions
   together with a distinguished \df{start nonterminal}~$S$.
 
+Given a grammar, we can use its productions to inductively define \df{parse trees}:
+(a)~if $a$ is a nonterminal, then $a$~is a parse tree of~$a$; and
+(b)~if $A\to\theta_1\ldots\theta_n$ is a production,
+  and $T_k$~is a parse tree of the symbol~$\theta_k$ for $k\in\{1,\ldots,n\}$,
+  then $(A,[T_1,\ldots,T_n])$ is a parse tree of~$A$.
+If the leaves of a parse tree~$T$ read from left to write give $\alpha\in\Sigma^*$,
+  we say that \df{$T$~is a parse tree of~$\alpha$}.
+The \df{language}~$\cL$ defined by~$G$ is the set of strings $\alpha\in\Sigma^*$
+  that have some parse tree among the parse trees of the start nonterminal~$S$.
 
+Given string~$\alpha$ and a grammar~$G$ the membership problem asks
+  whether $\alpha\in\cL$, where $\cL$~is the language defined by~$G$.
+The membership problem can be solved by a straightforward memoized recursion,
+  following the definition of parse trees from above.
+As usual, if memoization is tabulated, the result is a dynamic programming algorithm.
+In this case, the result is a so-called CYK parser.
+The CYK parser may run in polynomial time but may also run in exponential time,
+  depending on the form of the productions.
+So, some care is needed to ensure that the runtime is polynomial.
 
+The CYK algorithm is the following recursion, memoized or tabulated:
+\begin{align}
+\begin{aligned}
+  \cyk(\alpha, a) \;&=\; (\alpha=a) \\
+  \cyk(\alpha, A) \;&=\;
+    \bigvee_{\substack{A\to\theta_1\ldots\theta_n\\\alpha=\alpha_1\ldots\alpha_n}}
+    \bigwedge_{k=1}^n
+    \cyk(\alpha_k, \theta_k)
+\end{aligned}
+  \label{eq:cyk}
+\end{align}
+In words, to determine if some string $\alpha$ has a parse tree among those of~$A$,
+  we go through all productions for~$A$
+  and, for each production, through all the possible ways of splitting $\alpha$
+    into substrings that match the right hand side of the production.
+In all,
+  $\cyk$ can be called with at most
+    $\bigl(\binom{|\alpha|+1}{2}+1\bigr)\cdot\bigl(|\Gamma|+|\Sigma|\bigr)$
+  distinct arguments,
+  because there are $\binom{|\alpha|+1}{2}$ nonempty substrings of~$\alpha$.
+This is polynomial.
+However, for a fixed production $A\to\theta_1\ldots\theta_n$,
+  there are $\binom{|\alpha|+n-1}{n-1}$ ways
+  of splitting $\alpha$ into possibly empty substrings
+    $\alpha_1,\ldots,\alpha_n$.
+This is exponential in the size~$n$ of the production;
+  for example, if $|\alpha|=n$, then the number of splits is $\Theta(4^n/\sqrt{n})$.
+Luckily, there is a simple fix:
+  We can transform the grammar into an equivalent one whose productions are short.
+This will entail an increase in the number of productions,
+  but only a linear increase.
+The basic transformation is the following:
+  Replace
+    $A\to\theta_1\ldots\theta_n$
+  by
+\begin{align*}
+  A &\to \theta_1\ldots\theta_i A' \\
+  A' &\to \theta_{i+1}\ldots\theta_n
+\end{align*}
+where $A'$~is a fresh nonterminal.
+For example, if we choose the maximum size of the production to be $n=2$,
+  then there are $|\alpha|+1$ possible splits,
+  and the overall running time is $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
+
+In textbook presentations,
+  the CYK algorithm usually performs several other types of preprocessing.
+However,
+  some of those steps (like removing nullable symbols) are unnecessary,
+  and some of those steps (like removing unit productions) worsen the running time.
+See \cite{cyk} for a review of CYK parser variants.
 
 % >>>
 \subsection{A Simper Language} % <<<
