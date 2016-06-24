@@ -36,6 +36,7 @@
 \newcommand*\df[1]{\emph{#1}}
 \newcommand*\inh{\mathrel{<::}}
 \newcommand*\NN{\mathbb{N}}
+\newcommand*\nullable{{\it nullable}}
 \newcommand*\pt{{\it ptrees}}
 \newcommand*\rev[1]{{#1}^{{\rm rev}}}
 \newcommand*\vars{{\it vars}}
@@ -1087,10 +1088,15 @@ The CYK algorithm is the following recursion, memoized or tabulated:
 \begin{align}
 \begin{aligned}
   \cyk(\alpha, a) \;&=\; (\alpha=a) \\
-  \cyk(\alpha, A) \;&=\;
-    \bigvee_{\substack{A\to\theta_1\ldots\theta_n\\\alpha=\alpha_1\ldots\alpha_n}}
-    \bigwedge_{k=1}^n
-    \cyk(\alpha_k, \theta_k)
+  \cyk(\alpha,A) \;&=\;
+  \begin{cases}
+  \nullable(A)
+    & \text{if $\alpha=\epsilon$}\\
+  \bigvee_{\substack{A\to\theta_1\ldots\theta_n\\\alpha=\alpha_1\ldots\alpha_n}}
+   \bigwedge_{k=1}^n
+   \cyk(\alpha_k, \theta_k)
+    & \text{if $\alpha\ne\epsilon$}
+  \end{cases}
 \end{aligned}
   \label{eq:cyk}
 \end{align}
@@ -1098,6 +1104,13 @@ In words, to determine if some string $\alpha$ has a parse tree among those of~$
   we go through all productions for~$A$
   and, for each production, through all the possible ways of splitting $\alpha$
     into substrings that match the right hand side of the production.
+The special case for the empty string is necessary to ensure termination.
+We compute $\nullable$ as the least fixed point of a similar recursion:
+\rg{CONTINUE HERE}
+\begin{align*}
+(A\to\epsilon)\in G &\Rightarrow \nullable(A)
+\end{align*}
+
 In all,
   $\cyk$ can be called with at most
     $\bigl(\binom{|\alpha|+1}{2}+1\bigr)\cdot\bigl(|\Gamma|+|\Sigma|\bigr)$
@@ -1110,22 +1123,34 @@ However, for a fixed production $A\to\theta_1\ldots\theta_n$,
     $\alpha_1,\ldots,\alpha_n$.
 This is exponential in the size~$n$ of the production;
   for example, if $|\alpha|=n$, then the number of splits is $\Theta(4^n/\sqrt{n})$.
+
 Luckily, there is a simple fix:
   We can transform the grammar into an equivalent one whose productions are short.
-This will entail an increase in the number of productions,
-  but only a linear increase.
-The basic transformation is the following:
-  Replace
-    $A\to\theta_1\ldots\theta_n$
+We repeatedly replace
+    $A\to\theta_1\ldots\theta_i\theta_{i+1}\ldots\theta_n$
   by
-\begin{align*}
-  A &\to \theta_1\ldots\theta_i A' \\
-  A' &\to \theta_{i+1}\ldots\theta_n
-\end{align*}
-where $A'$~is a fresh nonterminal.
-For example, if we choose the maximum size of the production to be $n=2$,
-  then there are $|\alpha|+1$ possible splits,
-  and the overall running time is $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
+    $A \to \theta_1\ldots\theta_i A'$ and
+    $A' \to \theta_{i+1}\ldots\theta_n$,
+  where $A'$~is a fresh nonterminal.
+One such replacement increases the size of the grammar,
+  by the two new occurrences of~$A'$.
+We only apply such replacements
+  when both $\theta_i$~and~$\theta_{i+1}$ are original symbols,
+  not symbols introduced by a previous replacement.
+If we measure the size~$|G|$ of the grammar~$G$
+  by how many symbols are necessary to write down $G$'s productions,
+  then the number of replacements we can make is~$<|G|$.
+Overall, the size of the grammar increases only linearly.
+(The same conclusion holds even if we measure the size of a grammar
+  by how many \emph{bits} we need to write down its productions.)
+
+Now suppose that, using the previous transformation,
+  we limit the maximum size of productions to $n=2$.
+Then, for one fixed production, there are $|\alpha|+1$ possible splits.
+Assuming the recursion for $\cyk$ is not cyclic,
+  we can now compute the overall running time as $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
+
+
 
 In textbook presentations,
   the CYK algorithm usually performs several other types of preprocessing.
