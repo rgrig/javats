@@ -28,12 +28,14 @@
 
 \newcommand*\cA{{\mathcal A}}
 \newcommand*\cL{{\mathcal L}}
+\newcommand*\cP{{\mathcal P}}
 \newcommand*\cQ{{\mathcal Q}}
 \newcommand*\cT{{\mathcal T}}
 \newcommand*\cyk{{\it cyk}}
 \newcommand*\arity{{\it arity}}
 \newcommand*\defeq{\mathrel{:=}}
 \newcommand*\df[1]{\emph{#1}}
+\newcommand*\Implies{\Rightarrow}
 \newcommand*\inh{\mathrel{<::}}
 \newcommand*\NN{\mathbb{N}}
 \newcommand*\nullable{{\it nullable}}
@@ -1067,7 +1069,7 @@ A (context free) \df{grammar}~$G$ is a set of productions
 Given a grammar, we can use its productions to inductively define \df{parse trees}:
 (a)~if $a$ is a nonterminal, then $a$~is a parse tree of~$a$; and
 (b)~if $A\to\theta_1\ldots\theta_n$ is a production,
-  and $T_k$~is a parse tree of the symbol~$\theta_k$ for $k\in\{1,\ldots,n\}$,
+  and $T_k$~is a parse tree of the symbol~$\theta_k$ for all $k\in\{1,\ldots,n\}$,
   then $(A,[T_1,\ldots,T_n])$ is a parse tree of~$A$.
 If the leaves of a parse tree~$T$ read from left to write give $\alpha\in\Sigma^*$,
   we say that \df{$T$~is a parse tree of~$\alpha$}.
@@ -1076,79 +1078,77 @@ The \df{language}~$\cL$ defined by~$G$ is the set of strings $\alpha\in\Sigma^*$
 
 Given string~$\alpha$ and a grammar~$G$ the membership problem asks
   whether $\alpha\in\cL$, where $\cL$~is the language defined by~$G$.
-The membership problem can be solved by a straightforward memoized recursion,
-  following the definition of parse trees from above.
-As usual, if memoization is tabulated, the result is a dynamic programming algorithm.
-In this case, the result is a so-called CYK parser.
-The CYK parser may run in polynomial time but may also run in exponential time,
-  depending on the form of the productions.
-So, some care is needed to ensure that the runtime is polynomial.
+The membership problem can be solved by a straightforward recursion,
+  known as the CYK algorithm.
+We define a relation $\cyk$ inductively:
+(a)~if $a$~is a nonterminal, then $\cyk(a,a)$ holds; and
+(b)~if $A\to\theta_1\ldots\theta_n$ is a production,
+  $\alpha$~is the concatenation $\alpha_1\ldots\alpha_n$,
+  and $\cyk(\alpha_k,\theta_k)$ holds for all $k\in\{1,\ldots,n\}$,
+  then $\cyk(\alpha,A)$ holds.
+We have $\alpha\in\cL$ if and only if $\cyk(\alpha,S)$ holds,
+  where $S$~is the start nonterminal.
 
-The CYK algorithm is the following recursion, memoized or tabulated:
-\begin{align}
-\begin{aligned}
-  \cyk(\alpha, a) \;&=\; (\alpha=a) \\
-  \cyk(\alpha,A) \;&=\;
-  \begin{cases}
-  \nullable(A)
-    & \text{if $\alpha=\epsilon$}\\
-  \bigvee_{\substack{A\to\theta_1\ldots\theta_n\\\alpha=\alpha_1\ldots\alpha_n}}
-   \bigwedge_{k=1}^n
-   \cyk(\alpha_k, \theta_k)
-    & \text{if $\alpha\ne\epsilon$}
-  \end{cases}
-\end{aligned}
-  \label{eq:cyk}
-\end{align}
-In words, to determine if some string $\alpha$ has a parse tree among those of~$A$,
-  we go through all productions for~$A$
-  and, for each production, through all the possible ways of splitting $\alpha$
-    into substrings that match the right hand side of the production.
-The special case for the empty string is necessary to ensure termination.
-We compute $\nullable$ as the least fixed point of a similar recursion:
-\rg{CONTINUE HERE}
-\begin{align*}
-(A\to\epsilon)\in G &\Rightarrow \nullable(A)
-\end{align*}
+One could compute $\cyk$ by simply using the definition from above
+  and a Datalog engine that knows about strings.
+Alternatively,
+  one could compute $\cyk$ using a memoized recursive function,
+  but then some care is needed to avoid nontermination.
+Because the definition of $\cyk$ is monotone, the fix is easy:
+If $\cyk(\alpha,A)$~is called while computing $\cyk(\alpha,A)$,
+  then return ${\bf false}$ immediately.
+The intuition is that, in an inductive definition (as opposed to a coinductive one),
+  $\cyk(\alpha,A)$ cannot justify itself.
 
-In all,
-  $\cyk$ can be called with at most
-    $\bigl(\binom{|\alpha|+1}{2}+1\bigr)\cdot\bigl(|\Gamma|+|\Sigma|\bigr)$
-  distinct arguments,
-  because there are $\binom{|\alpha|+1}{2}$ nonempty substrings of~$\alpha$.
-This is polynomial.
-However, for a fixed production $A\to\theta_1\ldots\theta_n$,
-  there are $\binom{|\alpha|+n-1}{n-1}$ ways
-  of splitting $\alpha$ into possibly empty substrings
-    $\alpha_1,\ldots,\alpha_n$.
-This is exponential in the size~$n$ of the production;
-  for example, if $|\alpha|=n$, then the number of splits is $\Theta(4^n/\sqrt{n})$.
+What is the complexity of the CYK algorithm?
+The first argument of $\cyk$ is a substring of~$\alpha$,
+  so there are $O\bigl(|\alpha|^2\bigr)$ possibilities.
+If the second argument is a terminal, then $\cyk$~does only a constant amount of work;
+  thus, the work for all terminals is~$O\bigl(|\Sigma|\bigr)$.
+If the second argument is a nonterminal~$A$,
+  then the algorithm iterates over all productions of the form
+  $A\to\theta_1\ldots\theta_n$.
+For each such production,
+  the string $\alpha$ is split into $n$~substrings $\alpha_1,\ldots,\alpha_n$.
+There are $\binom{|\alpha|+n-1}{n-1}$ ways to do so, which is exponential in~$n$.
+For example, if $|\alpha|=n$, then the number of ways is $\Theta(4^n/\sqrt{n})$.
 
 Luckily, there is a simple fix:
-  We can transform the grammar into an equivalent one whose productions are short.
-We repeatedly replace
+  We can transform the grammar into another one
+  which defines the same language but has short productions.
+We can do so by repeatedly replacing productions of the form
     $A\to\theta_1\ldots\theta_i\theta_{i+1}\ldots\theta_n$
   by
     $A \to \theta_1\ldots\theta_i A'$ and
     $A' \to \theta_{i+1}\ldots\theta_n$,
   where $A'$~is a fresh nonterminal.
-One such replacement increases the size of the grammar,
-  by the two new occurrences of~$A'$.
-We only apply such replacements
-  when both $\theta_i$~and~$\theta_{i+1}$ are original symbols,
-  not symbols introduced by a previous replacement.
-If we measure the size~$|G|$ of the grammar~$G$
-  by how many symbols are necessary to write down $G$'s productions,
-  then the number of replacements we can make is~$<|G|$.
-Overall, the size of the grammar increases only linearly.
-(The same conclusion holds even if we measure the size of a grammar
-  by how many \emph{bits} we need to write down its productions.)
+This will increase the size of the grammar.
+Let us define the size formally as
+\[
+  |G| \defeq |\Sigma| + \sum_{A\to\theta_1\ldots\theta_n} (n+1)
+\]
+which is the size of the alphabet~$\Sigma$ plus the number of symbols necessary
+  to write down the productions of~$G$.
+Each replacement increases $|G|$ by~$2$:
+  the two occurrences of the fresh nonterminal~$A'$.
+If we take care to apply replacements only when both $\theta_i$~and~$\theta_{i+1}$
+  come from the original grammar
+  (as opposed to being fresh nonterminals introduced by previous replacements),
+  then we will do at most $|G|$ replacements.
+So, overall, the size~$|G|$ of the grammar increases only linearly.
 
 Now suppose that, using the previous transformation,
   we limit the maximum size of productions to $n=2$.
-Then, for one fixed production, there are $|\alpha|+1$ possible splits.
-Assuming the recursion for $\cyk$ is not cyclic,
-  we can now compute the overall running time as $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
+Then, for one fixed production,
+  there are $|\alpha|+1$ possible ways to split $\alpha$ into substrings.
+Thus, the total runtime is $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
+
+The CYK algorithm is usually implemented
+  as the dynamic programming version of the memoized recursion we discussed.
+Alas, the dynamic programming version is not immediately obvious,
+  owing to our termination trick.
+\rg{CONTINUE HERE}
+
 
 
 
