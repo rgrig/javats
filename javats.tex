@@ -6,8 +6,9 @@
 \usepackage{amsthm}
 \usepackage{booktabs}
 \usepackage{fancyvrb}
-%\usepackage{flushend}
+\usepackage{flushend}
 \usepackage{microtype}
+\usepackage{rgalg}
 \usepackage{thmtools,thm-restate}
 \usepackage{tikz}
 \usepackage{xcolor}
@@ -1168,22 +1169,65 @@ The grammar increases in size,
   but only linearly if the productions had size bounded by a constant.
 The main advantage of the new grammar is that it is now safe split $\alpha$
   only in \emph{nonempty} substrings $\alpha_1,\ldots,\alpha_n$.
-This guarantees that if $\cyk(\alpha,A)$ depends on $\cyk(\beta,B)$,
-  then it must be that $|\alpha|>|\beta|$.
-\rg{Not true: it could be that $\alpha=\beta$. TODO: handle unit rules.}
-In turn,
-  this guarantees that two quantities $\cyk(\alpha,A)$ and $\cyk(\beta,B)$
-  are independent if $|\alpha|=|\beta|$,
-  and so it does not matter in which order they are computed.
+This is not sufficient to ensure a unique order, dependant just on~$|G|$,
+  which means we still have to perform a fixed point computation to handle
+  the productions of the form $A\to\theta$.
 
-The variant of CYK described above runs in
-  $\Theta\bigl(|\alpha|^3\cdot|G|\bigr)$ time
+\begin{figure}
+\begin{alg}
+\^  $\proc{member}(\alpha)$
+\0  if $\alpha=\epsilon$ return $\nullable(S)$
+\0  initialize table $T$ with ~false~ everywhere
+\0  for $i\in\{0,1,\ldots,|\alpha|-1\}$
+\0    \comment for each terminal $a$,
+\1    if $\alpha[i]=a$ then $T[i,i+1,a]:={\bf true}$
+\0  for $k\in\{2,3,\ldots,|\alpha|\}$
+\1    for $i\in\{0,1,\ldots,|\alpha|-k\}$
+\2      for $j\in\{i+1,i+2,\ldots,i+k-1\}$
+\2        \comment for each production $A\to\theta_1\theta_2$,
+\3        if $T[i,j,\theta_1] \land T[j,i+k,\theta_2]$
+\4          $T[i,i+k,A]:={\bf true}$
+\1    for $i\in\{0,1,\ldots,|\alpha|-k\}$
+\2      repeat $|G|$ times
+\2        \comment for each production $A\to\theta$,
+\3        if $T[i,i+k,\theta]$ then $T[i,i+k,A]:={\bf true}$
+\0  return $T[0,|\alpha|,S]$
+\end{alg}
+\smallskip
+\caption{
+  Pseudocode of the CYK parser variant used in the implementation.
+  The parser is for a grammar~$G$ whose starting nonterminal is~$S$.
+  We use $T[i,j,\theta]$ to represent $\cyk(\alpha[i:j),\theta)$.
+  The pseudocode assumes that the grammar has been preprocessed
+    as described in the main text.
+  Line~5 is a template: it is repeated for each terminal~$a$;
+  lines 10--11 form a template: it is repeated for each binary production;
+  line~15 is a template: it is repeated for each unary production.
+}\label{fig:cyk-pseudo}
+\end{figure}
+
+The pseudocode is given in \autoref{fig:cyk-pseudo}.
+On line~1, we check the special case of the empty string.
+This is precomputed, perhaps using the memoized version.
+In lines 3--5, we handle terminals;
+  there is one copy of line~5 for each terminal~$a$.
+The loop on line~6 goes over substrings of length~$k$,
+  from $k=2$ to $k=|\alpha|$.
+Lines 7--11 handle binary productions $A\to\theta_1\theta_2$;
+lines 12--15 handle unary productions $A\to\theta$.
+There are no other productions, because of the preprocessing we performed.
+For unary productions,
+  the loop on line~13 is responsible with finding a fixed point.
+A fixed point is guaranteed to be reached in $|G|$~iterations,
+  because each iteration must change the status of at least one nonterminal,
+  but the loop could also stop early if it detects a fixed point.
+
+The variant of CYK we use (\autoref{fig:cyk-pseudo}) runs in
+  $\Theta\bigl(|\alpha|^3\cdot|G|+|\alpha|^2\cdot|G|^2\bigr)$ time
   and $\Theta(|\alpha|^2\cdot|G|)$ space,
   and it is the variant used in the accompanying implementation \cite{website}.
 Moreover,
-  if we partially evaluate the CYK parser described for a particular grammar~$G$,
-  the size of the parser's source code is~$\Theta\bigl(|G|\bigr)$.
-\rg{TODO: add pseudocode}
+  the size of the parser's source code is $\Theta\bigl(|G|\bigr)$.
 For a plethora of other CYK variants, see \cite{cyk}.
 
 \smallskip
@@ -1192,11 +1236,11 @@ The bounds from above are important for establishing \autoref{th:fluent}.
 First,
   if we want the generated Java classes to be polynomial in the size of the grammar,
   it must be that the size of the parser is polynomial in the size of the grammar.
-We showed above that the size of the parser is $\Theta\bigl(|G|\bigr)$.
+We showed above that the size of the parser is $O\bigl(|G|\bigr)$.
 Second,
   if we want the typechecking of the Java code to be done in polynomial time,
   it must be that the parser works in polynomial time.
-We showed above that the parser works in $\Theta\bigl(|\alpha|^3\cdot|G|\bigr)$.
+We showed above that the parser works in $O\bigl(|\alpha|^3\cdot|G|^2\bigr)$ time.
 
 The reader may ask why not stick to the simpler memoized version,
   instead of going for the traditional dynamic programming version?
@@ -1209,6 +1253,9 @@ One way we make it simple is by not having procedure calls.
 These are not needed for dynamic programming,
   but they would be needed for memoization.
 
+\medskip
+
+The existing result of \cite{det-cfg-java} handles only deterministic languages.
 
 \rg{CONTINUE HERE}
 
