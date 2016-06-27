@@ -950,7 +950,7 @@ In other words,
   we give a parser generator for all context free grammars
     that guarantees to generate polynomially small parsers.
 
-\begin{theorem}
+\begin{theorem}\label{th:fluent}
 Given is a context free grammar~$G$
   that describes a language $\cL\subseteq\Sigma^*$
   over an alphabet~$\Sigma$ of method names.
@@ -1170,6 +1170,7 @@ The main advantage of the new grammar is that it is now safe split $\alpha$
   only in \emph{nonempty} substrings $\alpha_1,\ldots,\alpha_n$.
 This guarantees that if $\cyk(\alpha,A)$ depends on $\cyk(\beta,B)$,
   then it must be that $|\alpha|>|\beta|$.
+\rg{Not true: it could be that $\alpha=\beta$. TODO: handle unit rules.}
 In turn,
   this guarantees that two quantities $\cyk(\alpha,A)$ and $\cyk(\beta,B)$
   are independent if $|\alpha|=|\beta|$,
@@ -1179,7 +1180,35 @@ The variant of CYK described above runs in
   $\Theta\bigl(|\alpha|^3\cdot|G|\bigr)$ time
   and $\Theta(|\alpha|^2\cdot|G|)$ space,
   and it is the variant used in the accompanying implementation \cite{website}.
-For a plethora of other variants, see \cite{cyk}.
+Moreover,
+  if we partially evaluate the CYK parser described for a particular grammar~$G$,
+  the size of the parser's source code is~$\Theta\bigl(|G|\bigr)$.
+\rg{TODO: add pseudocode}
+For a plethora of other CYK variants, see \cite{cyk}.
+
+\smallskip
+
+The bounds from above are important for establishing \autoref{th:fluent}.
+First,
+  if we want the generated Java classes to be polynomial in the size of the grammar,
+  it must be that the size of the parser is polynomial in the size of the grammar.
+We showed above that the size of the parser is $\Theta\bigl(|G|\bigr)$.
+Second,
+  if we want the typechecking of the Java code to be done in polynomial time,
+  it must be that the parser works in polynomial time.
+We showed above that the parser works in $\Theta\bigl(|\alpha|^3\cdot|G|\bigr)$.
+
+The reader may ask why not stick to the simpler memoized version,
+  instead of going for the traditional dynamic programming version?
+The reason is a pragmatic one.
+We will implement the parser in a language
+  that we will then translate into Turing machines.
+To ease the translation to Turing machines,
+  we want the intermediate language to be simple.
+One way we make it simple is by not having procedure calls.
+These are not needed for dynamic programming,
+  but they would be needed for memoization.
+
 
 \rg{CONTINUE HERE}
 
