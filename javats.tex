@@ -949,7 +949,7 @@ Instead, we can use \autoref{thm:main} to show a similar but stronger result:
 In other words,
   instead of a parser generator for ${\rm LR}(k)$ grammars,
   we give a parser generator for all context free grammars
-    that guarantees to generate polynomially small parsers.
+    which also guarantees to generate polynomially small parsers.
 
 \begin{theorem}\label{th:fluent}
 Given is a context free grammar~$G$
@@ -1294,7 +1294,58 @@ In Simper, we can easily implement CYK parsers.
 Furthermore, we can easily compile any Simper program into a Turing machine
   (\autoref{sec:tm-of-ram}).
 
-\rg{todo}
+\begin{figure*}
+\def\l#1{\underline{\sf#1}}
+\def\alt{\quad|\quad}
+\begin{align*}
+  s \;&\to\;
+    \ell \l{:}
+    \alt \l{goto}\,\ell
+    \alt l\l{:=}v
+    \alt \l{if}\,c\,\l{\{}s^*\l{\}}\,\bigl(\l{else}\,\l{\{}s^*\l{\}}\bigr)^?
+    \alt \l{++}l
+    \alt \l{--}l
+    \alt \l{halt}
+  &&\text{statements (core)}
+\\
+  s \;&\to\;
+    \l{while}\,c\,\l{\{}s^*\l{\}}
+    \alt \l{match}\,v\,\l{\bigl\{}\bigl(v\,\l{\{}s^*\l{\}}\bigr)^*\l{\bigr\}}
+  &&\text{statements (sugar)}
+\\
+  v \;&\to\; l\alt r
+  &&\text{values}
+\\
+  l \;&\to\; {\it id}\bigl(\l{[}v(\l{,}v)^*\l{]}\bigr)^?
+  &&\text{left values}
+\\
+  r \;&\to\;
+    {\it nat}
+    \alt \l{\text{``}} {\it string} \l{\text{''}}
+    \alt \l{array}\l{[}v(\l{,}v)^*\l{]}\l{(}v\l{)}
+  &&\text{right values}
+\\
+  c \;&\to\;
+    c\,\l{\tt \&\&}\,c
+    \alt c\,\l{\tt ||}\,c
+    \alt v\,\l{\tt==}\,v
+    \alt v\,\l{\tt!=}\,v
+  &&\text{conditions}
+\end{align*}
+\caption{
+  Simper syntax.
+  The underlined parts appear as given; that is, they are terminals.
+  The notation $a\to b\mid c$ is shorthand for $a\to b$ and $a\to c$, as usual.
+  The notation $s^*$ is shorthand for `list of zero or more $s$'.
+  The notation $s^?$ is shorthand for `zero or one $s$'.
+}
+\label{fig:simper-syntax}
+\end{figure*}
+
+The syntax of Simper is given in \autoref{fig:simper-syntax}.
+Simper is based on the RAM computation model \cite{goldreich}:
+  it has increments and decrements, branching 
+\rg{CONTINUE HERE}
 
 % >>>
 %>>>
