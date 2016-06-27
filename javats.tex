@@ -989,8 +989,8 @@ Once we know \autoref{thm:main},
   even if working out all details is tedious.
 In what follows,
   we unravel enough details to clarify that the construction is polynomial.
-More details are available in a proof of concept implementation,
-  which can be found online~\cite{website}.
+This description will also give a high level view of the accompanying
+  proof of concept implementation~\cite{website}.
 
 \subsection{Builders} % <<<
 
@@ -1104,7 +1104,7 @@ What is the complexity of the CYK algorithm?
 The first argument of $\cyk$ is a substring of~$\alpha$,
   so there are $O\bigl(|\alpha|^2\bigr)$ possibilities.
 If the second argument is a terminal, then $\cyk$~does only a constant amount of work;
-  thus, the work for all terminals is~$O\bigl(|\Sigma|\bigr)$.
+  thus, the work for all terminals is~$O\bigl(|\alpha|^2\cdot|\Sigma|\bigr)$.
 If the second argument is a nonterminal~$A$,
   then the algorithm iterates over all productions of the form
   $A\to\theta_1\ldots\theta_n$.
@@ -1129,8 +1129,8 @@ Let us define the size formally as
 \]
 which is the size of the alphabet~$\Sigma$ plus the number of symbols necessary
   to write down the productions of~$G$.
-Each replacement increases $|G|$ by~$2$:
-  the two occurrences of the fresh nonterminal~$A'$.
+Each replacement increases $|G|$ by~$2$,
+  because of the two occurrences of the fresh nonterminal~$A'$.
 If we take care to apply replacements only when both $\theta_i$~and~$\theta_{i+1}$
   come from the original grammar
   (as opposed to being fresh nonterminals introduced by previous replacements),
@@ -1144,20 +1144,47 @@ Then, for one fixed production,
 Thus, the total runtime is $O\bigl(|\alpha|^3\cdot|G|\bigr)$.
 
 The CYK algorithm is usually implemented
-  as the dynamic programming version of the memoized recursion we discussed.
-Alas, the dynamic programming version is not immediately obvious,
-  owing to our termination trick.
+  not in the memoized version discussed so far
+  but in a dynamic programming version.
+In dynamic programming,
+  we must be explicit about the order
+  in which we evaluate $\cyk(\alpha,A)$.
+It is clear we should should look at substrings from shortest to longest.
+But, it is not clear in which order we should look at nonterminals.
+The standard solution to this conundrum is to preprocess the grammar even more.
+We compute the set $\{\,A\mid\cyk(\epsilon,A)\,\}$ of \df{nullable} nonterminals,
+  perhaps by using our memoized version of~$\cyk$.
+Then, for each production
+  $A\to\theta_1\ldots\theta_{i-1}B\theta_{i+1}\ldots\theta_n$
+  where $B$~is a nullable nonterminal,
+  we introduce a new production
+  $A\to\theta_1\ldots\theta_{i-1}\theta_{i+1}\ldots\theta_n$,
+  and repeat this until a fixed-point is reached.
+Finally, we remove all productions of the form $A\to\epsilon$.
+In the resulting grammar,
+  $\cyk(\epsilon,A)$ is ${\bf false}$ for all nonterminals~$A$,
+  but $\cyk$~remains otherwise unchanged.
+The grammar increases in size,
+  but only linearly if the productions had size bounded by a constant.
+The main advantage of the new grammar is that it is now safe split $\alpha$
+  only in \emph{nonempty} substrings $\alpha_1,\ldots,\alpha_n$.
+This guarantees that if $\cyk(\alpha,A)$ depends on $\cyk(\beta,B)$,
+  then it must be that $|\alpha|>|\beta|$.
+In turn,
+  this guarantees that two quantities $\cyk(\alpha,A)$ and $\cyk(\beta,B)$
+  are independent if $|\alpha|=|\beta|$,
+  and so it does not matter in which order they are computed.
+
+The variant of CYK described above runs in
+  $\Theta\bigl(|\alpha|^3\cdot|G|\bigr)$ time
+  and $\Theta(|\alpha|^2\cdot|G|)$ space,
+  and it is the variant used in the accompanying implementation \cite{website}.
+For a plethora of other variants, see \cite{cyk}.
+
 \rg{CONTINUE HERE}
 
 
 
-
-In textbook presentations,
-  the CYK algorithm usually performs several other types of preprocessing.
-However,
-  some of those steps (like removing nullable symbols) are unnecessary,
-  and some of those steps (like removing unit productions) worsen the running time.
-See \cite{cyk} for a review of CYK parser variants.
 
 % >>>
 \subsection{A Simper Language} % <<<
@@ -1177,11 +1204,11 @@ Furthermore, we can easily compile any Simper program into a Turing machine
 \rg{TODO}
 \rg{Perhaps explain some optimizations.}
 
-\subsection{From programs to Turing machines}\label{sec:tm-of-ram} % <<<
+\subsection{From Programs to Turing Machines}\label{sec:tm-of-ram} % <<<
 \rg{TODO}
 
 % >>>
-\subsection{From Turing machines to Java} % <<<
+\subsection{From Turing Machines to Java} % <<<
 \rg{TODO}
 
 %>>>
