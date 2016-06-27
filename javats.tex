@@ -1255,12 +1255,32 @@ These are not needed for dynamic programming,
 
 \medskip
 
-The existing result of \cite{det-cfg-java} handles only deterministic languages.
-
-\rg{CONTINUE HERE}
-
-
-
+The existing result of \cite{det-cfg-java} handles only context free languages
+  that are deterministic.
+Intuitively, as explained by \cite{knuth-lr},
+  \df{deterministic languages} are those
+    that can be parsed in one pass from left to right.
+Formally,
+  \df{deterministic languages} are those defined by ${\rm LR}(k)$ grammars
+  or, equivalently, by ${\rm LR}(1)$ grammars or by deterministic pushdown automata.
+\df{Unambiguous grammars} are those for which each string has at most one parse tree.
+Unambiguous grammars are a strict superset of ${\rm LR}$ grammars.
+The latter could be called prefix-unambiguous:
+  not only that strings need to correspond to at most one parse tree,
+  but also prefixes must correspond to at most one incomplete parse tree.
+A language is said to be \df{inherently ambiguous}
+  if there exist grammars that define it but all are ambiguous;
+  a standard example \cite{hopull} is
+    $\cL_{{\rm ambig}} \;\defeq\; \cL_{()()} \cup \cL_{(())}$
+  where
+\begin{align*}
+  \cL_{()()} \;&\defeq\; \{\,a^mb^mc^nd^n\mid m,n\in\NN\,\} \\
+  \cL_{(())} \;&\defeq\; \{\,a^mb^nc^nd^m\mid m,n\in\NN\,\}
+\end{align*}
+Clearly,
+  inherently ambiguous languages are not deterministic and therefore
+  cannot be recognized with the approach of \cite{det-cfg-java}.
+That is why we shall use $\cL_{{\rm ambig}}$ as an example later on.
 
 % >>>
 \subsection{A Simper Language} % <<<
