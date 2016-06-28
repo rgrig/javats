@@ -61,6 +61,8 @@
 \declaretheorem[sibling=theorem,style=plain]{proposition}
 \declaretheorem[sibling=theorem,style=remark,qed=\qedsymbol]{remark}
 
+\setcounter{MaxMatrixCols}{20}
+
 \begin{document}
 
 % RG: why in template??
@@ -1043,7 +1045,7 @@ would check if the word ${\it aabc}$ is in the language~$\cL$,
 \end{figure}
 
 % >>>
-\subsection{Background: Grammars and Parsers} % <<<
+\subsection{Background: Grammars and Parsers} \label{sec:cyk} % <<<
 
 We continue with the first part of the proof:
   how to go from a context free grammar to a parser.
@@ -1330,7 +1332,7 @@ Furthermore, we can easily compile any Simper program into a Turing machine
     c\,\l{\tt \&\&}\,c
     \alt c\,\l{\tt ||}\,c
     \alt v\,\l{\tt==}\,v
-    \alt v\,\l{\tt!=}\,v
+    \alt v\,\l{\tt!\!=}\,v
   &&\text{conditions}
 \end{align*}
 \caption{
@@ -1448,8 +1450,8 @@ Second,
 
 Instead of giving formal semantics for Simper, let us just look at some examples.
 The following is a specialized parser for $\cL_{\rm ambig}$:
-
 \begin{Verbatim}
+var i, a, b, c, d
 i := 0
 a := 0  while i != n && input[i] == "a" { ++i ++a }
 b := 0  while i != n && input[i] == "b" { ++i ++b }
@@ -1460,8 +1462,147 @@ if i == n {
   if a == d && b == c { halt }
 }
 \end{Verbatim}
+Like in Java, in the expression $c_1\mathop{{\&}{\&}}c_2$,
+  we evaluate $c_2$ only if $c_1$~evaluates to false.
 
+Alternatively,
+  we can describe $\cL_{\rm ambig}$ using a context free grammar,
+  and then we can apply the recipe from \autoref{sec:cyk}.
+Let us do this,
+  to illustrate what the proof of concept implementation actually generates.
 
+We start with the following grammar:
+\begin{align*}
+S &\to X
+&
+X &\to a X d
+&
+X &\to F
+&
+Y &\to E G
+\\
+S &\to Y
+&
+E &\to a E b
+&
+F &\to b F c
+&
+G &\to c G d
+\\
+&&
+E &\to \epsilon
+&
+F &\to \epsilon
+&
+G &\to \epsilon
+\end{align*}
+After limiting the length of the right hand sides to $\le 2$
+  and after eliminating $\epsilon$ from the language of each nonterminal,
+  we are left with the binary productions
+\begin{align*}
+Y &\to EG
+&
+X &\to a X'
+&
+X' &\to X d
+\\
+F &\to b F'
+&
+F' &\to F c
+&
+E &\to a E'
+\\
+E' &\to E b
+&
+G &\to c G'
+&
+G' &\to G d
+\end{align*}
+and the unary productions
+\begin{align*}
+S &\to X
+&
+X &\to F
+&
+Y &\to E
+&
+Y &\to G
+\\
+S &\to Y
+&
+E' &\to b
+&
+F' &\to c
+&
+G' &\to d
+\end{align*}
+
+We can now start implementing the pseudcode from \autoref{fig:cyk-pseudo} in Simper.
+Since $\epsilon \in \cL_{\rm ambig}$, we start with a check for this special case:
+\begin{Verbatim}
+  if n == 0 { halt }
+\end{Verbatim}
+Next, we choose some arbitrary injective mapping from symbols to nonnegative integers.
+{\tiny
+\begin{align*}
+\begin{matrix}
+  0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14
+\\
+  S & X & X' & Y & Y' & E & E' & F & F' & G & G' & a & b & c & d
+\end{matrix}
+\end{align*}}
+We can now continue with the initialization of the array~$T$:
+{\footnotesize
+\begin{Verbatim}
+    sn := n   ++sn   T := array[sn,sn,15](0)
+    i := 0  si := 1  while i != n {
+      switch input[i] {
+        "a" { T[i,si,11] := 1 }
+        "b" { T[i,si,12] := 1 }
+        "c" { T[i,si,13] := 1 }
+        "d" { T[i,si,14] := 1 }
+      }
+      ++i   ++si
+    }
+\end{Verbatim}
+}
+\noindent Finally, we have the main loop:
+{\footnotesize
+\begin{Verbatim}
+    k := 2  while k != sn {
+      i := 0  ik := k  while ik != sn {
+        j := i  ++j  while j != ik {
+          // for $Y \to EG$
+          if T[i,j,5] == 1 && T[j,ik,9] == 1 {
+            T[i,ik,3] := 1
+          }
+          ... eight other binary productions ...
+          ++j
+        }
+        ++i   ++ik
+      }
+      i := 0  ik := k  while ik != sn {
+        j := 0  while j != 15 {
+          // for $S \to X$
+          if T[i,ik,1] == 1 { T[i,ik,0] := 1 }
+          ... seven other unary productions ...
+          ++j
+        }
+        ++i   ++ik
+      }
+    }
+    if T[0,n,0] == 1 { halt }
+\end{Verbatim}
+}
+\noindent
+There are two things to notice.
+First,
+  the lack of arithmetic in Simper forces us to introduce some auxiliary variables,
+  such as {\tt ik} which stands for $i+k$.
+Overall, however, the inconveniences are minor.
+Second,
+  these deviations from the psudocode
+  do not affect the size and the running time of the program.
 
 %>>>
 %>>>
