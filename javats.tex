@@ -1311,7 +1311,7 @@ Furthermore, we can easily compile any Simper program into a Turing machine
 \\
   s \;&\to\;
     \l{while}\,c\,\l{\{}s^*\l{\}}
-    \alt \l{match}\,v\,\l{\bigl\{}\bigl(v\,\l{\{}s^*\l{\}}\bigr)^*\l{\bigr\}}
+    \alt \l{switch}\,v\,\l{\bigl\{}\bigl(v\,\l{\{}s^*\l{\}}\bigr)^*\l{\bigr\}}
   &&\text{statements (sugar)}
 \\
   v \;&\to\; l\alt r
@@ -1348,17 +1348,17 @@ Minsky machines have counters and zero tests.
 The RAM computation model adds an infinite array with store and load statements
   \cite{goldreich}.
 Instead,
-  Simper adds named arrays of unbounded size,
+  Simper adds named arrays of arbitrary size,
   a tiny type system,
   and some syntactic sugar.
 These features are added to ease the implementation of parsers,
   such as the one in \autoref{fig:cyk-pseudo}.
-Other features, such as procedures and arbitrary arithmetic,
+Other features, such as procedures and arithmetic operations,
   are not added in order to keep the translation to Turing machines simple.
 
 \begin{figure*}
 \begin{align*}
-\arraycolsep=1em
+%\arraycolsep=1em
 \def\arraystretch{3}
 \begin{array}{*4c}
 \dfrac%
@@ -1422,10 +1422,48 @@ Other features, such as procedures and arbitrary arithmetic,
 \end{figure*}
 
 The type system of Simper is given in \autoref{fig:simper-types}.
+The basic types are
+  $\rm nat$ (for nonnegative integers),
+  $\rm sym$ (for symbols), and
+  $\rm bool$ (for booleans).
+The type ${\rm array}\,n\,t$ is the type of
+  $n$-dimensional arrays with elements of type~$t$.
+We assume a special $1$-dimensional array of symbols called $\it input$,
+  whose length is given by a special variable~$n$.
+Thus, ${\it input}\;:\;{\rm array}\,1\,{\rm sym}$ and $n\;:\;{\rm nat}$.
+Simper programs output only one bit:
+  whether they halt (by executing {\sf halt})
+  or they get stuck (by reaching the end of the list of statements).
 
-\rg{CONTINUE HERE}
+The semantics are straightforward, with a few quirks.
+First, since ${\rm nat}$ holds only nonnegative integers,
+  $\mathop{{-}{-}}0$ evaluates to~$0$.
+Second,
+  the notation ${\sf array}[v_1,\ldots,v_n](v')$ stands
+  for an array filled with~$v'$ that has $n$~dimensions,
+  and the valid indices along the $i$th dimension are $0,\ldots,v_i-1$.
 
 % >>>
+\subsection{Example: Parsers for $\cL_{\rm ambig}$} %<<<
+
+Instead of giving formal semantics for Simper, let us just look at some examples.
+The following is a specialized parser for $\cL_{\rm ambig}$:
+
+\begin{Verbatim}
+i := 0
+a := 0  while i != n && input[i] == "a" { ++i ++a }
+b := 0  while i != n && input[i] == "b" { ++i ++b }
+c := 0  while i != n && input[i] == "c" { ++i ++c }
+d := 0  while i != n && input[i] == "d" { ++i ++d }
+if i == n {
+  if a == b && c == d { halt }
+  if a == d && b == c { halt }
+}
+\end{Verbatim}
+
+
+
+%>>>
 %>>>
 \section{Using a Java compiler as an Interpreter} % <<<
 
