@@ -1451,7 +1451,6 @@ Second,
 Instead of giving formal semantics for Simper, let us just look at some examples.
 The following is a specialized parser for $\cL_{\rm ambig}$:
 \begin{Verbatim}
-var i, a, b, c, d
 i := 0
 a := 0  while i != n && input[i] == "a" { ++i ++a }
 b := 0  while i != n && input[i] == "b" { ++i ++b }
@@ -1568,34 +1567,34 @@ We can now continue with the initialization of the array~$T$:
 }
 \noindent Finally, we have the main loop:
 {\footnotesize
-\begin{Verbatim}
-    k := 2  while k != sn {
-      i := 0  ik := k  while ik != sn {
-        j := i  ++j  while j != ik {
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3}]
+    k := 2  while k != sn \{
+      i := 0  ik := k  while ik != sn \{
+        j := i  ++j  while j != ik \{
           // for $Y \to EG$
-          if T[i,j,5] == 1 && T[j,ik,9] == 1 {
+          if T[i,j,5] == 1 && T[j,ik,9] == 1 \{
             T[i,ik,3] := 1
-          }
+          \}
           ... eight other binary productions ...
           ++j
-        }
+        \}
         ++i   ++ik
-      }
-      i := 0  ik := k  while ik != sn {
-        j := 0  while j != 15 {
+      \}
+      i := 0  ik := k  while ik != sn \{
+        j := 0  while j != 15 \{
           // for $S \to X$
-          if T[i,ik,1] == 1 { T[i,ik,0] := 1 }
+          if T[i,ik,1] == 1 \{ T[i,ik,0] := 1 \}
           ... seven other unary productions ...
           ++j
-        }
+        \}
         ++i   ++ik
-      }
-    }
-    if T[0,n,0] == 1 { halt }
+      \}
+    \}
+    if T[0,n,0] == 1 \{ halt \}
 \end{Verbatim}
 }
 \noindent
-There are two things to notice.
+There are three things to notice.
 First,
   the lack of arithmetic in Simper forces us to introduce some auxiliary variables,
   such as {\tt ik} which stands for $i+k$.
@@ -1603,6 +1602,9 @@ Overall, however, the inconveniences are minor.
 Second,
   these deviations from the psudocode
   do not affect the size and the running time of the program.
+But, third,
+  we also notice that the CYK parser is significantly more complicated
+  than the specialized parser one we started with.
 
 %>>>
 %>>>
