@@ -28,7 +28,7 @@ let pp_main_loop get_id f rules =
   fprintf f "@\n++ii";
   fprintf f "@\n@[<2>while j != k {";
   let one (l, (r1, r2)) =
-    fprintf f "@\n if cyk[j,i,%d]==1 && cyk[jj,ii,%d]==1 { cyk[k,i,%d] := 1 }"
+    fprintf f "@\nif cyk[j,i,%d]==1 && cyk[jj,ii,%d]==1 { cyk[k,i,%d] := 1 }"
       (get_id r1) (get_id r2) (get_id l)
   in
   List.iter one rules;

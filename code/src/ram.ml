@@ -116,6 +116,7 @@ let check { ram_declarations; ram_body } =
   let command = function
     | CmdAssignment (l, r) -> let t = fresh_tv () in lvalue t l; value t r
     | CmdInc l | CmdDec l -> lvalue TNat l
+    (* TODO: handle other commands, such as CmdIf *)
     | _ -> () in
   List.iter command ram_body
 
