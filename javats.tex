@@ -1,12 +1,13 @@
 \pdfoutput=1
 \documentclass[preprint]{sigplanconf} % <<< prelude
 
-\usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage{fancyvrb}
 \usepackage{flushend}
+\usepackage{mathtools}
 \usepackage{microtype}
 \usepackage{rgalg}
 \usepackage{thmtools,thm-restate}
@@ -1343,8 +1344,85 @@ Furthermore, we can easily compile any Simper program into a Turing machine
 \end{figure*}
 
 The syntax of Simper is given in \autoref{fig:simper-syntax}.
-Simper is based on the RAM computation model \cite{goldreich}:
-  it has increments and decrements, branching 
+Minsky machines have counters and zero tests.
+The RAM computation model adds an infinite array with store and load statements
+  \cite{goldreich}.
+Instead,
+  Simper adds named arrays of unbounded size,
+  a tiny type system,
+  and some syntactic sugar.
+These features are added to ease the implementation of parsers,
+  such as the one in \autoref{fig:cyk-pseudo}.
+Other features, such as procedures and arbitrary arithmetic,
+  are not added in order to keep the translation to Turing machines simple.
+
+\begin{figure*}
+\begin{align*}
+\arraycolsep=1em
+\def\arraystretch{3}
+\begin{array}{*4c}
+\dfrac%
+  {l\;:\;t \qquad v\;:\;t}%
+  {l := v \;:\; {\rm unit}}
+&
+\dfrac%
+  {c\;:\;{\rm bool}\qquad b_1\;:\;{\rm unit} \qquad b_2\;:\;{\rm unit}}%
+  {{\sf if}\,c\,\{b_1\}\,{\sf else}\,\{b_2\} \;:\; {\rm unit}}
+&
+\dfrac%
+  {l \;:\; {\rm nat}}%
+  {\mathop{{+}{+}}l \;:\; {\rm unit}}
+&
+\dfrac%
+  {}%
+  {{\sf halt} \;:\; {\rm unit}}
+\\
+\dfrac%
+  {c_1 \;:\; {\rm bool} \qquad c_2 \;:\; {\rm bool}}%
+  {c_1\mathop{{\&}{\&}}c_2 \;:\; {\rm bool}}
+&
+\dfrac%
+  {x \;:\; {\rm array}\,n\,t
+    \qquad e_1 \;:\; {\rm nat}
+    \quad\ldots\quad
+    e_n \;:\; {\rm nat}}%
+  {x[v_1,\ldots,v_n] \;:\; t}
+&
+\dfrac%
+  {s_1\;:\;{\rm unit} \quad\ldots\quad s_n\;:\;{\rm unit}}%
+  {s_1\ldots s_n \;:\; {\rm unit}}
+&
+\dfrac%
+  {}%
+  {0 \;:\; {\rm nat}}
+\\
+\dfrac%
+  {v_1 \;:\; t \qquad v_2 \;:\; t}%
+  {v_1\mathop{{=}{=}}v_2 \;:\; {\rm bool}}
+&
+\dfrac%
+  {v' \;:\; t
+    \qquad v_1 \;:\; {\rm nat}
+    \quad\ldots
+    \quad v_n \;:\; {\rm nat}}%
+  {{\sf array}[v_1,\ldots,v_n](v') \;:\; {\rm array}\,n\,t}
+&
+\dfrac%
+  {}%
+  {x \;:\; t}
+&
+\dfrac%
+  {}%
+  {\text{``{\tt foo}''} \;:\; {\rm sym}}
+\end{array}
+\end{align*}
+\caption{
+  Some representative typing rules of Simper.
+}\label{fig:simper-types}
+\end{figure*}
+
+The type system of Simper is given in \autoref{fig:simper-types}.
+
 \rg{CONTINUE HERE}
 
 % >>>
