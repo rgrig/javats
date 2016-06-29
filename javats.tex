@@ -29,6 +29,7 @@
 \renewcommand*\>{\mathrel{\blacktriangleright}}
 
 \newcommand*\cA{{\mathcal A}}
+\newcommand*\cE{{\mathcal E}}
 \newcommand*\cL{{\mathcal L}}
 \newcommand*\cP{{\mathcal P}}
 \newcommand*\cQ{{\mathcal Q}}
@@ -1641,8 +1642,75 @@ The last two points do not guarantee that the compilation is practical,
   but they do indicate that practical compilation can be achieved
   (\autoref{sec:efficiency}).
 
-
 \subsection{Extended Turing Machines}\label{sec:etm} % <<<
+
+Why do we want to extend Turing machines?
+The ${\rm nat}$ type of Simper allows arbitrarily large nonnegative integers.
+This means that we do not know in advance
+  how many digits are necessary to store the value of a ${\rm nat}$ variable.
+In turn, this means that the space allocated for some ${\rm nat}$ variables
+  will occasionally need to be extended.
+With a normal Turing machine tape,
+  one would need to shift the content of roughly half of the tape.
+Instead, we will allow extended Turing machines to insert symbols,
+  as a primitive operation.
+The proof of \autoref{thm:main} can easily be adjusted to account for such insertions.
+
+An \df{extended Turing machine}~$\cE$
+  is a tuple $(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$, where
+  $Q$~is a finite set of \df{states},
+  $q_{\sf I}$~is the \df{initial state},
+  $q_{\sf H}$~is the \df{halt state},
+  $\Sigma$~is a finite \df{alphabet},
+  and $\delta : Q \times \Sigma_{\bot} \to Q \times \Sigma^* \times \{-1,0,+1\}$
+    is a \df{transition function}.
+This definition is the same with that of Turing machines,
+  except for the type of the transition function.
+The semantics are also defined differently.
+A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$
+  of a state~$q$,
+  the left part of the tape $\alpha\in\Sigma^*$,
+  the current symbol $b\in\Sigma_{\bot}$, and
+  the right part of the tape $\gamma\in\Sigma^*$.
+The \df{execution steps} of~$\cE$ are the following:
+\begin{align*}
+  (q,\alpha a,b,\gamma) &\to (q',\alpha,a,\beta\gamma)
+    &&\text{for $\delta(q,b)=(q',\beta,-1)$}
+\\
+  (q,\alpha,b,\gamma) &\to (q',\alpha,b',\gamma)
+    &&\text{for $\delta(q,b)=(q',b',0)$}
+\\
+  (q,\alpha,b,c\gamma) &\to (q',\alpha\beta,c,\gamma)
+    &&\text{for $\delta(q,b)=(q',\beta,+1)$}
+\end{align*}
+If $\delta(q,b)=(q',\beta,d)$, we require that $d=0$ only if $|\beta|=1$.
+We also allow for execution steps that go outside the existing tape:
+\begin{align*}
+  (q,\epsilon,b,\gamma) &\to (q',\epsilon,\bot,\beta\gamma)
+    &&\text{for $\delta(q,b)=(q',\beta,-1)$}
+\\
+  (q,\alpha,b,\epsilon) &\to (q',\alpha\beta,\bot,\epsilon)
+    &&\text{for $\delta(q,b)=(q',\beta,+1)$}
+\end{align*}
+As before,
+  we require that
+    $\delta(q_{\sf H},b)=(q_{\sf H},b,0)$ for all $b\in\Sigma$,
+    and $\delta(q_{\sf H},\bot)=(q_{\sf H},b,0)$ for some $b\in\Sigma$.
+A \df{run} on input tape $\alpha_{\sf I}$
+  is a sequence of execution steps starting
+  from configuration $(q_{\sf I},\epsilon,\bot,\alpha_{\sf I})$.
+If $\cE$~reaches $q_{\sf H}$ we say that $\cE$~halts on~$\alpha_{\sf I}$.
+
+\begin{proposition}
+We can convert between Turing machines and extended Turing machine
+  with only polynomial changes in the runtime and in the size of the machine.
+\end{proposition}
+\begin{proof}[Proof sketch]
+The conversion from Turing machines to extended Turing machines is trivial.
+The conversion from extended Turing machines to Turing machines
+  can be done by shifting half-tapes whenever the length of the tape increases.
+\end{proof}
+
 % >>>
 \subsection{From Programs to Turing Machines}\label{sec:simper->tm} % <<<
 \rg{TODO}
