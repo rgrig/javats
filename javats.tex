@@ -43,6 +43,7 @@
 \newcommand*\NN{\mathbb{N}}
 \newcommand*\nullable{{\it nullable}}
 \newcommand*\pt{{\it ptrees}}
+\newcommand*\rep[1]{\lfloor#1\rfloor}
 \newcommand*\rev[1]{{#1}^{{\rm rev}}}
 \newcommand*\vars{{\it vars}}
 \newcommand*\subtype{\mathrel{<:}}
@@ -1582,7 +1583,7 @@ We can now continue with the initialization of the array~$T$:
         ++i   ++ik
       \}
       i := 0  ik := k  while ik != sn \{
-        j := 0  while j != 15 \{
+        j := 0  while j != 11 \{ // 11 nonterminals
           // for $S \to X$
           if T[i,ik,1] == 1 \{ T[i,ik,0] := 1 \}
           ... seven other unary productions ...
@@ -1601,7 +1602,7 @@ First,
   such as {\tt ik} which stands for $i+k$.
 Overall, however, the inconveniences are minor.
 Second,
-  these deviations from the psudocode
+  these deviations from the pseudocode
   do not affect the size and the running time of the program.
 But, third,
   we also notice that the CYK parser is significantly more complicated
@@ -1639,7 +1640,7 @@ So, this section has three goals:
 (3)~to argue that programs with a polynomial runtime
   will still have a polynomial runtime after compilation.
 The last two points do not guarantee that the compilation is practical,
-  but they do indicate that practical compilation can be achieved
+  but they do suggest that practical compilation can be achieved
   (\autoref{sec:efficiency}).
 
 \subsection{Extended Turing Machines}\label{sec:etm} % <<<
@@ -1703,17 +1704,73 @@ If $\cE$~reaches $q_{\sf H}$ we say that $\cE$~halts on~$\alpha_{\sf I}$.
 
 \begin{proposition}
 We can convert between Turing machines and extended Turing machine
-  with only polynomial changes in the runtime and in the size of the machine.
+  with only polynomial increases in machine size
+  and while preserving polynomial runtimes.
 \end{proposition}
 \begin{proof}[Proof sketch]
 The conversion from Turing machines to extended Turing machines is trivial.
 The conversion from extended Turing machines to Turing machines
   can be done by shifting half-tapes whenever the length of the tape increases.
+If the original runtime was polynomial,
+  then the length of the tape is polynomial
+  and so the extra work for shifting is also polynomial.
 \end{proof}
 
 % >>>
 \subsection{From Programs to Turing Machines}\label{sec:simper->tm} % <<<
-\rg{TODO}
+
+This section describes a compiler of Simper programs into extended Turing machines.
+It is a small compiler, consisting of roughly a thousand lines of OCaml code
+  \cite{website}.
+Here we will see
+  (a)~how the Turing tape is organized,
+  (b)~what are the main ideas for translating the core Simper statements, and
+  (c)~how is the compiler code organized.
+
+Simper variables hold values of two types, ${\rm nat}$ and ${\rm sym}$.
+(No variable has type ${\rm bool}$, which is used for conditions.)
+The type ${\rm nat}$~is unbounded: any integer can be incremented.
+The type ${\rm sym}$~is bounded:
+  we can check if two symbols are equal
+  but we cannot combine symbols to produce other symbols.
+Values of type ${\rm nat}$ will be represented using bits;
+values of type ${\rm sym}$ will be present in the alphabet of the target machine.
+So, each constant of type ${\rm sym}$ from the Simper program (such as ``{\tt foo}'')
+  will have a letter in the alphabet of the target machine.
+
+In general,
+  the alphabet of the target machine is made out of bits, symbols, and markers.
+One use of markers is to delimit tape zones that store variable values.
+Each variable~$x$ of the Simper program is stored in a tape zone delimited
+  by the markers ${\langle_x}$~and~${\rangle_x}$.
+The tape starts with zones for the special variables (${\it input}$ and~$n$)
+  and continues with zones for the other variables,
+  in no particular order.
+
+We also use markers to represent arrays;
+  that is, values of type ${\rm array}\,n\,t$.
+Each element of a $1$-dimensional array is delimited
+  by markers ${\langle^0}$~and~${\rangle^0}$.
+We treat ${\rm array}\,m\,({\rm array}\,n\,t)$
+  as isomorphic to ${\rm array}\,(m+n)\,t$,
+  and ${\rm array}\,0\,t$ as isomorphic to~$t$.
+\rg{CONTINUE HERE: fix this mess}
+In general,
+  the representation of arrays is chosen
+  such that we can find the tape zone of $A[i_0,\ldots,i_{n-1}]$ as follows:
+(1)~go to the unique mark ${\langle_A}$; then
+(2)~repeat $i_0+1$ times: go towards right to the next ${\langle^0}$; then
+(3)~repeat step~2 for $i_1,\ldots,i_{n-1}$ and, respectively,
+  ${\langle^1},\ldots,{\langle^{n-1}}$.
+Let us write $\rep{v}$ for the representation of value~$v$.
+
+\smallskip
+
+\rg{todo: conversion of statements}
+
+\smallskip
+
+\rg{todo: organization of compiler}
 
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
