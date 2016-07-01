@@ -1830,6 +1830,21 @@ Each vertex of the flowgraph will correspond to a state of the Turing machine.
 The translation work consists in transforming each statement arc
   into a set of Turing transitions which have the same effect.
 
+The increment statement $\underline{++}l$ is simulated in two phases.
+First, the read of the Turing machine moves to the tape zone designated by~$l$.
+Second, like in \autoref{sec:counting},
+  a prefix of the form $11\ldots10$ is changed into $00\ldots01$.
+If the content of the tape zone of~$l$ is all $1$s,
+  then a they are all changed to $0$s and an extra $1$ is inserted at the end.
+We can do such insertions because we use an extended model of Turing machines.
+The decrement statement $\underline{--}l$ is simulated analogously.
+
+What is the tape zone designated by~$l$?
+If $l$~is a variable~$x$,
+  then the tape zone it designates
+  is the zone between the markers ${\langle_x}$~and~${\rangle_x}$.
+If $l$~is an array element $a[v_0,\ldots,v_{n-1}]$,
+  then the tape zone it designates is more difficult to find.
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
