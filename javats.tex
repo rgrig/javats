@@ -1747,22 +1747,76 @@ The tape starts with zones for the special variables (${\it input}$ and~$n$)
   and continues with zones for the other variables,
   in no particular order.
 
-We also use markers to represent arrays;
-  that is, values of type ${\rm array}\,n\,t$.
+We also use markers to represent arrays.
 Each element of a $1$-dimensional array is delimited
   by markers ${\langle^0}$~and~${\rangle^0}$.
-We treat ${\rm array}\,m\,({\rm array}\,n\,t)$
-  as isomorphic to ${\rm array}\,(m+n)\,t$,
-  and ${\rm array}\,0\,t$ as isomorphic to~$t$.
-\rg{CONTINUE HERE: fix this mess}
-In general,
-  the representation of arrays is chosen
-  such that we can find the tape zone of $A[i_0,\ldots,i_{n-1}]$ as follows:
-(1)~go to the unique mark ${\langle_A}$; then
-(2)~repeat $i_0+1$ times: go towards right to the next ${\langle^0}$; then
-(3)~repeat step~2 for $i_1,\ldots,i_{n-1}$ and, respectively,
-  ${\langle^1},\ldots,{\langle^{n-1}}$.
-Let us write $\rep{v}$ for the representation of value~$v$.
+If $a$~is an $n$-dimensional array,
+  let us write $a[i]$ for an $(n-1)$-dimensional subarray, such that
+    $a[i][i_1,\ldots,i_{n-1}] = a[i,i_1,\ldots,i_{n-1}]$
+  for all $i_1,\ldots,i_{n-1}$.
+Let us also write $\rep{a}$ for the representation of value~$a$.
+Then, if $a$~is an $(n+1)$-dimensional array
+  whose $k$th coordinate ranges over $0,\ldots,d_k-1$,
+  we define
+\begin{align}
+  \rep{a} &\defeq
+    \bigl\langle^n \rep{a[0]} \bigr\rangle^n
+    \bigl\langle^n \rep{a[1]} \bigr\rangle^n
+    \cdots
+    \bigl\langle^n \rep{a[d_0-1]} \bigr\rangle^n
+\label{eq:array-rep}
+\end{align}
+This is a recursive definition.
+To specify the base case, we simply regard ${\rm array}\,0\,t$ as isomorphic to~$t$:
+\begin{align}
+  {\rm array}\,0\,t \;\simeq\; t
+  \label{eq:array-dim0}
+\end{align}
+
+For example,
+  the representation of the $2$-dimensional array
+    $\begin{psmallmatrix}0&1\\2&3\end{psmallmatrix}$
+  is the following:
+\begin{align*}
+  \rep{\begin{psmallmatrix}0&1\\2&3\end{psmallmatrix}}
+&=
+  \langle^1 \rep{(0\;1)} \rangle^1
+  \langle^1 \rep{(2\;3)} \rangle^1
+  &&\text{by \eqref{eq:array-rep}}
+\\&=
+  \langle^1
+    \langle^0 \rep{(0)} \rangle^0
+    \langle^0 \rep{(1)} \rangle^0
+  \rangle^1
+  \langle^1
+    \langle^0 \rep{(2)} \rangle^0
+    \langle^0 \rep{(3)} \rangle^0
+  \rangle^1
+  &&\text{by \eqref{eq:array-rep}}
+\\&=
+  \langle^1
+    \langle^0 \rep{0} \rangle^0
+    \langle^0 \rep{1} \rangle^0
+  \rangle^1
+  \langle^1
+    \langle^0 \rep{2} \rangle^0
+    \langle^0 \rep{3} \rangle^0
+  \rangle^1
+  &&\text{by \eqref{eq:array-dim0}}
+\\&=
+  \langle^1
+    \langle^0 0 \rangle^0
+    \langle^0 1 \rangle^0
+  \rangle^1
+  \langle^1
+    \langle^0 01 \rangle^0
+    \langle^0 11 \rangle^0
+  \rangle^1
+\end{align*}
+On the last line,
+  ${\rm nat}$ values are represented in binary,
+  with the most significant bit towards the right.
+(This bit order, which is used in the implementation, is an arbitrary convention.)
 
 \smallskip
 
@@ -1882,7 +1936,7 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 \item
   Hindley--Milner (i.e., ML type inference/checking decidable)
 \end{itemize}
-
+\rg{TODO: mention Kozen's queue automata, not necessarily in this section}
 
 % >>>
 \section{Conclusions} % <<<
