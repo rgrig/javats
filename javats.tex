@@ -1843,8 +1843,41 @@ What is the tape zone designated by~$l$?
 If $l$~is a variable~$x$,
   then the tape zone it designates
   is the zone between the markers ${\langle_x}$~and~${\rangle_x}$.
+One could go left until $\langle_{\it input}$ is reached,
+  and then right until $\rangle_{\it input}$ is reached.
+At this point,
+  the head of the Turing machine is at the end extremity of the tape zone we want.
 If $l$~is an array element $a[v_0,\ldots,v_{n-1}]$,
   then the tape zone it designates is more difficult to find.
+We begin similarly, by finding~$\langle_a$.
+Let $i_k$ be the integer to which $v_k$ evaluates.
+What we want to do is to
+  move right until the $(i_0+1)$th $\langle^{n-1}$ marker is found,
+  then move right until $(i_1+1)$th $\langle^{n-2}$ marker is found,
+  and so on.
+At the end we would have found a marker $\langle^0$.
+The tape zone we want is between this marker and its $\rangle^0$~pair.
+
+However, since the values $i_0,\ldots,i_{n-1}$ are unbounded,
+  we must keep track of them using the tape.
+The easiest way to do so is to introduce auxiliary variables,
+  and hence allocate extra tape zones.
+We do so in a preprocessing step that works as follows.
+Suppose a statement~$s$ contains the subexpression $a[v_0,\ldots,v_{n-1}]$.
+We replace the subexpression by $a[x_0,\ldots,x_{n-1}]$,
+  where $x_0,\ldots,x_{n-1}$ are fresh variables,
+  and we precede~$s$ by assignments $x_k:=v_k$, for each $k$ in $0,\ldots,n-1$.
+Because some of the expressions $v_0,\ldots,v_{n-1}$
+  might themselves refer to array elements,
+  we apply this transformation recursively.
+The result is that all array accesses have the form $a[x_0,\ldots,x_{n-1}]$.
+Moreover,
+  the values stored in $x_0,\ldots,x_{n-1}$ are used for this array access only,
+  which means that after the access we can change their values
+    without affecting the semantics of the program.
+In fact, we will change their value \emph{while} we access the array element.
+
+
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
