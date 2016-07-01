@@ -1725,7 +1725,9 @@ It is a small compiler, consisting of roughly a thousand lines of OCaml code
 Here we will see
   (a)~how the Turing tape is organized,
   (b)~what are the main ideas for translating the core Simper statements, and
-  (c)~how is the compiler code organized.
+  (c)~how the compiler itself is organized.
+
+\paragraph{Tape Content.} % <<<
 
 Simper variables hold values of two types, ${\rm nat}$ and ${\rm sym}$.
 (No variable has type ${\rm bool}$, which is used for conditions.)
@@ -1751,7 +1753,7 @@ We also use markers to represent arrays.
 Each element of a $1$-dimensional array is delimited
   by markers ${\langle^0}$~and~${\rangle^0}$.
 If $a$~is an $n$-dimensional array,
-  let us write $a[i]$ for an $(n-1)$-dimensional subarray, such that
+  let us write $a[i]$ for an $(n-1)$-dimensional subarray such that
     $a[i][i_1,\ldots,i_{n-1}] = a[i,i_1,\ldots,i_{n-1}]$
   for all $i_1,\ldots,i_{n-1}$.
 Let us also write $\rep{a}$ for the representation of value~$a$.
@@ -1762,7 +1764,7 @@ Then, if $a$~is an $(n+1)$-dimensional array
   \rep{a} &\defeq
     \bigl\langle^n \rep{a[0]} \bigr\rangle^n
     \bigl\langle^n \rep{a[1]} \bigr\rangle^n
-    \cdots
+    \ldots
     \bigl\langle^n \rep{a[d_0-1]} \bigr\rangle^n
 \label{eq:array-rep}
 \end{align}
@@ -1818,14 +1820,21 @@ On the last line,
   with the most significant bit towards the right.
 (This bit order, which is used in the implementation, is an arbitrary convention.)
 
-\smallskip
+% >>>
+\paragraph{Translation of Statements.} % <<<
 
-\rg{todo: conversion of statements}
+Roughly speaking,
+  Simper programs can be visualized as flowgraphs
+    whose arcs are labeled by statements.
+Each vertex of the flowgraph will correspond to a state of the Turing machine.
+The translation work consists in transforming each statement arc
+  into a set of Turing transitions which have the same effect.
 
-\smallskip
 
-\rg{todo: organization of compiler}
+% >>>
+\paragraph{Organization of the Compiler.} % <<<
 
+% >>>
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
 \rg{TODO}
