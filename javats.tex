@@ -1889,6 +1889,25 @@ So, we alternate between moving right and decrementing~$x_k$.
 This, of course, requires yet another marker
   to remember our position in the array while we decrement~$x_k$.
 
+To handle assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
+First, we find the tape zone designated by~$l$,
+  we remove its content,
+  and we mark its position by~$\downarrow$.
+These operations would be cumbersome with traditional Turing machines,
+  but are easy with extended Turing machines.
+Second, we store the value of~$r$ in the zone marked by~$\downarrow$.
+How we do this second step depends on what exactly $r$~is.
+If $r$~is a variable or an array access, then it designates a tape zone.
+In that case, we identify that tape zone, mark its left side by~$\uparrow$,
+  and then copy from~$\uparrow$ to~$\downarrow$ until a $\rangle$ delimiter is found.
+If $r$~is a constant of type ${\rm nat}$~or~${\rm sym}$,
+  then we simply write that value in the zone marked by~$\downarrow$.
+If $r$~is a constant of type ${\rm array}\,n\,t$,
+  then we construct an array representation as in~\eqref{eq:array-rep},
+  using the trick with auxiliary variables for counting,
+    just as we did for locating array elements.
+And third, we finish by removing markers, such as $\uparrow$~and~$\downarrow$.
+
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
 
