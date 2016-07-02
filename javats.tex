@@ -1958,6 +1958,18 @@ Intuitively, if $t$ is a transformer,
     and eventually converging in a fresh state~$q'$.
 The call $t(q,\cT)$ then returns a pair $(q',\cT')$,
   where $\cT'$~is a machine obtained by adding the extra transitions to~$\cT$.
+Suppose we have a transformer $t_1$ that simulates the Simper statement~$s_1$,
+  and a transformer $t_1$ that simulates the Simper statement~$s_2$.
+If we want to simulate executing $s_1$ and then $s_2$,
+  then we need to apply $t_1$ and then $t_2$ to the Turing machine being built.
+To compose transformers, we use the following straightforward combinator:
+{\small\input{s2tm-3}}\noindent
+We can now see that the definition of {\tt convert\_assignment}
+  simply composes three transformers.
+
+To implement ${\sf if}$ statements,
+  we also make use of three new types of transformers.
+{\small\input{s2tm-4}}\noindent
 
 
 % >>>
