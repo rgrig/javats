@@ -1726,9 +1726,8 @@ It is a small compiler, consisting of roughly a thousand lines of OCaml code
   \cite{website}.
 Here we will see
   (a)~how the Turing tape is organized,
-  (b)~what are the main ideas for translating the core Simper statements,
-  (c)~how the compiler itself is organized, and
-  (d)~why the translation and the simulation are efficient.
+  (b)~what are the main ideas for translating the core Simper statements, and
+  (c)~how the compiler itself is organized.
 
 \paragraph{Tape Content.} % <<<
 
@@ -2001,17 +2000,17 @@ The bricks are transformers such as
 \rg{TODO: Maybe add {\tt saveAndBranch} or similar.}
 
 % >>>
-\paragraph{Complexity.} % <<<
-
-\rg{TODO: argue that everything here is polynomial}
-
-%>>>
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
 \rg{TODO}
 
 %>>>
 \subsection{Discussion on Efficiency}\label{sec:efficiency} % <<<
+
+\rg{TODO: Argue that everything is polynomial.}
+\rg{TODO: Give examples of (depressing) runtimes.}
+\rg{TODO: Argue that `poly' still means that it's probably doable,
+  with some effort for finding better optimizations, other reduction, and so on.}
 
 % >>>
 % >>>
