@@ -1,0 +1,7 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PY{k}{let} \PY{n}{convert\PYZus{}if} \PY{n}{condition} \PY{n}{ys} \PY{n}{ns} \PY{o}{:} \PY{n}{transformer} \PY{o}{=}
+  \PY{o}{(} \PY{n}{branch\PYZus{}on} \PY{n}{condition}
+    \PY{o}{\PYZam{}} \PY{n}{yes\PYZus{}branch} \PY{o}{(}\PY{n}{convert\PYZus{}body} \PY{n}{ys}\PY{o}{)}
+    \PY{o}{\PYZam{}} \PY{n}{no\PYZus{}branch} \PY{o}{(}\PY{n}{convert\PYZus{}body} \PY{n}{ns}\PY{o}{)}
+  \PY{o}{\PYZam{}} \PY{n}{join} \PY{o}{)}
+\end{Verbatim}

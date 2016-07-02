@@ -1,0 +1,6 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PY{k}{type} \PY{n}{state2} \PY{o}{=} \PY{o}{\PYZob{}} \PY{n}{yes\PYZus{}branch} \PY{o}{:} \PY{n}{state}\PY{o}{;} \PY{n}{no\PYZus{}branch} \PY{o}{:} \PY{n}{state} \PY{o}{\PYZcb{}}
+\PY{k}{type} \PY{n}{branch} \PY{o}{=} \PY{n}{state} \PY{o}{*} \PY{n}{machine} \PY{o}{\PYZhy{}\PYZgt{}} \PY{n}{state2} \PY{o}{*} \PY{n}{machine}
+\PY{k}{type} \PY{n}{join} \PY{o}{=} \PY{n}{state2} \PY{o}{*} \PY{n}{machine} \PY{o}{\PYZhy{}\PYZgt{}} \PY{n}{state} \PY{o}{*} \PY{n}{machine}
+\PY{k}{type} \PY{n}{transformer2} \PY{o}{=} \PY{n}{state2} \PY{o}{*} \PY{n}{machine} \PY{o}{\PYZhy{}\PYZgt{}} \PY{n}{state2} \PY{o}{*} \PY{n}{machine}
+\end{Verbatim}

@@ -1,0 +1,6 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PY{k}{let} \PY{k}{rec} \PY{n}{convert\PYZus{}body} \PY{o}{(}\PY{n}{xs} \PY{o}{:} \PY{n}{statement} \PY{k+kt}{list}\PY{o}{)} \PY{o}{:} \PY{n}{transformer} \PY{o}{=}
+  \PY{n}{seqs} \PY{o}{(}\PY{n+nn}{List}\PY{p}{.}\PY{n}{map} \PY{n}{convert\PYZus{}statement} \PY{n}{xs}\PY{o}{)}
+\PY{o+ow}{and} \PY{n}{convert\PYZus{}statement} \PY{o}{(}\PY{n}{x} \PY{o}{:} \PY{n}{statement}\PY{o}{)} \PY{o}{:} \PY{n}{transformer} \PY{o}{=}
+  \PY{c}{(*}\PY{c}{ ... uses convert\PYZus{}body ... }\PY{c}{*)}
+\end{Verbatim}
