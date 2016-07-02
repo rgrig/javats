@@ -1827,15 +1827,15 @@ Roughly speaking,
   Simper programs can be visualized as flowgraphs
     whose arcs are labeled by statements.
 Each vertex of the flowgraph will correspond to a state of the Turing machine.
-The translation work consists in transforming each statement arc
+The translation work consists of transforming each statement arc
   into a set of Turing transitions which have the same effect.
 
 The increment statement $\underline{++}l$ is simulated in two phases.
-First, the read of the Turing machine moves to the tape zone designated by~$l$.
+First, the head of the Turing machine moves to the tape zone designated by~$l$.
 Second, like in \autoref{sec:counting},
   a prefix of the form $11\ldots10$ is changed into $00\ldots01$.
-If the content of the tape zone of~$l$ is all $1$s,
-  then a they are all changed to $0$s and an extra $1$ is inserted at the end.
+If the content of the tape zone designated by~$l$ is all $1$s,
+  then they are all changed to $0$s and an extra $1$ is inserted at the end.
 We can do such insertions because we use an extended model of Turing machines.
 The decrement statement $\underline{--}l$ is simulated analogously.
 
@@ -1844,9 +1844,9 @@ If $l$~is a variable~$x$,
   then the tape zone it designates
   is the zone between the markers ${\langle_x}$~and~${\rangle_x}$.
 One could go left until $\langle_{\it input}$ is reached,
-  and then right until $\rangle_{\it input}$ is reached.
+  and then right until $\langle_x$~is reached.
 At this point,
-  the head of the Turing machine is at the end extremity of the tape zone we want.
+  the head of the Turing machine is at the left extremity of the tape zone we want.
 If $l$~is an array element $a[v_0,\ldots,v_{n-1}]$,
   then the tape zone it designates is more difficult to find.
 We begin similarly, by finding~$\langle_a$.
@@ -1866,7 +1866,7 @@ We do so in a preprocessing step that works as follows.
 Suppose a statement~$s$ contains the subexpression $a[v_0,\ldots,v_{n-1}]$.
 We replace the subexpression by $a[x_0,\ldots,x_{n-1}]$,
   where $x_0,\ldots,x_{n-1}$ are fresh variables,
-  and we precede~$s$ by assignments $x_k:=v_k$, for each $k$ in $0,\ldots,n-1$.
+  and we insert before~$s$ assignments $x_k:=v_k$ for each $k$ in $0,\ldots,n-1$.
 Because some of the expressions $v_0,\ldots,v_{n-1}$
   might themselves refer to array elements,
   we apply this transformation recursively.
@@ -1877,12 +1877,27 @@ Moreover,
     without affecting the semantics of the program.
 In fact, we will change their value \emph{while} we access the array element.
 
-
+Finding the tape zone where an array element is stored
+  involves several steps of the form
+    `move right until the $(i_k+1)$th $\langle^{n-k-1}$ marker'.
+We will implement this by executing
+  the step `move right until a $\langle^{n-k-1}$ marker' $i_k+1$ times.
+How do we repeat $i_k+1$ times?
+Recall that, after preprocessing, $i_k$~is the value stored in variable~$x_k$,
+  and also recall that we can change the content of variable~$x_k$.
+So, we alternate between moving right and decrementing~$x_k$.
+This, of course, requires yet another marker
+  to remember our position in the array while we decrement~$x_k$.
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
 
 % >>>
+\paragraph{Complexity.} % <<<
+
+\rg{TODO: argue that everything here is polynomial}
+
+%>>>
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
 \rg{TODO}
