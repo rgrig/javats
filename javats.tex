@@ -161,7 +161,7 @@ In this paper we shall show that
 \rg{TODO: Add roadmap.}
 
 % >>>
-\section{Java wildcards} %<<<
+\section{Background: Java Wildcards} %<<<
 
 \rg{TODO: a primer on wildcards, bounds, subtyping;
   don't forget to mention how wildcard bounds are used.}
@@ -2002,8 +2002,40 @@ The bricks are transformers such as
 % >>>
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
+
+This section describes a compiler from Turing machines to Java code.
+It is a tiny compiler,
+  consisting of $\sim200$~lines of OCaml code,
+  and implementing the proof of \autoref{thm:main} with small deviations.
+Here we will see
+  (a)~what modifications are necessary to handle extended Turing machines, and
+  (b)~how to avoid generating signatures of unbounded size,
+    which are prohibited by the Java language specification.
+
+\paragraph{Extended Transitions.} % <<<
+
 \rg{TODO}
 
+\begin{figure} % fig:reduction-extended-delta <<<
+\begin{align*}
+todo
+\end{align*}
+\caption{
+  Class table used to simulate an \emph{extended} Turing machine
+    $\cE=(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$.
+  The inheritance rules not involving the transition function~$\delta$
+    are the same as in \autoref{fig:reduction}.
+}
+\label{fig:reduction-extended-delta}
+\end{figure}
+% >>>
+
+% >>>
+\paragraph{Bounded Signatures.} % <<<
+
+\rg{TODO}
+
+% >>>
 %>>>
 \subsection{Discussion on Efficiency}\label{sec:efficiency} % <<<
 
@@ -2011,6 +2043,11 @@ The bricks are transformers such as
 \rg{TODO: Give examples of (depressing) runtimes.}
 \rg{TODO: Argue that `poly' still means that it's probably doable,
   with some effort for finding better optimizations, other reduction, and so on.}
+\rg{TODO:
+  One possible optimization could be to extend Turing machines
+    with a `go to marker' primitive.
+  Perhaps mention this.
+}
 
 % >>>
 % >>>
