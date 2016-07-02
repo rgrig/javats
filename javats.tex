@@ -1962,7 +1962,7 @@ Suppose we have a transformer $t_1$ that simulates the Simper statement~$s_1$,
   and a transformer $t_1$ that simulates the Simper statement~$s_2$.
 If we want to simulate executing $s_1$ and then $s_2$,
   then we need to apply $t_1$ and then $t_2$ to the Turing machine being built.
-To compose transformers, we use the following straightforward combinator:
+To compose transformers, we use the following straightforward combinators:
 {\small\input{s2tm-3}}\noindent
 We can now see that the definition of {\tt convert\_assignment}
   simply composes three transformers.
@@ -1978,7 +1978,25 @@ For taking such decisions, we use branching and joining transformers.
 For a concrete and simple example of how such transformers are used,
   let us look at how the ${\sf if}$ statement is translated.
 {\small\input{s2tm-5}}\noindent
+The types involved are the following:
+{\small\input{s2tm-6}}\noindent
+The combinator {\tt yes\_branch} is implemented as follows:
+{\small\input{s2tm-7}}\noindent
+The combinator {\tt no\_branch} is implemented analogously.
+The (join) transformer {\tt join} adds a fresh state and no-op transitions to it
+  from both of the given states.
+The (branch) transformer builder {\tt branch\_on} is more involved,
+  since it depends on {\tt condition}.
+The function {\tt convert\_body} is defined as follows:
+{\small\input{s2tm-8}}\noindent
+where {\tt seqs}, defined earlier, takes a list of transformers
+  and chains them sequentially.
 
+Transformers and combinators for transformers --
+  this is the mortar used to build the compiler.
+The bricks are transformers such as
+  {\tt goLeft}, {\tt goToMark}, {\tt insertOnRight}, {\tt write},
+  and many others.
 
 % >>>
 \paragraph{Complexity.} % <<<
