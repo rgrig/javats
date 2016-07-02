@@ -1932,10 +1932,22 @@ The other atomic condition, $v_1\mathrel{\underline{!\!=}}v_2$,
 
 Composing conditions, labels, and ${\sf goto}$ statements
   do not pose any interesting challenges.
-For details, one can consult the implementation \cite{website}.
+For more details, see the implementation \cite{website}.
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
+
+The source code of the compiler reads like that of an interpreter
+  that is written in an imperative style.
+For example, the translation of assignments is done by the following function:
+{\small\input{s2tm-0}}
+\noindent
+`Find and mark the tape zone designated by {\tt left};
+  then erase its content;
+  then fill it with the value of {\tt right}.'
+This code closely matches the informal description we saw earlier.
+Let us see how this is achieved.
+
 
 % >>>
 \paragraph{Complexity.} % <<<
