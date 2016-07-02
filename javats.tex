@@ -1299,6 +1299,8 @@ In Simper, we can easily implement CYK parsers.
 Furthermore, we can easily compile any Simper program into a Turing machine
   (\autoref{sec:simper->tm}).
 
+\rg{TODO: Ensure that `value'/`expression' are used consistently.}
+
 \begin{figure*}
 \def\l#1{\underline{\sf#1}}
 \def\alt{\quad|\quad}
@@ -1724,8 +1726,9 @@ It is a small compiler, consisting of roughly a thousand lines of OCaml code
   \cite{website}.
 Here we will see
   (a)~how the Turing tape is organized,
-  (b)~what are the main ideas for translating the core Simper statements, and
-  (c)~how the compiler itself is organized.
+  (b)~what are the main ideas for translating the core Simper statements,
+  (c)~how the compiler itself is organized, and
+  (d)~why the translation and the simulation are efficient.
 
 \paragraph{Tape Content.} % <<<
 
@@ -1889,7 +1892,7 @@ So, we alternate between moving right and decrementing~$x_k$.
 This, of course, requires yet another marker
   to remember our position in the array while we decrement~$x_k$.
 
-To translate assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
+To simulate assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
 First, we find the tape zone designated by~$l$,
   we remove its content,
   and we mark its position by~$\downarrow$.
@@ -1908,7 +1911,7 @@ If $r$~is a constant of type ${\rm array}\,n\,t$,
     just as we did for locating array elements.
 And third, we finish by removing markers, such as $\uparrow$~and~$\downarrow$.
 
-To translate an ${\sf if}$ statement, we must evaluate conditions.
+To simulate an ${\sf if}$ statement, we must evaluate conditions.
 Let us see how to evaluate an atomic condition $v_1\mathrel{\underline{==}}v_2$.
 The expressions $v_1$~and~$v_2$ can be variables, array accesses, or constants.
 Using auxiliary variables, as we did for array accesses,
@@ -1920,7 +1923,16 @@ To compare the values of $x_1$~and~$x_2$,
   respectively.
 Then we repeatedly compare the symbols on the right of the two markers,
   and move the markers to the right, until a $\rangle$~delimiter is reached.
+To compare one pair of symbols,
+  we must remember one of the symbols while we move from~$\downarrow$ to~$\uparrow$.
+Because there is only a finite number of symbols,
+  we can encode the required information in the state of the Turing machine.
+The other atomic condition, $v_1\mathrel{\underline{!\!=}}v_2$,
+  is simulated analogously.
 
+Composing conditions, labels, and ${\sf goto}$ statements
+  do not pose any interesting challenges.
+For details, one can consult the implementation \cite{website}.
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
