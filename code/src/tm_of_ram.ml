@@ -193,6 +193,7 @@ let saveAndDo (each : T.letter -> transformer) : transformer = fun x ->
 (* }}} *)
 
 let allocate_variables vs : transformer =
+  (* TODO: make the "input" array respect the representation from the paper *)
   let init v =
     ( goRight
     & write (left v)
