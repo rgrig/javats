@@ -1889,7 +1889,7 @@ So, we alternate between moving right and decrementing~$x_k$.
 This, of course, requires yet another marker
   to remember our position in the array while we decrement~$x_k$.
 
-To handle assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
+To translate assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
 First, we find the tape zone designated by~$l$,
   we remove its content,
   and we mark its position by~$\downarrow$.
@@ -1907,6 +1907,20 @@ If $r$~is a constant of type ${\rm array}\,n\,t$,
   using the trick with auxiliary variables for counting,
     just as we did for locating array elements.
 And third, we finish by removing markers, such as $\uparrow$~and~$\downarrow$.
+
+To translate an ${\sf if}$ statement, we must evaluate conditions.
+Let us see how to evaluate an atomic condition $v_1\mathrel{\underline{==}}v_2$.
+The expressions $v_1$~and~$v_2$ can be variables, array accesses, or constants.
+Using auxiliary variables, as we did for array accesses,
+  we can reduce the problem of evaluating $v_1\mathrel{\underline{==}}v_2$
+  to the problem of evaluating $x_1\mathrel{\underline{==}}x_2$,
+  with $x_1$~and~$x_2$ being variables.
+To compare the values of $x_1$~and~$x_2$,
+  we mark the left extremities of their tape zones by $\downarrow$~and~$\uparrow$,
+  respectively.
+Then we repeatedly compare the symbols on the right of the two markers,
+  and move the markers to the right, until a $\rangle$~delimiter is reached.
+
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
