@@ -1968,8 +1968,16 @@ We can now see that the definition of {\tt convert\_assignment}
   simply composes three transformers.
 
 To implement ${\sf if}$ statements,
-  we also make use of three new types of transformers.
+  we also make use of three new types of transformers:
+  {\tt branch}, {\tt join}, and {\tt transformer2}.
 {\small\input{s2tm-4}}\noindent
+Such transformers are useful whenever we need to take decisions.
+For example, when we copy a value from one variable to another,
+  we need to stop when we see a $\rangle$~delimiter.
+For taking such decisions, we use branching and joining transformers.
+For a concrete and simple example of how such transformers are used,
+  let us look at how the ${\sf if}$ statement is translated.
+{\small\input{s2tm-5}}\noindent
 
 
 % >>>
