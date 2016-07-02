@@ -1948,6 +1948,17 @@ For example, the translation of assignments is done by the following function:
 This code closely matches the informal description we saw earlier.
 Let us see how this is achieved.
 
+Turing machines are represented essentially as lists of transitions.
+{\small\input{s2tm-1}}\noindent
+The compiler makes heavy use of transformers.
+{\small\input{s2tm-2}}\noindent
+Intuitively, if $t$ is a transformer,
+  then calling $t(q,\cT)$
+    will add some transitions emanating from state~$q$
+    and eventually converging in a fresh state~$q'$.
+The call $t(q,\cT)$ then returns a pair $(q',\cT')$,
+  where $\cT'$~is a machine obtained by adding the extra transitions to~$\cT$.
+
 
 % >>>
 \paragraph{Complexity.} % <<<
