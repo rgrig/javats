@@ -2007,18 +2007,12 @@ The bricks are transformers such as
 % >>>
 \subsection{From Turing Machines to Java}\label{sec:tm->java} % <<<
 
-This section describes a compiler from Turing machines to Java code.
-It is a tiny compiler,
-  consisting of $\sim200$~lines of OCaml code,
-  and implementing the proof of \autoref{thm:main} with small modifications.
-Here we will see
-  (a)~what modifications are necessary to handle extended Turing machines, and
-  (b)~how to avoid generating Java signatures of unbounded size,
-    which are prohibited by the language specification.
+The next step is to compile Turing machines into Java code.
+This is achieved by a tiny compiler,
+  which implements the proof of \autoref{thm:main},
+  with small adaptations to allow for our extensions (\autoref{sec:etm}).
 
-\paragraph{Extended Transitions.} % <<<
-
-The main difference between normal and extended Turing machines
+The difference between normal and extended Turing machines
   can be seen in the transition function type:
 \begin{align*}
   &\text{normal type}
@@ -2114,13 +2108,6 @@ The special case $\beta=b_0$ is identical
 \label{fig:reduction-extended-delta}
 \end{figure*}
 % >>>
-
-% >>>
-\paragraph{Bounded Signatures.} % <<<
-
-\rg{TODO}
-
-% >>>
 %>>>
 \subsection{Discussion on Efficiency}\label{sec:efficiency} % <<<
 
@@ -2132,6 +2119,11 @@ The special case $\beta=b_0$ is identical
   One possible optimization could be to extend Turing machines
     with a `go to marker' primitive.
   Perhaps mention this.
+}
+\rg{TODO:
+  Very briefly mention that {\tt javac} complains over too long signatures
+    in bytecode, but we can get around this by introducing intermediate classes.
+  Do this when estimating how big is the generated code.
 }
 
 % >>>
