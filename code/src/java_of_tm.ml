@@ -108,32 +108,6 @@ let pp_q_w d1 d2 tm f c =
   let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
   pp_interface f ("QW"^d1^c, ps, tm)
 
-(* XXX
-let pp_q d1 d2 tm f c =
-  let desc = function
-    | T.Left -> "L"
-    | T.Stay -> "S"
-    | T.Right -> "R" in
-  let get_p acc (oq, ol, nq, nl, d) =
-    if oq <> c then acc
-    else (begin
-      let pre p =
-        let p =
-          if ol = T.hash_letter
-          then mks ("L"^ol) @@ mks "N" @@ p
-          else p in
-        mk ("L"^ol) @@ mks "N" @@ mks ("QW"^d1^nq) @@ p in
-      if desc d = d1 then
-        pre @@ mks ("M"^d1) @@ mks "N" @@ mks ("L"^nl) @@ mks "N" @@ "x"
-      else if desc d = "S" then
-        pre @@ mks ("M"^d2) @@ mks "N" @@ mks ("L"^nl) @@ mks "N" @@ "x"
-      else
-        pre @@ mks ("L"^nl) @@ mks "N" @@ mks ("M"^d2) @@ mks "N" @@ "x"
-    end :: acc) in
-  let ps = List.fold_left get_p [] tm.T.transitions in
-  pp_interface f ("Q"^d1^c, ps, tm)
-*)
-
 let pp_q d1 d2 tm f c =
   let desc = function
     | T.Left -> "L"
