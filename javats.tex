@@ -1618,7 +1618,7 @@ To complete the argument for \autoref{thm:fluent},
 
 %>>>
 %>>>
-\section{Using a Java compiler as an Interpreter} % <<<
+\section{Using a Java Compiler as an Interpreter} % <<<
 
 This section describes a compiler of Simper programs into Java code.
 The generated Java code type checks if and only if
@@ -1648,7 +1648,7 @@ The last two points do not guarantee that the compilation is practical,
 \subsection{Extended Turing Machines}\label{sec:etm} % <<<
 
 Why do we want to extend Turing machines?
-The ${\rm nat}$ type of Simper allows arbitrarily large nonnegative integers.
+The type ${\rm nat}$ of Simper allows arbitrarily large nonnegative integers.
 This means that we do not know in advance
   how many digits are necessary to store the value of a ${\rm nat}$ variable.
 In turn, this means that the space allocated for some ${\rm nat}$ variables
@@ -2006,28 +2006,86 @@ The bricks are transformers such as
 This section describes a compiler from Turing machines to Java code.
 It is a tiny compiler,
   consisting of $\sim200$~lines of OCaml code,
-  and implementing the proof of \autoref{thm:main} with small deviations.
+  and implementing the proof of \autoref{thm:main} with small modifications.
 Here we will see
   (a)~what modifications are necessary to handle extended Turing machines, and
-  (b)~how to avoid generating signatures of unbounded size,
-    which are prohibited by the Java language specification.
+  (b)~how to avoid generating Java signatures of unbounded size,
+    which are prohibited by the language specification.
 
 \paragraph{Extended Transitions.} % <<<
 
 \rg{TODO}
 
-\begin{figure} % fig:reduction-extended-delta <<<
+\begin{figure*} % fig:reduction-extended-delta <<<
+\def\CR#1{{\color{darkred}#1}}
+\def\CG#1{{\color{darkgreen}#1}}
+\def\CB#1{{\color{darkblue}#1}}
 \begin{align*}
-todo
+\CR{Q_s^{\sf L}}x &\inh
+  \CR{L_b N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CB{M^{\sf L} N}
+  \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N} x
+  &&\text{for $\delta(\CR{q_s},\CR{b})
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{-1})$}
+\\
+\CR{Q_s^{\sf L}} x &\inh
+  \CR{L_b N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CB{M^{\sf R} N}
+  \CG{L_{b'} N}
+  x
+  &&\text{for $\delta(\CR{q_s},\CR{b})=(\CG{q_{s'}},\CG{b'},\CB{0})$}
+\\
+\CR{Q_s^{\sf L}}x &\inh
+  \CR{L_b N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N}
+  \CB{M^{\sf R} N}
+  x
+  &&\text{for $\delta(\CR{q_s},\CR{b})
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{+1})$}
+%
+\\[0.5ex]
+\CR{Q_s^{\sf L}}x &\inh
+  \CR{L_\# N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CG{L_\# N}
+  \CB{M^{\sf L} N}
+  \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N}
+  x
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{-1})$}
+\\
+\CR{Q_s^{\sf L}} x &\inh
+  \CR{L_\# N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CG{L_\# N}
+  \CB{M^{\sf R} N}
+  \CG{L_{b'} N}
+  x
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b'},\CB{0})$}
+\\
+\CR{Q_s^{\sf L}}x &\inh
+  \CR{L_\# N}
+  \CG{Q_{s'}^{\sf wL}}
+  \CG{L_\# N}
+  \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N}
+  \CB{M^{\sf R} N}
+  x
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{+1})$}
 \end{align*}
 \caption{
   Class table used to simulate an \emph{extended} Turing machine
     $\cE=(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$.
+  There are six more rules obtained from the ones above
+    by swapping ${\sf L}\leftrightarrow{\sf R}$.
   The inheritance rules not involving the transition function~$\delta$
     are the same as in \autoref{fig:reduction}.
 }
 \label{fig:reduction-extended-delta}
-\end{figure}
+\end{figure*}
 % >>>
 
 % >>>
