@@ -260,6 +260,10 @@ for some letter~$a\in\Sigma$ and move~$d\in\{-1,0,+1\}$.
 A \df{run} on input tape $T_{\sf I}$ is a sequence of execution steps
   starting from configuration $(q_{\sf I},T_{\sf I},1)$.
 If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
+\rg{TODO:
+  Consider changing the semantics to a style used now for extended TMs.
+  But make the change only if the proof of the main result would be improved by it.
+}
 
 \begin{theorem}[\cite{turing}]
 It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
@@ -2014,7 +2018,30 @@ Here we will see
 
 \paragraph{Extended Transitions.} % <<<
 
-\rg{TODO}
+The main difference between normal and extended Turing machines
+  can be seen in the transition function type:
+\begin{align*}
+  &\text{normal type}
+&
+  Q\times\Sigma_\bot &\to Q\times\Sigma\times\{-1,0,+1\}
+\\
+  &\text{extended type}
+&
+  Q\times\Sigma_\bot &\to Q\times\Sigma^{\color{darkred}*}\times\{-1,0,+1\}
+\end{align*}
+Consider an extended Turing machine such that $|\beta|=1$
+  whenever $\delta(q,b)=(q',\beta,d)$.
+It is easy to see that such an extended machine trivially corresponds to a normal one.
+Accordingly,
+  we translate such an extended machine
+  in exactly the same way as we would translate the normal one.
+We only need to do something different for those transitions with $|\beta|\ne1$.
+These differences are illustrated in \autoref{fig:reduction-extended-delta}.
+Briefly, each $\beta=b_0\ldots b_{n-1}$ in the transition function
+  results in a string $L_{b_0}N\ldots L_{b_{n-1}}N$ of classes
+  in the corresponding inheritance rule.
+The special case $\beta=b_0$ is identical
+  to the translation for non-extended transition functions.
 
 \begin{figure*} % fig:reduction-extended-delta <<<
 \def\CR#1{{\color{darkred}#1}}
