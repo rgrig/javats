@@ -1002,7 +1002,7 @@ In what follows,
 This description will also give a high level view of the accompanying
   proof of concept implementation~\cite{website}.
 
-\subsection{Builders} % <<<
+\subsection{Builders}\label{sec:builders} % <<<
 
 We start with the last part of the proof:
   how to chose the expressions ${\it Start}$ and ${\it Stop}$
@@ -1138,7 +1138,7 @@ We can do so by repeatedly replacing productions of the form
 This will increase the size of the grammar.
 Let us define the size formally as
 \[
-  |G| \defeq |\Sigma| + \sum_{A\to\theta_1\ldots\theta_n} (n+1)
+  |G| \defeq |\Sigma| + \sum_{\mathclap{A\to\theta_1\ldots\theta_n}} (n+1)
 \]
 which is the size of the alphabet~$\Sigma$ plus the number of symbols necessary
   to write down the productions of~$G$.
@@ -1826,6 +1826,11 @@ On the last line,
   with the most significant bit towards the right.
 (This bit order, which is used in the implementation, is an arbitrary convention.)
 
+\rg{TODO: Explain that we start with two actions,
+  (a)~converting the tape content to the representation of the array $\it input$,
+  and (b)~allocating tape zones for the other variables.
+}
+
 % >>>
 \paragraph{Translation of Statements.} % <<<
 
@@ -2108,8 +2113,34 @@ The special case $\beta=b_0$ is identical
 \label{fig:reduction-extended-delta}
 \end{figure*}
 % >>>
+
+\smallskip
+
+This concludes our translation from Simper programs to Java code.
+The Simper program halts if and only if the Java code type checks,
+  on all inputs.
+For Simper programs, the input is provided in the special array ${\it input}$.
+For Java code, the input is provided by a builder (\autoref{sec:builders}).
+
 %>>>
 \subsection{Discussion on Efficiency}\label{sec:efficiency} % <<<
+
+The previous sections (\ref{sec:simper->tm}~and~\ref{sec:tm->java})
+  describe a translation from Simper programs to Java code.
+Is it efficient?
+In theory, yes; in practice, no.
+
+\paragraph{In theory.} % <<<
+
+TODO
+
+% >>>
+\paragraph{In practice.} %<<<
+
+TODO
+
+% >>>
+\paragraph{Todo notes.} % <<<
 
 \rg{TODO: Argue that everything is polynomial.}
 \rg{TODO: Give examples of (depressing) runtimes.}
@@ -2125,7 +2156,11 @@ The special case $\beta=b_0$ is identical
     in bytecode, but we can get around this by introducing intermediate classes.
   Do this when estimating how big is the generated code.
 }
+\rg{TODO:
+  Conclude with a back-reference to \autoref{thm:fluent}.}
+\rg{TODO: Remove this paragraph with TODO notes.}
 
+% >>>
 % >>>
 % >>>
 \section{Discussion} % <<<
