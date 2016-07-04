@@ -2163,8 +2163,8 @@ In addition,
   whenever $\delta(q,b)=(q',\beta,d)$.
 
 From the Turing machine, we generate two pieces of Java code:
-  (1)~interface declarations corresponding to \autoref{fig:reduction-extended-delta},
-  and (2)~a builder class as in \autoref{fig:builder}.
+  (i)~interface declarations corresponding to \autoref{fig:reduction-extended-delta},
+  and (ii)~a builder class as in \autoref{fig:builder}.
 By examining these figures,
   we see that the interface declarations will have
     size $\Theta\bigl(|Q|\cdot|\Sigma|\bigr)$,
@@ -2174,6 +2174,45 @@ Speaking roughly, we can describe this as being quadratic
   in the size of the Turing machine.
 
 \smallskip
+
+Let us now analyze the speed of the simulation.
+We start with a Simper program whose runtime is~$t$,
+  possibly depending on the size of the input.
+We end up with Java code that specifies a subtyping machine,
+  whose runtime is~$t'$.
+The subtyping machine simulates the Simper program.
+The goal in what follows is to put on upper bound on~$t'$, as a function of~$t$.
+
+To find a bound,
+  we need to be more precise about how to measure resource usage
+  of Simper programs, Turing machines, and subtyping machines.
+Let us start with Simper programs.
+We consider that each value of type ${\rm nat}$ or ${\rm sym}$ takes $1$~memory cell.
+The space taken by an array is obtained by adding the space taken by its elements.
+For time, we count each core statement as taking $1$~step,
+  with one exception.
+The exception is the creation of arrays as a result of using an array literal
+  ${\sf array}[v_0,\ldots,v_{n-1}](v')$:
+  the time for creating such an array is the space occupied by the array.
+With these rules, we see that,
+  if the runtime of a Simper program is~$t$, then the space it uses is~$\le t$.
+Also, since ${\rm nat}$ values can only be incremented,
+  all such values are at most~$O(t)$.
+
+Now let us move on to extended Turing machines.
+We define the size of a configuration $(q,\alpha,b,\gamma)$ as
+  $\lg|Q| + |\alpha b \gamma|$.
+The time taken to execute a Turing machine is the distance in the configuration graph
+  from the initial configuration to a final configuration.
+We organized the tape into zones, one for each variable in the Simper program,
+  plus a few zones for auxiliary variables.
+Each type zone for a value of type ${\rm sym}$ has size $O(1)$;
+each type zone for a value of type ${\rm nat}$ has size $O(\log t)$;
+each type zone for a value of type ${\rm array}$ has size $O(t\log t)$.
+All auxiliary variables have type ${\rm nat}$ or ${\rm sym}$,
+  and the number of auxiliary variables is at most~$O(p)$,
+  where $p$~is the size of the text of the Simper program.
+In all, the tape of the Turing machine has size at most $O(pt\log t)$.
 
 % >>>
 \paragraph{In practice.} %<<<
