@@ -2132,7 +2132,48 @@ In theory, yes; in practice, no.
 
 \paragraph{In theory.} % <<<
 
-TODO
+We consider two aspects of the generated Java code:
+(1)~its size, and
+(2)~how fast it can be type checked.
+
+The Java code has size quadratic in the size of the source Simper program.
+More precisely,
+  the translation from Simper programs to Turing machines is linear,
+  while the translation from Turing machines to Java code is quadratic.
+Let us see why.
+
+To simulate increments, decrements, copying and comparisons of values,
+  we put, in the Turing machine,
+  loops that go over the bits or symbols of a variable or a couple of variables.
+Such a loop requires only a constant number of states and transitions.
+(For an example, see the Turing machine from \autoref{sec:counting}.)
+The most involved construction we had
+  was for identifying the tape zone of an array element.
+That construction was essentially a sequence of $n$~loops,
+  where $n$~is the dimension of the array.
+In all cases,
+  the part of a Turing machine that simulates a statement~$s$
+  has a size proportional to the size of~$s$.
+In particular,
+  referring to an element of an $n$-dimensional array
+    requires $\Theta(n)$ characters in the Simper program,
+  and $\Theta(n)$ states and transitions in the Turing machine.
+In addition,
+  our construction can be done with a transition function such that $|\beta|\le2$
+  whenever $\delta(q,b)=(q',\beta,d)$.
+
+From the Turing machine, we generate two pieces of Java code:
+  (1)~interface declarations corresponding to \autoref{fig:reduction-extended-delta},
+  and (2)~a builder class as in \autoref{fig:builder}.
+By examining these figures,
+  we see that the interface declarations will have
+    size $\Theta\bigl(|Q|\cdot|\Sigma|\bigr)$,
+  and that the builder class will have
+    size $\Theta\bigl(|\Sigma|\bigr)$.
+Speaking roughly, we can describe this as being quadratic
+  in the size of the Turing machine.
+
+\smallskip
 
 % >>>
 \paragraph{In practice.} %<<<
