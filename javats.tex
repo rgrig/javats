@@ -2213,6 +2213,44 @@ All auxiliary variables have type ${\rm nat}$ or ${\rm sym}$,
   and the number of auxiliary variables is at most~$O(p)$,
   where $p$~is the size of the text of the Simper program.
 In all, the tape of the Turing machine has size at most $O(pt\log t)$.
+What about time?
+Each step of a Simper program is simulated by a constant number of Turing transitions.
+These transitions may loop over the tape symbols used to represent
+  one Simper value.
+In the case of ${\rm nat}$ values, this gives an overhead of $O(\log t)$.
+For operations such as comparison,
+  the head of the Turing machine need to move from one tape zone to another,
+  for another overhead of $O(pt\log t)$.
+In all, a Simper program that runs in $t$~time steps
+  is simulated by an extended Turing machine in $O(pt^2\log^2t)$ time steps.
+
+Now let us move on to subtyping machines.
+For these we measure space and time as we do for extended Turing machine:
+  space is the size of the tape;
+  time is the number of transitions in the configuration graph.
+As explained in \autoref{sec:result} (\autoref{fig:configs}),
+  there is a direct correspondence between
+    configurations of Turing machines and those of subtyping machines.
+Thus, the space used by subtyping machines is also $O(pt\log t)$.
+For time,
+  we note that a subtyping machine head may move back-and-forth once
+  in order to simulate one step of the Turing machine.
+Thus, the time spent in the subtyping machine is $O(p^2t^3\log^3t)$.
+
+\smallskip
+
+Let us see how the slowdown affects one particular type of simper programs:
+  the CYK parsers we used earlier (\autoref{sec:cyk}).
+In that case,
+  $t\in O\bigl(|\alpha|^3\cdot |G|^2\bigr)$
+  and
+  $p\in O\bigl(|G|\bigr)$.
+Therefore, the subtyping machine runs in time
+  $\tilde O\bigl(|\alpha|^9\cdot |G|^8\bigr)$.
+This establishes the polynomial time promised in \autoref{thm:fluent}.
+However, the degree of the polynomial is not exactly encouraging.
+There is room for improvement,
+  and work to be done to achieve a practical parser generator for fluent interfaces.
 
 % >>>
 \paragraph{In practice.} %<<<
