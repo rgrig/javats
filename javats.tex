@@ -163,6 +163,10 @@ In this paper we shall show that
 % >>>
 \section{Background: Java Wildcards} %<<<
 
+This section gives a short and informal, by example introduction
+  to Java generics, wildcards, and bounds.
+For the definitive reference, see \cite{java-ls}.
+
 Java generics are used, for example, to implement lists.
 When implementing the list, one gives its elements a generic type.
 When using the list, one fixes a type for its elements.
@@ -233,10 +237,24 @@ For a more interesting example, consider the following method from
 To search for a key of type $\tt T$ in a list,
   we must have a list whose elements are comparable to~$\tt T$.
 
-
-
-\rg{TODO: a primer on wildcards, bounds, subtyping;
-  don't forget to mention how wildcard bounds are used.}
+Java's convention for deciding whether
+  ${\tt List}\langle\alpha\rangle$
+  is a subset of
+  ${\tt List}\langle\beta\rangle$
+  is known as \df{use-site variance}
+  because it involves getting a hint from inside $\alpha$~and~$\beta$:
+  Do they mention `{\tt ? super}' or `{\tt ? extends}'?
+The alternative, \df{declaration-site variance},
+  is to take the hint from the declaration of $\tt List$,
+  where the generic type can be annotated as being
+    covariant, invariant, or contravariant.
+Roughly speaking,
+  \df{covariant} acts as if all uses of are of the form
+    ${\tt List}\langle\texttt{? extends T}\rangle$,
+  and \df{contravariant} acts as if all uses of are of the form
+    ${\tt List}\langle\texttt{? super T}\rangle$.
+In what follows, we only need the contravariant case,
+  so it is the only one we formalize.
 
 % >>>
 \section{Preliminaries} % <<<
