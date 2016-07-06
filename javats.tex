@@ -401,7 +401,7 @@ Since we restrict our attention to arity~$\le1$,
 \\[1ex]
 \frac%
   {C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ
-    \quad \color{blue} D_2\ldots D_nZ \subtype E_2\ldots E_pZ}%
+    \quad \color{darkblue} D_2\ldots D_nZ \subtype E_2\ldots E_pZ}%
   {\color{darkgreen} C_1\ldots C_mZ \subtype D_1\ldots D_nZ}
 \end{gather*}
 Correspondingly,
@@ -415,7 +415,7 @@ if $C_1\ldots C_mZ \inh^* Z$, and
 \begin{align*}
   (\color{darkgreen}Z C_m \ldots C_1 \< D_1  \ldots D_n Z\color{black})
 \;\leadsto\;
-  (\color{blue}Z E_p \ldots E_2 \> D_2 \ldots D_n Z\color{black})
+  (\color{darkblue}Z E_p \ldots E_2 \> D_2 \ldots D_n Z\color{black})
 \end{align*}
 if $C_1\ldots C_mZ \inh^* D_1E_2\ldots E_pZ$.
 The special configuration~$\bullet$ is called the \df{halting} configuration.
@@ -426,7 +426,7 @@ Thus, in particular,
   if the class table contains the inheritance rule
 \[
   \color{darkgreen}C_1\color{black} x
-    \inh \color{darkgreen}D_1 \color{blue}E_2 E_3 \ldots E_p \color{black} x
+    \inh \color{darkgreen}D_1 \color{darkblue}E_2 E_3 \ldots E_p \color{black} x
 \]
 then we can instantiate it with $x \defeq C_2 \ldots C_m Z$
   to enable the following execution step:
@@ -435,7 +435,7 @@ then we can instantiate it with $x \defeq C_2 \ldots C_m Z$
   & Z C_m \ldots C_2 \color{darkgreen} C_1
     \color{black} \< \color{darkgreen}D_1\color{black} D_2 \ldots D_n Z
 \\\leadsto\quad
-  & Z C_m \ldots C_2 \color{blue} E_p \ldots E_2
+  & Z C_m \ldots C_2 \color{darkblue} E_p \ldots E_2
      \color{black} \> \color{black} D_2 \ldots D_n Z
 \end{aligned}
   \label{eq:step1}
@@ -524,7 +524,16 @@ Then, the subtyping machine runs as follows:
 Some lines group together two execution steps
   so that the overall pattern is clearer:
   we have a head traveling back-and-forth over a tape!
+The Java code corresponding to \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
+  appears in \autoref{fig:java<->}.
 \end{example}
+
+\begin{figure}
+{\footnotesize\include{back-and-forth}}
+\caption{Java code for \autoref{ex:<->}}
+\label{fig:java<->}
+\end{figure}
+
 
 \paragraph{Well-formedness.}
 \cite{kennedy2007} prove that the subtyping relation is transitive if and only if
@@ -536,9 +545,9 @@ In our case, the well-formedness condition is simply this:
   If an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
   then $n$~must be odd.
 See \cite{kennedy2007} for the proof.
-Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
-  are well-formed.
-\rg{TODO: revise}
+%Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
+%  are well-formed.
+%\rg{TODO: revise}
 
 % >>>
 \section{Main Result}\label{sec:result} % <<<
@@ -647,21 +656,21 @@ If, in addition to $L_*$,
   we also read off $M^{\sf L}$, $M^{\sf R}$, $Q_s^{\sf L}$ and $Q_s^{\sf R}$,
   then we get one of
 \begin{align*}
-  L_{a_i} \ldots L_{a_{j-1}}&\color{blue}L_{a_j}\color{black}
+  L_{a_i} \ldots L_{a_{j-1}}&\color{darkblue}L_{a_j}\color{black}
     M^{\sf L}
   L_{a_{j+1}} \ldots L_{a_k}
 \\
-  L_{a_i} \ldots L_{a_{j-1}}&\color{blue}L_{a_j}\color{black}
+  L_{a_i} \ldots L_{a_{j-1}}&\color{darkblue}L_{a_j}\color{black}
     Q_s^{\sf L}
   L_{a_{j+1}} \ldots L_{a_k}
 \\
   L_{a_i} \ldots L_{a_{j-1}}
     M^{\sf R}
-  &\color{blue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
+  &\color{darkblue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
 \\
   L_{a_i} \ldots L_{a_{j-1}}
     Q_s^{\sf R}
-  &\color{blue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
+  &\color{darkblue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
 \end{align*}
 This is how we mark the position~$j$ of the head of the simulated Turing machine:
   $M^{\sf L}$~and~$Q_s^{\sf L}$ indicate that the head is on the letter to the left;
@@ -2548,13 +2557,6 @@ Hongseok Yang encouraged me to write a proper paper.
 % The bibliography should be embedded for final submission.
 \raggedright
 \bibliography{javats}
-
-\begin{figure*}
-\include{back-and-forth}
-\caption{Java code for \autoref{ex:<->}}
-\label{fig:java<->}
-\end{figure*}
-
 
 \end{document}
 % >>>
