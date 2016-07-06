@@ -144,26 +144,39 @@ In \cite{kennedy2007},
     whose typechecking remains undecidable for other reasons.
 In \cite{taming-wildcards},
   two (mostly) syntactic restrictions on the use of `\hbox{\tt ? super}' are imposed.
-Even more drastic alternatives have been proposed which ensure decidability:
-  \cite{f-bounded} and \cite{lightweight-generics}.
-\rg{Ross Tate dislikes describing \cite{f-bounded} as `drastic'
-  because it is a description of what developers already do.
-  To fix.
-  I need to read both references slowly.}
+In \cite{f-bounded},
+  one distinguishes between classes and `shapes'.
 Here, we shall prove that Java's type system is indeed undecidable.
 
 In a separate line of work,
   \cite{det-cfg-java} show that Java's type system
-    can recognize deterministic context free languages.
-To my knowledge, this is the first nontrivial lower bound directly applicable
-  to Java's type system.
-In this paper we shall show that
-  Java's type system can in fact recognize recursive languages.
+    can recognize deterministic context free languages,
+  thus giving the first nontrivial lower bound directly applicable
+    to Java's type system.
+Our main result immediately implies that
+  Java's type system can recognize any recursive language.
+In addition, we shall show that
+  Java's type system can recognize context free languages
+    (not necessarily deterministic) in polynomial time.
 
-\rg{TODO: Add roadmap.}
+The main result is a reduction from the halting problem of Turing machines
+  to subtype checking in Java (\autoref{sec:result}).
+It is preceded
+  by an informal introduction to Java wildcards (\autoref{sec:wildcards})
+  and by some formal preliminaries
+  (Sections \ref{sec:prelim}~and~\ref{sec:subtype-machine}).
+It is followed
+  by some examples (\autoref{sec:examples})
+  and by an application to generating parsers for fluent interfaces
+    (\autoref{sec:fluent}).
+The parser generator makes use of a compiler
+  from a simple imperative language into Java types;
+  this compiler is described next (\autoref{sec:compiler}).
+Before we conclude,
+  we reflect on the implications of \autoref{thm:main} (\autoref{sec:discussion}).
 
 % >>>
-\section{Background: Java Wildcards} %<<<
+\section{Background: Java Wildcards}\label{sec:wildcards} %<<<
 
 This section gives a short and informal, by example introduction
   to Java generics, wildcards, and bounds.
@@ -259,7 +272,7 @@ In what follows, we only need the contravariant case,
   so it is the only one we formalize.
 
 % >>>
-\section{Preliminaries} % <<<
+\section{Preliminaries}\label{sec:prelim} % <<<
 
 We formalize a fragment of Java's type system, following \cite{kennedy2007}.
 \df{Types} are defined inductively:
@@ -362,7 +375,7 @@ It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
 \end{theorem}
 
 % >>>
-\section{Subtyping Machines} % <<<
+\section{Subtyping Machines}\label{sec:subtype-machine} % <<<
 
 To bring the two formalisms closer,
   let us define subtyping machines, by focusing on classes with arity~$\le 1$.
@@ -2396,7 +2409,7 @@ Perhaps a parser generator for fluent interfaces is possible.
 % >>>
 % >>>
 % >>>
-\section{Discussion} % <<<
+\section{Discussion}\label{sec:discussion} % <<<
 
 Let us see what happened for other languages
   after it was found that their type systems are Turing complete.
@@ -2498,6 +2511,8 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
   Hindley--Milner (i.e., ML type inference/checking decidable)
 \item
   maybe mention unsoundness due to implicit bounds
+\item
+  \cite{lightweight-genercs}
 \end{itemize}
 \rg{TODO: mention Kozen's queue automata, not necessarily in this section}
 
