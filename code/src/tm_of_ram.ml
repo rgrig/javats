@@ -436,13 +436,14 @@ let var_of_value = function
 
 (* NOTE: The "no" branch asks the user to treat explicitly the case when a
 nonbit is seen. This happens, for example, when overflowing. *)
-let incDecTarget b0 b1 : branch =
+let incDecTarget b0 b1 : branch = fun x ->
   let incdec_loop = fresh "incDecLoop" in
   ( goToMark target_mark
   & deleteAndGoRight target_mark
   & changeToState incdec_loop
   & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
   & ifEqual b0 & yes_branch ( write b1 ) )
+  x
 
 let incTarget : branch =
   incDecTarget "b0" "b1"

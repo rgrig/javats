@@ -6,4 +6,4 @@ a2 := 1
 eval: if a0 != 0 { --a0 ++n goto eval }
 l1: if a1 != 0 { --a1 a0:=n ++a0 goto eval }
 l2: if a2 != 0 { --a2 a1:=n ++a1 goto eval }
-halt
+if n == 23 { halt }
