@@ -2371,104 +2371,25 @@ There is room for improvement,
 % >>>
 \paragraph{In practice.} %<<<
 
-Let us see what is the size of the generated Java code in five cases:
-  counting to $2^n$ (\autoref{sec:counting}),
-  computing ${\it Ack}(n)$ (\autoref{sec:ackermann}),
-  searching for inconsistencies in ZF (\autoref{sec:zfc}),
-  recognizing an inherently ambiguous language
-    ($\cL_{\rm ambig}$ from \autoref{sec:cyk}),
-  and recognizing palindromes.
+Let us consider the example of recognizing the language $\cL_{\rm ambig}$.
+With the current implementation,
+  the generated Java code is over $1$~GB,
+  and is too big for {\sf javac} to handle in reasonable time.
+However,
+  if we write by hand a Turing machine that language $\cL_{\rm ambig}$,
+  then the Java code is only a few MB in size.
+It is then possible to use {\sf javac} to recognize $\cL_{\rm ambig}$.
+As an order of magnitude, recognizing words of up to ten letters takes a few minutes.
 
-\begin{table}
-\begin{center}
-\begin{tabular}{@{}rrrrr@{}}
-\toprule
-  Example & CFG & Simper & Turing & Java \\
-\midrule
-$2^8$
-  &
-  & {\color{darkgreen}$4\times10^1$}
-  & $4\times10^5$
-  & $3\times10^6$
-\\
-  &
-  &
-  & {\color{darkgreen}$3\times10^2$}
-  & $8\times10^3$
-\\
-${\it Ack}(1)$
-  &
-  & {\color{darkgreen}$1\times10^2$}
-  & $2\times10^6$
-  & $1\times10^7$
-\\
-${\it Ack}(2)$
-  &
-  & {\color{darkgreen}$2\times10^2$}
-  & $3\times10^6$
-  & $2\times10^7$
-\\
-${\it Ack}(3)$
-  &
-  & {\color{darkgreen}$2\times10^2$}
-  & $4\times10^6$
-  & $3\times10^7$
-\\
-ZF
-  &
-  &
-  & {\color{darkred}$1\times10^5$}
-  & $3\times10^6$
-\\
-$\cL_{\rm ambig}$
-  & {\color{darkgreen}$8\times10^1$}
-  & $1\times10^3$
-  & $2\times10^8$
-  & $>1\times10^9$
-\\
-  &
-  & {\color{darkgreen}$3\times10^2$}
-  & ?
-  & ?
-\\
-  &
-  &
-  & {\color{darkgreen}$6\times10^3$}
-  & $3\times10^5$
-\end{tabular}
-\end{center}
-\caption{
-  The size of the generated Java code.
-  All sizes are measured in number of characters.
-  The translation pipeline goes from left to right:
-    context free grammar, Simper program, Turing machine, Java code.
-  The left-most size in each row is for hand-crafted code;
-    the other sizes are for generated code.
-  All sizes are rounded.
-}
-\label{fig:java-size}
-\end{table}
+The main bottleneck now is the compiler from Simper to Turing machines.
+To improve its performance, one may extend Turing machines further;
+  for example, with a `go to marker' primitive operation.
+Or, perhaps one might find a reduction that does not use Turing machines
+  as an intermediate representation.
 
-% >>>
-\paragraph{Todo notes.} % <<<
-
-\rg{TODO: Argue that everything is polynomial.}
-\rg{TODO: Give examples of (depressing) runtimes.}
-\rg{TODO: Argue that `poly' still means that it's probably doable,
-  with some effort for finding better optimizations, other reduction, and so on.}
-\rg{TODO:
-  One possible optimization could be to extend Turing machines
-    with a `go to marker' primitive.
-  Perhaps mention this.
-}
-\rg{TODO:
-  Very briefly mention that {\tt javac} complains over too long signatures
-    in bytecode, but we can get around this by introducing intermediate classes.
-  Do this when estimating how big is the generated code.
-}
-\rg{TODO:
-  Conclude with a back-reference to \autoref{thm:fluent}.}
-\rg{TODO: Remove this paragraph with TODO notes.}
+Although the reduction sketched in this section is not practical,
+  it offers hope that a practical reduction might exist.
+Perhaps a parser generator for fluent interfaces is possible.
 
 % >>>
 % >>>
