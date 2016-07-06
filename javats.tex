@@ -960,10 +960,37 @@ The full Java code is too big to fit in an article,
 % >>>
 \subsection{Computing Ackermann} \label{sec:ackermann} % <<<
 
-\rg{TODO: Implement Ackermann, the way \cite{schnoebelen} does;
-i.e., tail recursive.
-I'll probably need a compiler for this one,
-  but procedure calls aren't needed -- because tail recursive.}
+It is possible to write a Java program whose type checking entails
+  computing Ackermann's function.
+Writing the Java code directly is cumbersome.
+Writing a Turing machine and converting it to Java code,
+  as we did in \autoref{sec:counting},
+  is cumbersome still.
+Instead,
+  we implement Ackermann's function in a simple imperative language,
+  which we convert to a Turing machine,
+  which we convert to Java code.
+We will see the details of the language and of the two conversions later
+  (Sections \ref{sec:simper}~and~\ref{sec:compiler}).
+
+We use a variant of Ackermann's function \cite{schnoebelen}.
+It can be computed in a language without procedures,
+  and without simulating recursion with a stack.
+Instead of recursion or stacks, we make use of code generation.
+Given a number~$n$, we generate code that computes ${\it Ack}(n)$.
+For example, if $n=3$, then the generated code is the following:
+{\footnotesize
+\begin{Verbatim}
+n:=3  a3:=1  a2:=0  a1:=0  a0:=0
+eval: if a0!=0 { --a0  ++n  goto eval }
+l1: if a1!=0 { --a1  a0:=n  ++a0  goto eval }
+l2: if a2!=0 { --a2  a1:=n  ++a1  goto eval }
+l3: if a3!=0 { --a3  a2:=n  ++a2  goto eval }
+\end{Verbatim}
+}\noindent
+At the end of executing this program, $n$ is ${\it Ack}(3)$.
+
+
 
 % >>>
 \subsection{Is Set Theory Consistent?} \label{sec:zfc} % <<<
@@ -1385,7 +1412,7 @@ Clearly,
 That is why we shall use $\cL_{{\rm ambig}}$ as an example later on.
 
 % >>>
-\subsection{A Simper Language} % <<<
+\subsection{A Simper Language}\label{sec:simper} % <<<
 
 This section introduces a simple, imperative language,
   which we call \emph{Simper}.
@@ -1712,7 +1739,7 @@ To complete the argument for \autoref{thm:fluent},
 
 %>>>
 %>>>
-\section{Using a Java Compiler as an Interpreter} % <<<
+\section{Using a Java Compiler as an Interpreter}\label{sec:compiler} % <<<
 
 This section describes a compiler of Simper programs into Java code.
 The generated Java code type checks if and only if
