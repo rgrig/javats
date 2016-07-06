@@ -52,6 +52,8 @@
 \newcommand*\note[3]{[\textcolor{#2}{#1}: #3]}
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
 
+\newcommand\longshort[2]{#2}
+
 \renewcommand\sectionautorefname{Section}
 \renewcommand\subsectionautorefname{Section}
 
@@ -83,13 +85,13 @@
 %\publicationrights{licensed}     % this is the default
 %\publicationrights{author-pays}
 
-\titlebanner{DRAFT}        % These are ignored unless
+%\titlebanner{DRAFT}        % These are ignored unless
 %\preprintfooter{short description of paper}   % 'preprint' option specified.
 
 \title{Java Generics are Turing Complete}
 
-\authorinfo{Radu Grigore}
-           {University of Kent}
+\authorinfo{\longshort{Radu Grigore}{}}
+           {\longshort{University of Kent}{}}
            {}
 
 \maketitle
@@ -2476,7 +2478,7 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 
 
 % >>>
-\section{Related Work} % <<<
+\longshort{\section{Related Work} % <<<
 
 \rg{TODO: More in-depth discussion of related work.}
 \begin{itemize}
@@ -2500,12 +2502,15 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 \rg{TODO: mention Kozen's queue automata, not necessarily in this section}
 
 % >>>
-\section{Conclusions} % <<<
+}{}
+\section{Conclusion} % <<<
 
-\rg{TODO: Briefly summarize the content.}
+It is possible to coerce Java's type checker into performing \emph{any} computation
+  (\autoref{thm:main}).
+This opens possibilities for use and abuse.
 
 % >>>
-\acks % <<<
+\longshort{\acks % <<<
 The problem formulated by \cite{kennedy2007}
   was brought to my attention by \cite{cstheory-surprising},
   and it started to look very interesting after I read the result of
@@ -2518,7 +2523,8 @@ Hongseok Yang encouraged me to write a proper paper.
 \rg{I should probably comment out acknowledgments for submission.}
 
 % >>>
-\appendix
+}{}
+\longshort{\appendix}{}
 % coda <<<
 % We recommend abbrvnat bibliography style.
 \bibliographystyle{abbrvnat}
