@@ -1,0 +1,4 @@
+var n
+n := 0
+while n != 255 { ++n }
+halt

@@ -1,0 +1,7 @@
+var n, a0, a1
+n := 1
+a0 := 0
+a1 := 1
+eval: if a0 != 0 { --a0 ++n goto eval }
+l1: if a1 != 0 { --a1 a0:=n ++a0 goto eval }
+if n == 3 { halt }

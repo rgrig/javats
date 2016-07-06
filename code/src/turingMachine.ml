@@ -32,10 +32,17 @@ exception Typecheck of string
 
 (* TODO: stay can only be used with exactly one new letter *)
 let check ({ states; alphabet; transitions } as tm) =
+  let list_mem xs =
+    let h = Hashtbl.create (List.length xs) in
+    let add x = Hashtbl.add h x () in
+    List.iter add xs;
+    Hashtbl.mem h in
+  let is_state = list_mem states in
+  let is_letter = list_mem alphabet in
   let check_state q =
-    if not (List.mem q states) then raise (Typecheck ("undeclared state "^q)) in
+    if not (is_state q) then raise (Typecheck ("undeclared state "^q)) in
   let check_letter l =
-    if not (List.mem l alphabet) then raise (Typecheck ("undeclared letter "^l)) in
+    if not (is_letter l) then raise (Typecheck ("undeclared letter "^l)) in
   let check_one_transition
     { old_state; old_letter; new_state; new_letters; movement }
   =
@@ -77,7 +84,7 @@ let fix { states; alphabet; transitions } =
       { old_state = halt_state; old_letter = a
       ; new_state = halt_state; new_letters = [hash_letter]; movement = Stay }
     in
-    List.map halt_on alphabet @ transitions in
+    list_map halt_on alphabet @ transitions in
   check { states; alphabet; transitions }
 
 let pp_movement f = function

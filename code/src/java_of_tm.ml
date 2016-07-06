@@ -18,10 +18,10 @@ let mk x y = sprintf "%s<%s>" x y
 let mks x y = mk x @@ sup @@ y
 let mkn l x = mks l @@ mks "N" @@ x
 let mkl l = mkn ("L"^l)
-let mkls = List.fold_right mkl
+let mkls = list_foldr mkl
 
 let get_Qnames pre tm =
-  List.map ((^) pre) tm.T.states
+  list_map ((^) pre) tm.T.states
 
 let get_QLnames = get_Qnames "QL"
 let get_QRnames = get_Qnames "QR"
@@ -39,7 +39,7 @@ let get_Qnames_all tm =
   @ get_QWRnames tm
 
 let get_Lnames tm =
-  List.map ((^) "L") tm.T.alphabet
+  list_map ((^) "L") tm.T.alphabet
 
 let get_all_unary_names tm =
   [ "N"; "E"; "ML"; "MR" ]
@@ -53,7 +53,7 @@ let pp_body c f tm =
     fprintf f "@\nC%s<?super N<?super %s>> %s() {return null;}" n1 c n2 in
   fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
   let mkp n = ("L"^n, n) in
-  let ls = ("ML", "ML") :: ("MR", "MR") :: List.map mkp tm.T.alphabet in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp tm.T.alphabet in
   fprintf f "%a" (pp_list pn) ls
 
 let pp_builder f tm =
@@ -62,7 +62,7 @@ let pp_builder f tm =
   let pn f (n1,n2) =
     fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mks n1 @@ mks "N" "x") n2 in
   let mkp n = ("L"^n, n) in
-  let ls = ("ML", "ML") :: ("MR", "MR") :: List.map mkp tm.T.alphabet in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp tm.T.alphabet in
   fprintf f "@\n@[<2>abstract class Builder<x> {";
   fprintf f "@\nabstract x build();";
   fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
@@ -105,7 +105,7 @@ let pp_q_w d1 d2 tm f c =
       mk "E" @@ mks "E" @@ "Z"
     else
       mk "E" @@ mks ("Q"^d1^d2^c) @@ mks "N" @@ "x" in
-  let ps = p1 :: p2 :: p4 :: List.map p3 tm.T.alphabet in
+  let ps = p1 :: p2 :: p4 :: list_map p3 tm.T.alphabet in
   pp_interface f ("QW"^d1^c, ps, tm)
 
 let pp_q d1 d2 tm f c =
@@ -155,7 +155,7 @@ let pp_e f tm =
     mk ("QLR"^x) @@ mks "N" @@ mks ("QWR"^x) @@ mks "E" @@ mks "E" "x" in
   let mk_r x =
     mk ("QRL"^x) @@ mks "N" @@ mks ("QWL"^x) @@ mks "E" @@ mks "E" "x" in
-  let ps = List.map mk_l tm.T.states @ List.map mk_r tm.T.states in
+  let ps = list_map mk_l tm.T.states @ list_map mk_r tm.T.states in
   pp_interface f ("E", ps, tm)
 
 let pp_qs f tm =
@@ -190,10 +190,11 @@ let print_java fn tm =
   close_out_noerr oc
 
 let convert fn =
-  try
+(*   try *)
     let tm = Helper.parse_tm fn in
     let jfn = change_suffix ".tm" ".java" fn in
     print_java jfn tm
+    (*
   with
     | Helper.Parsing_failed m ->
         eprintf "@[%s: parsing failed: %s@." fn m
@@ -203,7 +204,7 @@ let convert fn =
         eprintf "@[%s: failure: %s @." fn m
     | _ ->
         eprintf "@[%s: unexpected exception@." fn
-
+*)
 let () =
   Arg.parse [] convert "usage: java_of_tm TM_FILE_LIST"
 

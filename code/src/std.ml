@@ -6,8 +6,6 @@ let ( <| ) f x = f x
 let (@<) f g x = f (g x)
 let (@>) f g x = g (f x)
 
-let (>>=) xs f = List.concat (List.map f xs)
-
 let change_suffix old_suffix new_suffix old_filename =
   let stem =
     if Filename.check_suffix old_filename old_suffix then
@@ -18,7 +16,7 @@ let change_suffix old_suffix new_suffix old_filename =
 
 let rec pp_list pp f = function
   | [] -> ()
-  | x :: xs -> fprintf f "%a%a" pp x (pp_list pp) xs
+  | x :: xs -> pp f x; pp_list pp f xs
 
 let pp_list_sep sep pp f =
   let ppp f x = fprintf f "%s%a" sep pp x in
@@ -40,13 +38,6 @@ let fresh =
 let c1 r _ = r
 let c2 r _ _ = r
 
-let rec cartesian = function
-  | [] -> [[]]
-  | rs :: rss ->
-      let rss = cartesian rss in
-      let pre r = List.map (fun rs -> r :: rs) rss in
-      rs >>= pre
-
 module StringMap = Map.Make (String)
 module StringSet = Set.Make (String)
 
@@ -61,6 +52,28 @@ let uniq xs =
 let list_mapi f xs =
   let g (n, ys) x = (n + 1, f n x :: ys) in
   List.rev (snd (List.fold_left g (0, []) xs))
+
+(* tail recursive *)
+let list_map f xs =
+  List.rev @@ List.rev_map f xs
+
+(* tail recursive *)
+let list_foldr f xs x =
+  List.fold_left f x (List.rev xs)
+
+let list_concat xss =
+  let f ys xs = List.rev_append xs ys in
+  List.rev @@ List.fold_left f [] xss
+
+let (>>=) xs f =
+  list_concat (list_map f xs)
+
+let rec cartesian = function
+  | [] -> [[]]
+  | rs :: rss ->
+      let rss = cartesian rss in
+      let pre r = list_map (fun rs -> r :: rs) rss in
+      rs >>= pre
 
 let todo () =
   failwith "todo"

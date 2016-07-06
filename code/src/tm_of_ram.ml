@@ -370,8 +370,9 @@ let isBit l =
 let ifIsBit : branch =
   ifP isBit
 
-let ifNotZero ys ns : branch =
-  fun x -> failwith "todo ifNotZero (hximtyxelq)"
+let ifNotZero : branch =
+  ifP ((<>) "b0")
+(* XXX  fun x -> failwith "todo ifNotZero (hximtyxelq)" *)
 
 let yes_branch (t : transformer) : transformer2
 = fun ({ yes_branch; no_branch }, tm) ->
@@ -428,7 +429,8 @@ let freshStart : transformer = fun (_, tm) ->
   (fresh "unreachable", tm)
 
 let decrement : transformer =
-  (fun _ -> failwith "todo decrement (bmvnjqhqip)")
+  nop
+(* XXX  (fun _ -> failwith "todo decrement (bmvnjqhqip)") *)
 
 let var_of_value = function
   | Ram.L (Ram.Var v) -> v
@@ -460,12 +462,12 @@ let markArr mark a vs : transformer =
     & changeToState label
     & goToMark (left v)
     & ifNotZero
-      ( decrement
-      & goToMark mark
-      & deleteAndGoRight mark
-      & goRightTo (array_mark i)
-      & insertOnRight mark )
-      ( nop )
+      & yes_branch
+        ( decrement
+        & goToMark mark
+        & deleteAndGoRight mark
+        & goRightTo (array_mark i)
+        & insertOnRight mark )
     & pickYes label )
   in
   ( goToMark (left a)
@@ -507,7 +509,8 @@ let assign_var v : transformer =
   & pickYes copy_loop_head )
 
 let assign_arr a vs : transformer =
-  fun _ -> failwith "todo assign_arr (elwtizhep)"
+  nop
+(*   fun _ -> failwith "todo assign_arr (elwtizhep)" *)
 
 (* TODO: In general, this is *not* the same as in [run_ram].
 For unidimensional arrays of symbols, it should be the same, though. *)
@@ -530,7 +533,8 @@ let assign_len lvalue : transformer =
 
 
 let assign_constarr vs w : transformer =
-  fun _ -> failwith "todo assign_constarr (fykqbnxags)"
+  nop
+(*   fun _ -> failwith "todo assign_constarr (fykqbnxags)" *)
 
 let assign_constnum n : transformer =
   assert (n >= 0);
@@ -545,7 +549,8 @@ let assign_constnum n : transformer =
   & seqs do_inserts )
 
 let assign_constsym s : transformer =
-  fun _ -> failwith "todo assign_constsym (ooeugkskll)"
+  nop
+(*   fun _ -> failwith "todo assign_constsym (ooeugkskll)" *)
 
 (* Replaces [target_mark] by [value]. *)
 let assign value : transformer =
@@ -588,13 +593,21 @@ let branch_on_cmp v1 rel v2 : branch =
   & (if rel = Ram.PredNeq then not2 else nop2 ) )
 
 
-let branch_on_and c1 c2 : branch =
-  fun _ -> failwith "todo branch_on_and (caqozcbjfs)"
+let rec branch_on_and c1 c2 : branch =
+  let no = fresh "andNo" in
+  ( branch_on c1
+  & pickYes no
+  & branch_on c2
+  & no_branch (changeToState no) )
 
-let branch_on_or c1 c2 : branch =
-  fun _ -> failwith "todo branch_on_or (hcikxdpidr)"
+and branch_on_or c1 c2 : branch =
+  let yes = fresh "orYes" in
+  ( branch_on c1
+  & pickNo yes
+  & branch_on c2
+  & yes_branch (changeToState yes) )
 
-let branch_on condition : branch = match condition with
+and branch_on condition : branch = match condition with
   | Ram.CondAtom (v, p, w) -> branch_on_cmp v p w
   | Ram.CondOp (c1, Ram.OpAnd, c2) -> branch_on_and c1 c2
   | Ram.CondOp (c1, Ram.OpOr, c2) -> branch_on_or c1 c2
