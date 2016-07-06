@@ -49,6 +49,10 @@
 \newcommand*\subtype{\mathrel{<:}}
 \newcommand*\ZZ{\mathbb{Z}}
 
+\newcommand*\dL{{\sf L}}
+\newcommand*\dR{{\sf R}}
+\newcommand*\dS{{\sf S}}
+
 \newcommand*\note[3]{[\textcolor{#2}{#1}: #3]}
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
 
@@ -342,37 +346,42 @@ A \df{Turing machine}~$\cT$
   $q_{\sf I}$~is the \df{initial state},
   $q_{\sf H}$~is the \df{halt state},
   $\Sigma$~is a finite \df{alphabet},
-  and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{-1,0,+1\}$
+  and $\delta : Q\times\Sigma_{\bot} \to Q\times\Sigma\times\{\dL,\dS,\dR\}$
     is a \df{transition function}.
-We require $\delta(q_{\sf H},a)=(q_{\sf H},a,0)$ for all~$a\in\Sigma$,
-  and $\delta(q_{\sf H},\bot)=(q_{\sf H},a,0)$ for some~$a\in\Sigma$.
-A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
-A \df{configuration} is a tuple $(q,T,i)$ of
-  a state~$q$, a tape~$T$, and a tape \df{position}~$i$.
-An \df{execution step} of~$\cT$ is a transition $(q,T,i)\to(q',T',i')$ such that,
+We require $\delta(q_{\sf H},a)=(q_{\sf H},a,\dS)$ for all~$a\in\Sigma$,
+  and $\delta(q_{\sf H},\bot)=(q_{\sf H},a,\dS)$ for some~$a\in\Sigma$.
+%A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
+A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$ of
+  the current state~$q\in Q$,
+  the left part of the tape $\alpha\in\Sigma^*$,
+  the current symbol $b\in\Sigma_\bot$,
+  and the right part of the tape $\gamma\in\Sigma^*$.
+The \df{execution steps} of~$\cT$ are the following:
 \begin{align*}
-&
-\begin{aligned}
-\delta(q,T(i)) &=(q',a,d) \\
-i' &= i+d 
-\end{aligned}
-&
-T'(j) &= \begin{cases}
-  T(j) &\text{if $j \ne i$} \\
-  a &\text{if $j=i$}
-\end{cases}
+  (q,\alpha a,b,\gamma) &\to (q',\alpha,a,b'\gamma)
+    &&\text{for $\delta(q,b)=(q',b',\dL)$}
+\\
+  (q,\alpha,b,\gamma) &\to (q',\alpha,b',\gamma)
+    &&\text{for $\delta(q,b)=(q',b',\dS)$}
+\\
+  (q,\alpha,b,c\gamma) &\to (q',\alpha b',c,\gamma)
+    &&\text{for $\delta(q,b)=(q',b',\dR)$}
 \end{align*}
-for some letter~$a\in\Sigma$ and move~$d\in\{-1,0,+1\}$.
-A \df{run} on input tape $T_{\sf I}$ is a sequence of execution steps
-  starting from configuration $(q_{\sf I},T_{\sf I},1)$.
-If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$T_{\sf I}$.
-%\rg{TODO:
-%  Consider changing the semantics to a style used now for extended TMs.
-%  But make the change only if the proof of the main result would be improved by it.
-%}
+We also allow for execution steps that go outside the existing tape:
+\begin{align*}
+  (q,\epsilon,b,\gamma) &\to (q',\epsilon,\bot,b'\gamma)
+    &&\text{for $\delta(q,b)=(q',b',\dL)$}
+\\
+  (q,\alpha,b,\epsilon) &\to (q',\alpha b',\bot,\epsilon)
+    &&\text{for $\delta(q,b)=(q',b',\dR)$}
+\end{align*}
+(Here, $\epsilon$ stands for the empty string.)
+A \df{run} on input tape $\alpha_{\sf I}$ is a sequence of execution steps
+  starting from configuration $(q_{\sf I},\epsilon,\bot,\alpha_{\sf I})$.
+If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$\alpha_{\sf I}$.
 
 \begin{theorem}[\cite{turing}]
-It is undecidable whether a Turing machine~$\cT$ halts on input~$T_{\sf I}$.
+It is undecidable whether a Turing machine~$\cT$ halts on input~$\alpha_{\sf I}$.
 \end{theorem}
 
 % >>>
@@ -552,20 +561,35 @@ See \cite{kennedy2007} for the proof.
 % >>>
 \section{Main Result}\label{sec:result} % <<<
 
-\rg{TODO: explain better.
-In particular, Ross Tate asked for some explanation of why I can turn the head
-  at the end of the tape \emph{only}.}
+%\rg{TODO: explain better.
+%In particular, Ross Tate asked for some explanation of why I can turn the head
+%  at the end of the tape \emph{only}.}
 
-Given a Turing machine~$\cT$ and an input tape~$T_{\sf I}$,
+Given a Turing machine~$\cT$ and an input tape~$\alpha_{\sf I}$,
   we will construct types $t_1$, $t_2$ and a class table
-  such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$T_{\sf I}$.
-Without loss of generality,
-  we shall assume that tapes start with a contiguous domain
-  $\dom(T_{\sf I})=\{1,\ldots,m\}$,
-  which implies that the domain is always of the form
-  $\dom(T)=\{i,i+1,\ldots,k\}$.
-We shall use the notation $a_ia_{i+1}\ldots a_k$ to denote the content of such tapes.
+  such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$\alpha_{\sf I}$.
+As before, we have exactly one class~$Z$ of arity~$0$;
+  all other classes have arity~$1$.
+For each state $q_s \in Q$, we have six classes:
+  $Q_s^{\sf wL}$, $Q_s^{\sf wR}$,
+  $Q_s^{\sf L}$, $Q_s^{\sf R}$,
+  $Q_s^{\sf LR}$ and $Q_s^{\sf RL}$;
+  for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
+Here, $\#$ is a fresh letter.
+We also make use of four auxiliary classes:
+  $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
 
+The subtyping machine will have configurations
+  of one of the forms in \autoref{fig:configs}.
+These configurations obey several simple invariants.
+If we read off only the symbols of the form $L_*$, we~get
+\[
+  L_{a_i} L_{a_{i+1}} \ldots L_{a_{k-1}} L_{a_k}
+\]
+This will represent the tape of a Turing machine,
+  with content $a_{i+1}\ldots a_{k-1}$.
+We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
+  in fact we impose the invariant that $i<k$ and $a_i=a_k=\#$.
 
 \begin{figure*}
 \begin{align*}
@@ -624,33 +648,10 @@ We shall use the notation $a_ia_{i+1}\ldots a_k$ to denote the content of such t
     being constructed  in \autoref{sec:result}.
   All these subtyping machine configurations simulate the same
     Turing machine configuration;
-    namely, $(q_s,a_{i+1}\ldots a_{k-1}, j)$.
+    namely, $(q_s,a_{i+1}\ldots a_{j-1}, a_j, a_{j+1}\ldots a_{k-1})$.
 }
 \label{fig:configs}
 \end{figure*}
-
-As before, we have exactly one class~$Z$ of arity~$0$;
-  all other classes have arity~$1$.
-For each state $q_s \in Q$, we have six classes:
-  $Q_s^{\sf wL}$, $Q_s^{\sf wR}$,
-  $Q_s^{\sf L}$, $Q_s^{\sf R}$,
-  $Q_s^{\sf LR}$ and $Q_s^{\sf RL}$;
-  for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
-Here, $\#$ is a fresh letter.
-We also make use of four auxiliary classes:
-  $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
-
-The subtyping machine will have configurations
-  of one of the forms in \autoref{fig:configs}.
-These configurations obey several simple invariants.
-If we read off only the symbols of the form $L_*$, we~get
-\[
-  L_{a_i} L_{a_{i+1}} \ldots L_{a_{k-1}} L_{a_k}
-\]
-This will represent the tape of a Turing machine,
-  with content $a_{i+1}\ldots a_{k-1}$.
-We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
-  in fact we impose the invariant that $i<k$ and $a_i=a_k=\#$.
 
 If, in addition to $L_*$,
   we also read off $M^{\sf L}$, $M^{\sf R}$, $Q_s^{\sf L}$ and $Q_s^{\sf R}$,
@@ -672,7 +673,7 @@ If, in addition to $L_*$,
     Q_s^{\sf R}
   &\color{darkblue}L_{a_j}\color{black} L_{a_{j+1}}\ldots L_{a_k}
 \end{align*}
-This is how we mark the position~$j$ of the head of the simulated Turing machine:
+This is how we mark the current symbol~$a_j$ of the simulated Turing machine:
   $M^{\sf L}$~and~$Q_s^{\sf L}$ indicate that the head is on the letter to the left;
   $M^{\sf R}$~and~$Q_s^{\sf R}$ indicate that the head is on the letter to the right.
 The markers $M^{\sf L}$~and~$M^{\sf R}$
@@ -692,94 +693,73 @@ It tells us that the Turing machine we simulate is in state~$q_s$.
 Putting all this together,
   we see that all subtyping machine configurations in \autoref{fig:configs}
   simulate the same configuration of the Turing machine,
-  namely $(q_s,a_{i+1}\ldots a_{k-1},j)$.
+  namely $(q_s,a_{i+1}\ldots a_{j-1},a_j,a_{j+1}\ldots a_{k-1})$.
 
 \smallskip
 
 \begin{figure*}
+\def\CR#1{{\color{darkred}#1}}
+\def\CG#1{{\color{darkgreen}#1}}
+\def\CB#1{{\color{darkblue}#1}}
 \begin{align*}
 %
-Q_s^{\sf wL}x &\inh M^{\sf L} N Q_s^{\sf L} x
-  &&\text{for $q_s \in Q$}
-\\
-Q_s^{\sf wR}x &\inh M^{\sf R} N Q_s^{\sf R} x
+\CR{Q_s^{\sf wL}}x &\inh \CR{M^{\sf L} N} \CG{Q_s^{\sf L}} x
   &&\text{for $q_s \in Q$}
 %
-\\
-Q_s^{\sf wL}x &\inh M^{\sf R} N Q_s^{\sf wL} M^{\sf R} N x
-  &&\text{for $q_s \in Q$}
-\\
-Q_s^{\sf wR}x &\inh M^{\sf L} N Q_s^{\sf wR} M^{\sf L} N x
-  &&\text{for $q_s \in Q$}
+&
+\CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CB{M^{\sf L} N} \CG{L_b N} x
+  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dL)$}
 %
 \\
-Q_s^{\sf wL}x &\inh L_a N Q_s^{\sf wL} L_a N x
+\CR{Q_s^{\sf wL}}x &\inh \CR{M^{\sf R} N} \CG{Q_s^{\sf wL}} \CB{M^{\sf R} N} x
+  &&\text{for $q_s \in Q$}
+%
+&
+\CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CB{M^{\sf R} N} \CG{L_b N} x
+  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dS)$}
+%
+\\
+\CR{Q_s^{\sf wL}}x &\inh \CR{L_a N} \CG{Q_s^{\sf wL} L_a N} x
   &&\text{for $q_s \in Q$ and $a \in \Sigma\cup\{\#\}$}
-\\
-Q_s^{\sf wR}x &\inh L_a N Q_s^{\sf wR} L_a N x
-  &&\text{for $q_s \in Q$ and $a \in \Sigma\cup\{\#\}$}
+%
+&
+\CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CG{L_b N} \CB{M^{\sf R} N} x
+  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dR)$}
 %
 \\
-Q_s^{\sf wL} x &\inh E Q_s^{\sf LR} N x
-  &&\text{for $q_s \in Q\setminus\{q_{\sf H}\}$}
-\\
-Q_s^{\sf wR} x &\inh E Q_s^{\sf RL} N x
+\CR{Q_s^{\sf wL}} x &\inh CR{E} Q_s^{\sf LR} N x
   &&\text{for $q_s \in Q\setminus\{q_{\sf H}\}$}
 %
-\\
-Q_{\sf H}^{\sf wL} x &\inh E E Z
-\\
-Q_{\sf H}^{\sf wR} x &\inh E E Z
+&
+\CR{Q_s^{\sf L}} x
+  &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N} \CB{M^{\sf L} N} \CG{L_b N} x
+  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dL)$}
 %
 \\
-E x &\inh Q_s^{\sf LR} N Q_s^{\sf wR} EEx
+\CR{Q_{\sf H}^{\sf wL}} x &\inh \CR{E} E Z &&
+%
+&
+\CR{Q_s^{\sf L}} x
+  &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N} \CB{M^{\sf R} N} \CG{L_b N} x
+  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dS)$}
+%
+\\
+\CR{E} x &\inh \CR{Q_s^{\sf LR}} N Q_s^{\sf wR} EEx
   &&\text{for $q_s \in Q$}
-\\
-E x &\inh Q_s^{\sf RL} N Q_s^{\sf wL} EEx
-  &&\text{for $q_s \in Q$}
 %
-\\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,-1)$}
-\\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,0)$}
-\\
-Q_s^{\sf L} x &\inh L_a N Q_{s'}^{\sf wL} L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,+1)$}
+&
+\CR{Q_s^{\sf L}} x
+  &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N L_b N} \CB{M^{\sf R} N} x
+  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dR)$}
+%%%%
 %
-\\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,+1)$}
-\\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,0)$}
-\\
-Q_s^{\sf R} x &\inh L_a N Q_{s'}^{\sf wR} L_b N M^{\sf L} N x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,-1)$}
-%
-\\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,-1)$}
-\\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,0)$}
-\\
-Q_s^{\sf L} x &\inh L_\# N Q_{s'}^{\sf wL} L_\# N L_b N M^{\sf R} N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,+1)$}
-%
-\\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N M^{\sf R} N L_b N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,+1)$}
-\\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N M^{\sf L} N L_b N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,0)$}
-\\
-Q_s^{\sf R} x &\inh L_\# N Q_{s'}^{\sf wR} L_\# N L_b N M^{\sf L} N x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,-1)$}
 \end{align*}
-\caption{Class table used to simulate a Turing machine
-  $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$}
+\caption{
+  Class table used to simulate a Turing machine
+    $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$.
+  There are more twelve more inheritance rules,
+    obtained by swapping $\dL\leftrightarrow\dR$ in the rules above.
+}
 \label{fig:reduction}
 \end{figure*}
 
@@ -791,7 +771,7 @@ The subtyping question we ask is
   Q_{\sf I}^{\sf wR}\, EEZ \subtype
     L_\#N\, M^{\sf R}N\, L_{a_1}N \ldots L_{a_m}N\, L_\#N\, EEZ
 \]
-where $a_1 \ldots a_m$ is the content of the initial tape~$T_{\sf I}$.
+where $a_1 \ldots a_m$ is the content of the initial tape~$\alpha_{\sf I}$.
 Equivalently, we can say that we start the subtyping machine from the configuration
 \[
   ZEE\, Q_{\sf I}^{\sf wR} \blacktriangleleft
@@ -889,8 +869,7 @@ In fact, all these exercises are solved in \autoref{fig:reduction}.
 We have proved the main result:
 \thmmain*
 
-\rg{TODO: Give a more detailed proof?}
-\rg{TODO: Give bounds on the reduction (proposition).}
+%\rg{TODO: Give a more detailed proof?}
 
 % >>>
 \section{Examples}\label{sec:examples} % <<<
@@ -1817,7 +1796,7 @@ This definition is the same with that of Turing machines,
   except for the type of the transition function.
 The semantics are also defined differently.
 A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$
-  of a state~$q$,
+  of the current state~$q$,
   the left part of the tape $\alpha\in\Sigma^*$,
   the current symbol $b\in\Sigma_{\bot}$, and
   the right part of the tape $\gamma\in\Sigma^*$.
