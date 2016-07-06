@@ -167,33 +167,25 @@ Java generics are used, for example, to implement lists.
 When implementing the list, one gives its elements a generic type.
 When using the list, one fixes a type for its elements.
 The interaction between generics and subtyping is not trivial.
-${\tt List}\langle{\tt Integer}\rangle$
-  is not a subtype of ${\tt List}\langle{\tt Number}\rangle$:
-  if it were then we could insert numbers in a list of integers;
-nor is ${\tt List}\langle{\tt Number}\rangle$
-  a subtype of ${\tt List}\langle{\tt Integer}\rangle$:
-  if it were then we could extract integers from a list of numbers.
+${\tt List}\langle{\tt Number}\rangle$
+  is not a subtype of ${\tt List}\langle{\tt Integer}\rangle$:
+  if it were then we could extract integers from a list of numbers;
+nor is ${\tt List}\langle{\tt Integer}\rangle$
+  is a subtype of ${\tt List}\langle{\tt Number}\rangle$:
+  if it were then we could insert numbers in a list of integers.
 
-Intuitively, there is a difference between `in' and `out' parameters.
+Intuitively, there is a difference between extracting and inserting data.
 For example, suppose we want to implement a function ${\tt firstNum}$
   that extracts the first number in a list.
 The implementation should work for both
   ${\tt List}\langle{\tt Integer}\rangle$
   and
-  ${\tt List}\langle{\tt Number}\rangle$
-  because it is legal to provide an integer where a number is expected.
+  ${\tt List}\langle{\tt Number}\rangle$.
 We could use bounded generics
 {\small\input{wild-0}}\noindent
 or bounded wildcards
 {\small\input{wild-1}}\noindent
-In both cases there is a bound,
-  in the sense that the elements of the list are required
-  to be subtypes of ${\tt Number}$.
-But, there is a difference between the two variants.
-In the first, the type of elements has a name, namely~ $\tt x$;
-  moreover, the user of $\tt firstNum$ gets to choose what $\tt x$~is.
-In the second, the type of elements does not have a name
-  and, more importantly, is completely invisible to the user of $\tt firstNum$.
+Both variants bound the elements to be subtypes of ${\tt Number}$.
 Now let us consider the converse situation,
   in which we want to insert something in the list.
 In this case, we can only use the variant with wildcards:
@@ -203,11 +195,45 @@ As before, this code can be used with both of
   and
   ${\tt List}\langle{\tt Number}\rangle$.
 
-Once we have types like
-  ${\tt List}\langle?\,{\tt super}\,{\tt Integer}\rangle$
-  and
-  ${\tt List}\langle?\,{\tt super}\,{\tt Number}\rangle$
-  the question arises if there should be a subtyping relation between them.
+Now let us consider the call to ${\tt firstNum}$,
+  for a list of integers.
+For the bounded generics version, the call is
+\[
+  {\tt this}.\langle{\tt Integer}\rangle{\tt firstNum}({\tt xs})
+  \quad\text{or}\quad
+  {\tt firstNum}({\tt xs})
+\]
+The latter is a simplified version,
+  made possible by type inference and syntactic sugar.
+So, let us focus on the former.
+In it, we select explicitly that type $\tt x$ should be ${\tt Integer}$,
+  thus selecting which version of the generic method ${\tt firstNum}$ we are using.
+On the other hand, for the bounded wildcard version, the call is
+\[
+  {\tt this}.{\tt firstNum}({\tt xs})
+  \quad\text{or}\quad
+  {\tt firstNum}({\tt xs})
+\]
+This code looks similar to the one for bounded generics,
+  but it type checks for a different reason:
+  ${\tt List}\langle{\tt Integer}\rangle$ is considered a subtype of
+  ${\tt List}\langle\texttt{? extends Number}\rangle$.
+
+Also, if $\tt B$~is a subtype of~$\tt A$, then
+  ${\tt List}\langle\texttt{? extends B}\rangle$ is a subtype of
+    ${\tt List}\langle\texttt{? extends A}\rangle$, and
+  ${\tt List}\langle\texttt{? super A}\rangle$ is a subtype of
+    ${\tt List}\langle\texttt{? super B}\rangle$.
+Finally, ${\tt List}\langle\texttt{?}\rangle$ is a supertype of all lists.
+
+Bounded wildcards are used liberally in the implementation of Java's standard library.
+For a more interesting example, consider the following method from
+  ${\sf java}.{\sf util}.{\sf Collections}$:
+{\small\input{wild-3}}\noindent
+To search for a key of type $\tt T$ in a list,
+  we must have a list whose elements are comparable to~$\tt T$.
+
+
 
 \rg{TODO: a primer on wildcards, bounds, subtyping;
   don't forget to mention how wildcard bounds are used.}
