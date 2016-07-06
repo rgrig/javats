@@ -2246,12 +2246,11 @@ The previous sections (\ref{sec:simper->tm}~and~\ref{sec:tm->java})
   describe a translation from Simper programs to Java code.
 Is it efficient?
 In theory, yes; in practice, no.
-
-\paragraph{In theory.} % <<<
-
 We consider two aspects of the generated Java code:
 (1)~its size, and
 (2)~how fast it can be type checked.
+
+\paragraph{In theory.} % <<<
 
 The Java code has size quadratic in the size of the source Simper program.
 More precisely,
@@ -2356,7 +2355,7 @@ Thus, the time spent in the subtyping machine is $O(p^2t^3\log^3t)$.
 
 \smallskip
 
-Let us see how the slowdown affects one particular type of simper programs:
+Let us see how the slowdown affects one particular type of Simper programs:
   the CYK parsers we used earlier (\autoref{sec:cyk}).
 In that case,
   $t\in O\bigl(|\alpha|^3\cdot |G|^2\bigr)$
@@ -2372,7 +2371,83 @@ There is room for improvement,
 % >>>
 \paragraph{In practice.} %<<<
 
-TODO
+Let us see what is the size of the generated Java code in five cases:
+  counting to $2^n$ (\autoref{sec:counting}),
+  computing ${\it Ack}(n)$ (\autoref{sec:ackermann}),
+  searching for inconsistencies in ZF (\autoref{sec:zfc}),
+  recognizing an inherently ambiguous language
+    ($\cL_{\rm ambig}$ from \autoref{sec:cyk}),
+  and recognizing palindromes.
+
+\begin{table}
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+  Example & CFG & Simper & Turing & Java \\
+\midrule
+$2^8$
+  &
+  & {\color{darkgreen}$4\times10^1$}
+  & $4\times10^5$
+  & $3\times10^6$
+\\
+  &
+  &
+  & {\color{darkgreen}$3\times10^2$}
+  & $8\times10^3$
+\\
+${\it Ack}(1)$
+  &
+  & {\color{darkgreen}$1\times10^2$}
+  & $2\times10^6$
+  & $1\times10^7$
+\\
+${\it Ack}(2)$
+  &
+  & {\color{darkgreen}$2\times10^2$}
+  & $3\times10^6$
+  & $2\times10^7$
+\\
+${\it Ack}(3)$
+  &
+  & {\color{darkgreen}$2\times10^2$}
+  & $4\times10^6$
+  & $3\times10^7$
+\\
+ZF
+  &
+  &
+  & {\color{darkred}$1\times10^5$}
+  & $3\times10^6$
+\\
+$\cL_{\rm ambig}$
+  & {\color{darkgreen}$8\times10^1$}
+  & $1\times10^3$
+  & $2\times10^8$
+  & $>1\times10^9$
+\\
+  &
+  & {\color{darkgreen}$3\times10^2$}
+  & ?
+  & ?
+\\
+  &
+  &
+  & {\color{darkgreen}$6\times10^3$}
+  & $3\times10^5$
+\end{tabular}
+\end{center}
+\caption{
+  The size of the generated Java code.
+  All sizes are measured in number of characters.
+  The translation pipeline goes from left to right:
+    context free grammar, Simper program, Turing machine, Java code.
+  The left-most size in each row is for hand-crafted code;
+    the other sizes are for generated code.
+  All sizes are rounded.
+}
+\label{fig:java-size}
+\end{table}
 
 % >>>
 \paragraph{Todo notes.} % <<<
@@ -2523,26 +2598,6 @@ Hongseok Yang encouraged me to write a proper paper.
 
 % >>>
 \appendix
-\section{Contravariance and Wildcards} % <<<
-\label{app:use-vs-decl-variance}
-
-\rg{TODO: Move this to introductory section on wildcards.}
-
-It is well known, although perhaps not immediately clear,
-  how to encode declaration site variance using Java's wildcards.
-Consider the following Java code:
-\input{small-contravariance}
-Here, Java will check whether $B \subtype A$.
-In other words, $C$'s argument behaves as if it is contravariant.
-
-In general,
-  the encoding of declaration site variance into use site variance is automatic.
-For a bigger example, see \autoref{fig:java<->}.
-For maximum fun,
-  I recommend increasing the size of the stack;
-  for example, use {\tt javac -J-Xss100M}.
-
-% >>>
 % coda <<<
 % We recommend abbrvnat bibliography style.
 \bibliographystyle{abbrvnat}
