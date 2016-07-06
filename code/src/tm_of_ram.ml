@@ -641,7 +641,7 @@ let rec convert_command state_of_label cmd : transformer =
   | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
   | Ram.CmdInc l -> command_inc l
   | Ram.CmdDec l -> command_dec l
-  | Ram.CmdHalt -> changeToState T.halt_state
+  | Ram.CmdHalt -> (changeToState T.halt_state & freshStart)
 
 
 let tm_of_ram ram =
