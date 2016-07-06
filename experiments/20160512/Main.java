@@ -1,8 +1,5 @@
-interface Z {}
-interface N<x> {}
-interface L<x> {}
-interface Qlr<x> {}
-interface Qrl<x> {}
+interface Z {}  interface N<x> {}  interface L<x> {}
+interface Qlr<x> {}  interface Qrl<x> {}
 interface E<x> extends
   Qlr<N<?super Qr<?super E<?super E<?super x>>>>>,
   Qrl<N<?super Ql<?super E<?super E<?super x>>>>> {}
@@ -12,15 +9,8 @@ interface Ql<x> extends
 interface Qr<x> extends
   L<N<?super Qr<?super L<?super N<?super x>>>>>,
   E<Qrl<?super N<?super x>>> {}
-
 class Main {
-    L<?super N<?super
-    L<?super N<?super
-    L<?super N<?super
+    L<?super N<?super L<?super N<?super L<?super N<?super
     E<?super E<?super Z>>>>>>>>
-  doit(
-    Qr<? super E<? super E<? super Z>>> v
-  ) {
-    return v;
-  }
+  doit(Qr<? super E<? super E<? super Z>>> v) {return v;}
 }
