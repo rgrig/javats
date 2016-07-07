@@ -1111,7 +1111,7 @@ We start with the last part of the proof:
 We want to initialize the subtyping machine in the following configuration:
 \[
   \overbrace{
-  \underbrace{\strut ZEENL_\# N M^{\sf R}}_{\strut {\it Start}}
+  \underbrace{\strut ZEENL_\# N M^\dL}_{\strut {\it Start}}
   \underbrace{\strut N L_{f^{(1)}}}_{\strut f^{(1)}()}
     \ldots
   \underbrace{\strut NL_{f^{(m)}}}_{\strut f^{(m)}()}
@@ -1126,7 +1126,7 @@ Over braces, we have shorthand names for the types:
     Q_{\sf I}^{\sf wR}
     L_\# N
       L_{f^{(m)}} N \ldots L_{f^{(1)}} N
-      M^{\sf R} N
+      M^\dL N
     L_\# N
     T \\
   T &\defeq EEZ
@@ -1138,8 +1138,7 @@ More precisely,
   that is implemented as in \autoref{fig:builder}.
 Given such a class~$B$, we can easily build the required type~$S$; for example,
 \input{call-builder}
-would check if the word ${\it aabc}$ is in the language~$\cL$,
-  which is being considered.
+would check if the word ${\it aabc}$ is in the language being considered.
 
 \begin{figure}
 \include{builder}
