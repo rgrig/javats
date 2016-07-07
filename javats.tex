@@ -1403,7 +1403,7 @@ In Simper, we can easily implement CYK parsers.
 Furthermore, we can easily compile any Simper program into a Turing machine
   (\autoref{sec:simper->tm}).
 
-\rg{TODO: Ensure that `value'/`expression' are used consistently.}
+%\rg{TODO: Ensure that `value'/`expression' are used consistently.}
 
 \begin{figure*}
 \def\l#1{\underline{\sf#1}}
@@ -1926,10 +1926,10 @@ On the last line,
   with the most significant bit towards the right.
 (This bit order, which is used in the implementation, is an arbitrary convention.)
 
-\rg{TODO: Explain that we start with two actions,
-  (a)~converting the tape content to the representation of the array $\it input$,
-  and (b)~allocating tape zones for the other variables.
-}
+%\rg{TODO: Explain that we start with two actions,
+%  (a)~converting the tape content to the representation of the array $\it input$,
+%  and (b)~allocating tape zones for the other variables.
+%}
 
 % >>>
 \paragraph{Translation of Statements.} % <<<
@@ -1941,14 +1941,14 @@ Each vertex of the flowgraph will correspond to a state of the Turing machine.
 The translation work consists of transforming each statement arc
   into a set of Turing transitions which have the same effect.
 
-The increment statement $\underline{++}l$ is simulated in two phases.
+The increment statement $\mathop{{+}{+}}l$ is simulated in two phases.
 First, the head of the Turing machine moves to the tape zone designated by~$l$.
 Second, like in \autoref{sec:counting},
   a prefix of the form $11\ldots10$ is changed into $00\ldots01$.
 If the content of the tape zone designated by~$l$ is all $1$s,
   then they are all changed to $0$s and an extra $1$ is inserted at the end.
 We can do such insertions because we use an extended model of Turing machines.
-The decrement statement $\underline{--}l$ is simulated analogously.
+The decrement statement $\mathop{{-}{-}}l$ is simulated analogously.
 
 What is the tape zone designated by~$l$?
 If $l$~is a variable~$x$,
@@ -2000,7 +2000,7 @@ So, we alternate between moving right and decrementing~$x_k$.
 This, of course, requires yet another marker
   to remember our position in the array while we decrement~$x_k$.
 
-To simulate assignments $l\mathrel{\underline{:=}}r$, we proceed as follows.
+To simulate assignments $l\mathrel{:=}r$, we proceed as follows.
 First, we find the tape zone designated by~$l$,
   we remove its content,
   and we mark its position by~$\downarrow$.
@@ -2020,11 +2020,11 @@ If $r$~is a constant of type ${\rm array}\,n\,t$,
 And third, we finish by removing markers, such as $\uparrow$~and~$\downarrow$.
 
 To simulate an ${\sf if}$ statement, we must evaluate conditions.
-Let us see how to evaluate an atomic condition $v_1\mathrel{\underline{==}}v_2$.
+Let us see how to evaluate an atomic condition $v_1\mathrel{==}v_2$.
 The expressions $v_1$~and~$v_2$ can be variables, array accesses, or constants.
 Using auxiliary variables, as we did for array accesses,
-  we can reduce the problem of evaluating $v_1\mathrel{\underline{==}}v_2$
-  to the problem of evaluating $x_1\mathrel{\underline{==}}x_2$,
+  we can reduce the problem of evaluating $v_1\mathrel{==}v_2$
+  to the problem of evaluating $x_1\mathrel{==}x_2$,
   with $x_1$~and~$x_2$ being variables.
 To compare the values of $x_1$~and~$x_2$,
   we mark the left extremities of their tape zones by $\downarrow$~and~$\uparrow$,
@@ -2035,7 +2035,7 @@ To compare one pair of symbols,
   we must remember one of the symbols while we move from~$\downarrow$ to~$\uparrow$.
 Because there is only a finite number of symbols,
   we can encode the required information in the state of the Turing machine.
-The other atomic condition, $v_1\mathrel{\underline{!\!=}}v_2$,
+The other atomic condition, $v_1\mathrel{!\!=}v_2$,
   is simulated analogously.
 
 Composing conditions, labels, and ${\sf goto}$ statements
@@ -2106,7 +2106,7 @@ The bricks are transformers such as
   {\tt goLeft}, {\tt goToMark}, {\tt insertOnRight}, {\tt write},
   and many others.
 
-\rg{TODO: Maybe add {\tt saveAndBranch} or similar.}
+%\rg{TODO: Maybe add {\tt saveAndBranch} or similar.}
 
 % >>>
 % >>>
@@ -2153,7 +2153,7 @@ The special case $\beta=b_0$ is identical
   \CB{M^{\sf L} N}
   \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N} x
   &&\text{for $\delta(\CR{q_s},\CR{b})
-    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{-1})$}
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{\dL})$}
 \\
 \CR{Q_s^{\sf L}} x &\inh
   \CR{L_b N}
@@ -2161,7 +2161,7 @@ The special case $\beta=b_0$ is identical
   \CB{M^{\sf R} N}
   \CG{L_{b'} N}
   x
-  &&\text{for $\delta(\CR{q_s},\CR{b})=(\CG{q_{s'}},\CG{b'},\CB{0})$}
+  &&\text{for $\delta(\CR{q_s},\CR{b})=(\CG{q_{s'}},\CG{b'},\CB{\dS})$}
 \\
 \CR{Q_s^{\sf L}}x &\inh
   \CR{L_b N}
@@ -2170,7 +2170,7 @@ The special case $\beta=b_0$ is identical
   \CB{M^{\sf R} N}
   x
   &&\text{for $\delta(\CR{q_s},\CR{b})
-    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{+1})$}
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{\dR})$}
 %
 \\[0.5ex]
 \CR{Q_s^{\sf L}}x &\inh
@@ -2181,7 +2181,7 @@ The special case $\beta=b_0$ is identical
   \CG{L_{b_0} N L_{b_1} N \ldots L_{b_{n-1}} N}
   x
   &&\text{for $\delta(\CR{q_s},\CR{\bot})
-    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{-1})$}
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{\dL})$}
 \\
 \CR{Q_s^{\sf L}} x &\inh
   \CR{L_\# N}
@@ -2190,7 +2190,7 @@ The special case $\beta=b_0$ is identical
   \CB{M^{\sf R} N}
   \CG{L_{b'} N}
   x
-  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b'},\CB{0})$}
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b'},\CB{\dS})$}
 \\
 \CR{Q_s^{\sf L}}x &\inh
   \CR{L_\# N}
@@ -2200,7 +2200,7 @@ The special case $\beta=b_0$ is identical
   \CB{M^{\sf R} N}
   x
   &&\text{for $\delta(\CR{q_s},\CR{\bot})
-    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{+1})$}
+    =(\CG{q_{s'}},\CG{b_0b_1\ldots b_{n-1}},\CB{\dR})$}
 \end{align*}
 \caption{
   Class table used to simulate an \emph{extended} Turing machine
@@ -2372,7 +2372,7 @@ Or, perhaps one might find a reduction that does not use Turing machines
 
 Although the reduction sketched in this section is not practical,
   it offers hope that a practical reduction might exist.
-Perhaps a parser generator for fluent interfaces is possible.
+Perhaps a practical parser generator for fluent interfaces is possible.
 
 % >>>
 % >>>
@@ -2406,18 +2406,18 @@ What is the practical relevance of \autoref{thm:main}?
 
 For C, there exists a formally verified type checker in CompCert
   \cite[version~2.5]{compcert}.
-For Java, \autoref{thm:main} implies that
-  there cannot exist a formally verified type checker:
-All Java type checkers have bugs.
-In most applications, bugs are benign, but not so in
+For Java,
+  \autoref{thm:main} implies that a formally verified type checker
+  that guarantees partial correctness cannot also guarantee termination.
+In most applications, partial correctness suffices, but not so in
   security critical applications (where users are malicious),
-  nor in mission critical applications (where bugs are costly).
+  nor in mission critical applications (where nontermination is costly).
 Since there cannot be a totally correct Java type checker,
   \autoref{thm:main}
   strengthens the motivation behind research into alternative type systems,
   such as \cite{f-bounded} and \cite{lightweight-generics}.
 
-It is perhaps difficult to imagine how could the Java (sub)type checker
+It is perhaps difficult to imagine how could the Java type checker
   be the target of a security attack.
 However, consider a scenario in which
   reified generics are added to a future version of Java.
@@ -2431,29 +2431,39 @@ In other words,
 A simple fix might be to change the specification of {\tt instanceof}
   to allow it to throw a timeout exception.
 Let us hope that a better solution exists.
-
-\rg{TODO: discuss the `parser generator' for fluent interfaces}
+Similar problems occur if one tries to add gradual typing to Java.
 
 \smallskip
+What is the practical relevance of \autoref{thm:fluent}?
+On the one hand,
+  it hints that it may be possible to implement parser generators
+    for fluent interfaces,
+  which would make it easier to embed domain specific languages in Java.
+On another hand,
+  the techniques used in its proof may be reusable
+  for encoding other computations in Java's type system.
 
-To summarize, \autoref{thm:main} has two practical implications:
+\medskip
+
+To summarize, Theorems \ref{thm:main}~and~\ref{thm:fluent} imply that:
 \begin{enumerate}
 \item
-If one intends to implement a formally verified type checker for Java,
-  it is necessary to choose a subset of the type system that is decidable.
-  \rg{Feedback from Ross Tate: `CompCert also does only partial correctness'.
-  I should check, and clarify my text.}
+A formally verified type checker for Java
+  can guarantee partial correctness
+  but cannot guarantee termination.
 \item
 If reified generics are added to Java,
   then one needs to find some solution for not turning {\tt instanceof}
   into a security problem.
-  \rg{Feedback from Ross Tate: `\emph{Anything} that involves inserting
-  runtime checks cannot be semantics preserving.
-  Example: gradual typing.' Great example; I should mention it.}
+Similarly, any technique (such as gradual typing)
+  that involves subtype checking at runtime is a potential security problem.
+\item
+It may be possible to have parser generators
+  to help with embedding domain specific languages in Java.
 \end{enumerate}
 
 \smallskip
-Still, \autoref{thm:main} is primarily of theoretical interest:
+\autoref{thm:main} is primarily of theoretical interest:
   It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
 
