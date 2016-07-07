@@ -766,16 +766,23 @@ Putting all this together,
 Now let us move to the class table,
   which describes how the subtyping machine runs.
 The inheritance rules are given in \autoref{fig:reduction}.
-The subtyping question we ask is
+We want to start the subtyping machine from the configuration
 \[
-  Q_{\sf I}^{\sf wR}\, EEZ \subtype
-    L_\#N\, M^{\sf R}N\, L_{a_1}N \ldots L_{a_m}N\, L_\#N\, EEZ
+  ZEE\,
+    N L_\#\, NM^\dL\, NL_{a_1} \ldots NL_{a_m}\, NL_\#\,
+    Q_{\sf I}^{\sf wR} \blacktriangleleft
+  EEZ
 \]
 where $a_1 \ldots a_m$ is the content of the initial tape~$\alpha_{\sf I}$.
-Equivalently, we can say that we start the subtyping machine from the configuration
+Equivalently, we can say that we want to ask the subtyping query
 \[
-  ZEE\, Q_{\sf I}^{\sf wR} \blacktriangleleft
-    L_\#N\, M^{\sf R}N\, L_{a_1}N \ldots L_{a_m}N\, L_\#N\, EEZ
+  Q_{\sf I}^{\sf wR}\,
+  L_\#N \,
+  L_{a_m} N \ldots L_{a_1}N \,
+  M^\dL N \,
+  L_\# N \,
+  EEZ
+    \subtype EEZ
 \]
 
 It is trivial to check that the inheritance rules in \autoref{fig:reduction}
@@ -891,7 +898,8 @@ We will feed it a tape that contains a $k$-bit number,
   and then it will halt.
 We use the states $Q=\{q_{\sf I}, q_{\sf F}, q_{\sf R}, q_{\sf H}\}$
   and the alphabet $\Sigma=\{0,1,\Box\}$.
-The letter~$\Box$ will delimit the binary number on both sides.
+The letter~$\Box$ will delimit the binary number on the left,
+  where the least significant bits are.
 The transition function is as follows:
 \begin{center}
 \begin{tabular}{@{}rrrrr@{}}
@@ -900,27 +908,27 @@ $\delta$ & $q_{\sf I}$ & $q_{\sf F}$ & $q_{\sf R}$ & $q_{\sf H}$ \\
 \midrule
 0
   & $*$
-  & $q_{\sf R},1,-1$
-  & $q_{\sf R},0,-1$
-  & $q_{\sf H},0,0$
+  & $q_{\sf R},1,\dL$
+  & $q_{\sf R},0,\dL$
+  & $q_{\sf H},0,\dS$
 \\
 1
   & $*$
-  & $q_{\sf F},0,1$
-  & $q_{\sf R},1,-1$
-  & $q_{\sf H},1,0$
+  & $q_{\sf F},0,\dR$
+  & $q_{\sf R},1,\dL$
+  & $q_{\sf H},1,\dS$
 \\
 $\Box$
-  & $q_{\sf F},\Box,1$
-  & $\color{red}q_{\sf H}\color{black},\Box,0$
-  & $q_{\sf F},\Box,1$
-  & $q_{\sf H},\Box,0$
+  & $*$
+  & $*$
+  & $q_{\sf F},\Box,\dR$
+  & $q_{\sf H},\Box,\dS$
 \\
 $\bot$
+  & $q_{\sf F},\Box,\dR$
+  & $\color{darkred}q_{\sf H}\color{black},*,\dS$
   & $*$
-  & $*$
-  & $*$
-  & $q_{\sf H},{*},0$
+  & $q_{\sf H},{*},\dS$
 \\
 \bottomrule
 \end{tabular}
@@ -929,35 +937,11 @@ $\bot$
 The machine has two interesting states:
   in~$q_{\sf F}$, it flips a prefix $11\ldots10$ into $00\ldots01$;
   in~$q_{\sf R}$, it rewinds to the leftmost bit.
-If the machine reaches the rightmost~$\Box$ and it is in state~$q_{\sf F}$,
+If the machine reaches the right end of the tape and it is in state~$q_{\sf F}$,
   which happens if all bits are~$1$,
   then it halts.
 
-To simulate a run of this machine on the input tape $\Box000\Box$,
-  we will pose the following subtyping query:
-\[
-  Q_{\sf I}^{\sf wR} EEZ \subtype
-  L_\# N M^{\sf R} N L_\Box N L_0 N L_0 N L_0 N L_\Box N L_\# N EEZ
-\]
-(Because this particular machine does not extend its tape,
-  we could do without~$L_\#$.)
-The class table will contain inheritance rules as given in \autoref{fig:reduction}.
-In particular, the first few rules that will be used are the following:
-\begin{align*}
-  Q_{\sf I}^{\sf wR} x &\inh L_\# N Q_{\sf I}^{\sf wR} L_\# N x
-\\
-  Q_{\sf I}^{\sf wR} x &\inh M^{\sf R} N Q_{\sf I}^{\sf R} x
-\\
-  Q_{\sf I}^{\sf R} x &\inh L_\Box N Q_{\sf F}^{\sf wR} M^{\sf R} N L_\Box N x
-\\
-  Q_{\sf F}^{\sf wR} x &\inh L_0 N Q_{\sf F}^{\sf wR} L_0 N x
-\\
-  &\vdots
-\end{align*}
-The full Java code is too big to fit in an article,
-  but it can be found online%
-  \footnote{\tiny\url{https://gist.github.com/rgrig/b4cdaed3ed9a70dbdb6f158f14b57263}}
-\rg{TODO: Give some times to show exponential compile times.}
+The Java code that simulates this Turing machine has $\sim8$~KiB\null.
 
 
 % >>>
