@@ -102,7 +102,8 @@
 
 % >>>
 \begin{abstract} % <<<
-This paper describes a reduction from the halting problem to subtype checking in Java.
+This paper describes a reduction
+  from the halting problem of Turing machines to subtype checking in Java.
 It follows that subtype checking in Java is undecidable,
   which answers a question posed by Kennedy and Pierce in 2007.
 It also follows that Java's type checker can recognize any recursive language,
@@ -177,18 +178,19 @@ The parser generator makes use of a compiler
   from a simple imperative language into Java types;
   this compiler is described next (\autoref{sec:compiler}).
 Before we conclude,
-  we reflect on the implications of \autoref{thm:main} (\autoref{sec:discussion}).
+  we reflect on the implications of
+  Theorems \ref{thm:main}~and~\ref{thm:fluent} (\autoref{sec:discussion}).
 
 % >>>
 \section{Background: Java Wildcards}\label{sec:wildcards} %<<<
 
-This section gives a short, by example introduction
-  to Java generics, wildcards, and bounds.
+This section introduces Java generics, wildcards, and their bounds, by example.
+The presentation is necessarily incomplete.
 For the definitive reference, see \cite{java-ls}.
 
 Java generics are used, for example, to implement lists.
-When implementing the list, one gives its elements a generic type.
-When using the list, one fixes a type for its elements.
+When implementing the list, its elements are given a generic type.
+When using the list, the type of its elements is fixed.
 The interaction between generics and subtyping is not trivial.
 ${\tt List}\langle{\tt Number}\rangle$
   is not a subtype of ${\tt List}\langle{\tt Integer}\rangle$:
@@ -208,12 +210,12 @@ We could use bounded generics
 {\small\input{wild-0}}\noindent
 or bounded wildcards
 {\small\input{wild-1}}\noindent
-Both variants bound the elements to be subtypes of ${\tt Number}$.
+Both variants \emph{bound} the elements to be subtypes of ${\tt Number}$.
 Now let us consider the converse situation,
-  in which we want to insert something in the list.
-In this case, we can only use the variant with wildcards:
+  in which we want to insert an integer into the list.
+In this case, we can use only the variant with wildcards:
 {\small\input{wild-2}}\noindent
-As before, this code can be used with both of
+As with $\tt firstNum$, the method $\tt addOne$ can be used with both of
   ${\tt List}\langle{\tt Integer}\rangle$
   and
   ${\tt List}\langle{\tt Number}\rangle$.
@@ -229,7 +231,7 @@ For the bounded generics version, the call is
 The latter is a simplified version,
   made possible by type inference and syntactic sugar.
 So, let us focus on the former.
-In it, we select explicitly that type $\tt x$ should be ${\tt Integer}$,
+In it, we set the type variable $\tt x$ to ${\tt Integer}$,
   thus selecting which version of the generic method ${\tt firstNum}$ we are using.
 On the other hand, for the bounded wildcard version, the call is
 \[
@@ -240,7 +242,8 @@ On the other hand, for the bounded wildcard version, the call is
 This code looks similar to the one for bounded generics,
   but it type checks for a different reason:
   ${\tt List}\langle{\tt Integer}\rangle$ is considered a subtype of
-  ${\tt List}\langle\texttt{? extends Number}\rangle$.
+  ${\tt List}\langle\texttt{? extends Number}\rangle$,
+  because ${\tt Integer}$ is a subtype of ${\tt Number}$.
 
 Also, if $\tt B$~is a subtype of~$\tt A$, then
   ${\tt List}\langle\texttt{? extends B}\rangle$ is a subtype of
@@ -253,8 +256,10 @@ Bounded wildcards are used liberally in the implementation of Java's standard li
 For a more interesting example, consider the following method from
   ${\sf java}.{\sf util}.{\sf Collections}$:
 {\small\input{wild-3}}\noindent
-To search for a key of type $\tt T$ in a list,
-  we must have a list whose elements are comparable to~$\tt T$.
+`To search for a key of type $\tt T$ in a list,
+  we must have a list whose elements are comparable to~$\tt T$.'
+To express this constraint,
+  we need both `{\tt ? extends}' and `{\tt ? super}'
 
 Java's convention for deciding whether
   ${\tt List}\langle\alpha\rangle$
@@ -284,16 +289,16 @@ We formalize a fragment of Java's type system, following \cite{kennedy2007}.
   if $C$~is a class of arity $m\ge0$ and $t_1,\ldots,t_m$ are types,
     then $Ct_1\ldots t_m$ is a type.
 Given a class~$C$, we write $\arity(C)$ for its arity;
-given a type~$t$, we write $\vars(t)$ for the variables occurring in~$t$.
+given a type~$t$, we write $\vars(t)$ for the type variables occurring in~$t$.
 %If $\vars(t)$~is empty, we say that $t$~is a \df{ground} type.
 A \df{substitution} $\sigma$ is a mapping
-  from a finite set $\dom(\sigma)$ of variables to types;
+  from a finite set $\dom(\sigma)$ of type variables to types;
   we write $t\sigma$ for the result of applying $\sigma$ to~$t$.
 A \df{class table} is a set of \df{inheritance rules} of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
 \end{align*}
-such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for all $1 \le j \le n$,
+such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for $j\in\{1,\ldots,n\}$,
   where $m=\arity(C)$ and $n=\arity(D)$.
 A class table defines a binary relation $\inh$ between types:
   if $t_L \inh t_R$ is an inheritance rule,
@@ -352,10 +357,10 @@ We require $\delta(q_{\sf H},a)=(q_{\sf H},a,\dS)$ for all~$a\in\Sigma$,
   and $\delta(q_{\sf H},\bot)=(q_{\sf H},a,\dS)$ for some~$a\in\Sigma$.
 %A \df{tape}~$T$ is a function $\ZZ\to\Sigma_{\bot}$ with finite domain.
 A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$ of
-  the current state~$q\in Q$,
-  the left part of the tape $\alpha\in\Sigma^*$,
-  the current symbol $b\in\Sigma_\bot$,
-  and the right part of the tape $\gamma\in\Sigma^*$.
+  the \df{current state}~$q\in Q$,
+  the \df{left part of the tape} $\alpha\in\Sigma^*$,
+  the \df{current symbol} $b\in\Sigma_\bot$,
+  and the \df{right part of the tape} $\gamma\in\Sigma^*$.
 The \df{execution steps} of~$\cT$ are the following:
 \begin{align*}
   (q,\alpha a,b,\gamma) &\to (q',\alpha,a,b'\gamma)
@@ -375,8 +380,8 @@ We also allow for execution steps that go outside the existing tape:
   (q,\alpha,b,\epsilon) &\to (q',\alpha b',\bot,\epsilon)
     &&\text{for $\delta(q,b)=(q',b',\dR)$}
 \end{align*}
-(Here, $\epsilon$ stands for the empty string.)
-A \df{run} on input tape $\alpha_{\sf I}$ is a sequence of execution steps
+(Here and throughout, $\epsilon$ stands for the empty string.)
+A \df{run on input tape} $\alpha_{\sf I}$ is a sequence of execution steps
   starting from configuration $(q_{\sf I},\epsilon,\bot,\alpha_{\sf I})$.
 If $\cT$~reaches $q_{\sf H}$ we say that $\cT$~\df{halts} on~$\alpha_{\sf I}$.
 
@@ -545,15 +550,18 @@ The Java code corresponding to \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
 
 
 \paragraph{Well-formedness.}
-\cite{kennedy2007} prove that the subtyping relation is transitive if and only if
+From \cite{kennedy2007}, we know that the subtyping relation is transitive
+  if and only if
   certain well-formedness conditions hold.
 These conditions are also necessary for semantic soundness.
-We are looking at the case of arity~$\le1$,
-  with all type arguments contravariant.
-In our case, the well-formedness condition is simply this:
-  If an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
+Instead of stating these conditions in full generality,
+  let us do it only for our special case,
+  in which arities are~$\le 1$ and everything is contravariant.
+Under these conditions,
+  \df{well-formedness} requires that,
+  if an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
   then $n$~must be odd.
-See \cite{kennedy2007} for the proof.
+%See \cite{kennedy2007} for the proof.
 %Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
 %  are well-formed.
 %\rg{TODO: revise}
@@ -703,56 +711,54 @@ Putting all this together,
 \def\CB#1{{\color{darkblue}#1}}
 \begin{align*}
 %
-\CR{Q_s^{\sf wL}}x &\inh \CR{M^{\sf L} N} \CG{Q_s^{\sf L}} x
-  &&\text{for $q_s \in Q$}
+\CR{Q_s^{\sf wL}}x &\inh M^{\sf L} N \CR{Q_s^{\sf L}} x
+  &&\text{for $\CR{q_s} \in Q$}
 %
 &
 \CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CB{M^{\sf L} N} \CG{L_b N} x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dL)$}
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{\dL})$}
 %
 \\
-\CR{Q_s^{\sf wL}}x &\inh \CR{M^{\sf R} N} \CG{Q_s^{\sf wL}} \CB{M^{\sf R} N} x
-  &&\text{for $q_s \in Q$}
+\CR{Q_s^{\sf wL}}x &\inh M^\dR N \CR{Q_s^{\sf wL}} M^\dR N x
+  &&\text{for $\CR{q_s} \in Q$}
 %
 &
 \CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CB{M^{\sf R} N} \CG{L_b N} x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dS)$}
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{\dS})$}
 %
 \\
-\CR{Q_s^{\sf wL}}x &\inh \CR{L_a N} \CG{Q_s^{\sf wL} L_a N} x
-  &&\text{for $q_s \in Q$ and $a \in \Sigma\cup\{\#\}$}
+\CR{Q_s^{\sf wL}}x &\inh \CB{L_a N} \CR{Q_s^{\sf wL}} \CB{L_a N} x
+  &&\text{for $\CR{q_s} \in Q$ and $\CB{a} \in \Sigma\cup\{\#\}$}
 %
 &
 \CR{Q_s^{\sf L}} x &\inh \CR{L_a N} \CG{Q_{s'}^{\sf wL}} \CG{L_b N} \CB{M^{\sf R} N} x
-  &&\text{for $\delta(q_s,a)=(q_{s'},b,\dR)$}
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{\dR})$}
 %
 \\
-\CR{Q_s^{\sf wL}} x &\inh CR{E} Q_s^{\sf LR} N x
-  &&\text{for $q_s \in Q\setminus\{q_{\sf H}\}$}
+\CR{Q_s^{\sf wL}} x &\inh E \CR{Q_s^{\sf LR}} N x
+  &&\text{for $\CR{q_s} \in Q\setminus\{q_{\sf H}\}$}
 %
 &
 \CR{Q_s^{\sf L}} x
   &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N} \CB{M^{\sf L} N} \CG{L_b N} x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dL)$}
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b},\CB{\dL})$}
 %
 \\
-\CR{Q_{\sf H}^{\sf wL}} x &\inh \CR{E} E Z &&
+Q_{\sf H}^{\sf wL} x &\inh E E Z &&
 %
 &
 \CR{Q_s^{\sf L}} x
   &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N} \CB{M^{\sf R} N} \CG{L_b N} x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dS)$}
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b},\CB{\dS})$}
 %
 \\
-\CR{E} x &\inh \CR{Q_s^{\sf LR}} N Q_s^{\sf wR} EEx
-  &&\text{for $q_s \in Q$}
+E x &\inh \CR{Q_s^{\sf LR}} N \CR{Q_s^{\sf wR}} EEx
+  &&\text{for $\CR{q_s} \in Q$}
 %
 &
 \CR{Q_s^{\sf L}} x
   &\inh \CR{L_\# N} \CG{Q_{s'}^{\sf wL}} \CG{L_\# N L_b N} \CB{M^{\sf R} N} x
-  &&\text{for $\delta(q_s,\bot)=(q_{s'},b,\dR)$}
-%%%%
-%
+  &&\text{for $\delta(\CR{q_s},\CR{\bot})=(\CG{q_{s'}},\CG{b},\CB{\dR})$}
 \end{align*}
 \caption{
   Class table used to simulate a Turing machine
@@ -864,7 +870,7 @@ At this point we have a head that traverses the tape back-and-forth,
   and can replace a symbol on the tape by several symbols.
 It is now a simple exercise to figure out
   how to use markers $M^{\sf L}$~and~$M^{\sf R}$ to track
-  the position of the Turing machine we simulate.
+  the head of the Turing machine we simulate.
 It is also a simple exercise to figure out how to use the markers $L_\#$
   at the endpoints of the tape in order to handle the case
   in which the tape needs to be extended.
@@ -875,6 +881,8 @@ In fact, all these exercises are solved in \autoref{fig:reduction}.
 
 We have proved the main result:
 \thmmain*
+\noindent
+The rest of the paper explores several consequences of \autoref{thm:main}.
 
 %\rg{TODO: Give a more detailed proof?}
 
@@ -941,7 +949,7 @@ If the machine reaches the right end of the tape and it is in state~$q_{\sf F}$,
   which happens if all bits are~$1$,
   then it halts.
 
-The Java code that simulates this Turing machine has $\sim8$~KiB\null.
+The Java code that simulates this Turing machine has $8$~KiB\null.
 
 
 % >>>
@@ -1000,12 +1008,13 @@ Which axioms does our proof rely on?
 Most mathematical proofs can be interpreted in ZF set theory.
 But, if that were the case for our proof,
   then we would know from G\"odel's second incompleteness theorem
-  that ZF must be inconsistent.
+  that ZF must be inconsistent
+  -- a contradiction.
 
 The generated Java code has $3$~MiB\null.
 If Java's type checker terminates on this program without running out of resources,
   then mathematics is in trouble, or there is a bug in the Java compiler.
-In all experiments to date, {\sf javac} run out of resources.
+In all experiments to date, {\sf javac} ran out of resources.
 
 % >>>
 % >>>
@@ -1025,7 +1034,7 @@ If the library is well designed,
   its types will constrain the chains of method calls
   such that they are easy to read and understand.
 In the traditional style,
-  we cannot use the type checker to enforce a readable style.
+  we cannot use the type checker to enforce a readability.
 
 \cite{det-cfg-java} propose a principled method for designing fluent interfaces.
 We start by describing the allowed chains of method calls using a context free grammar:
@@ -1053,13 +1062,13 @@ Their construction relies on a conversion
   \cite{courcelle}.
 Instead, we can use \autoref{thm:main} to show a similar but stronger result:
   (a)~the grammar
-    will not required to be deterministic, and
+    will not required to be deterministic,
   (b)~the generated code
-    will be guaranteed to be polynomial in the size of the grammar.
+    will be guaranteed to be polynomial in the size of the grammar, and
+  (c)~the generated code can be type checked in polynomial time.
 In other words,
   instead of a parser generator for ${\rm LR}(k)$ grammars,
-  we give a parser generator for all context free grammars
-    which also guarantees to generate polynomially small parsers.
+  we give a parser generator for all context free grammars.
 
 \begin{theorem}\label{thm:fluent}
 Given is a context free grammar~$G$
@@ -1106,8 +1115,8 @@ This description will also give a high level view of the accompanying
 \subsection{Builders}\label{sec:builders} % <<<
 
 We start with the last part of the proof:
-  how to chose the expressions ${\it Start}$ and ${\it Stop}$
-  from~\eqref{eq:java-word}.
+  how to chose the expressions ${\it Start}$ and ${\it Stop}$,
+  which occur in~\eqref{eq:java-word}.
 We want to initialize the subtyping machine in the following configuration:
 \[
   \overbrace{
@@ -1646,9 +1655,11 @@ G' &\to d
 
 We can now start implementing the pseudcode from \autoref{fig:cyk-pseudo} in Simper.
 Since $\epsilon \in \cL_{\rm ambig}$, we start with a check for this special case:
+{\footnotesize
 \begin{Verbatim}
   if n == 0 { halt }
 \end{Verbatim}
+}
 Next, we choose some arbitrary injective mapping from symbols to nonnegative integers.
 {\tiny
 \begin{align*}
@@ -2045,7 +2056,8 @@ For more details, see the implementation \cite{website}.
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
 
-The source code of the compiler reads like that of an interpreter
+The compiler is written in OCaml.
+Its source code reads like that of an interpreter
   that is written in an imperative style.
 For example, the translation of assignments is done by the following function:
 {\small\input{s2tm-0}}
@@ -2139,7 +2151,7 @@ These differences are illustrated in \autoref{fig:reduction-extended-delta}.
 Briefly, each $\beta=b_0\ldots b_{n-1}$ in the transition function
   results in a string $L_{b_0}N\ldots L_{b_{n-1}}N$ of classes
   in the corresponding inheritance rule.
-The special case $\beta=b_0$ is identical
+The special case $|\beta|=1$ is identical
   to the translation for non-extended transition functions.
 
 \begin{figure*} % fig:reduction-extended-delta <<<
@@ -2356,7 +2368,7 @@ There is room for improvement,
 
 Let us consider the example of recognizing the language $\cL_{\rm ambig}$.
 With the current implementation,
-  the generated Java code is over $1$~GB,
+  the generated Java code is over $1$~GiB,
   and is too big for {\sf javac} to handle in reasonable time.
 However,
   if we write by hand a Turing machine that language $\cL_{\rm ambig}$,
@@ -2421,7 +2433,8 @@ It is perhaps difficult to imagine how could the Java type checker
   be the target of a security attack.
 However, consider a scenario in which
   reified generics are added to a future version of Java.
-(This has been discussed for a future version of Java, in project Valhalla.%
+(This has been discussed for a future version of Java;
+  for example, it was discussed in project Valhalla.%
   \footnote{\url{http://openjdk.java.net/projects/valhalla/}})
 In that case,
   one needs to perform subtype checks at runtime to implement {\tt instanceof}.
@@ -2445,7 +2458,9 @@ On another hand,
 
 \medskip
 
-To summarize, Theorems \ref{thm:main}~and~\ref{thm:fluent} imply that:
+To summarize,
+  Theorems \ref{thm:main}~and~\ref{thm:fluent}
+  have practical implications:
 \begin{enumerate}
 \item
 A formally verified type checker for Java
@@ -2458,12 +2473,12 @@ If reified generics are added to Java,
 Similarly, any technique (such as gradual typing)
   that involves subtype checking at runtime is a potential security problem.
 \item
-It may be possible to have parser generators
-  to help with embedding domain specific languages in Java.
+It may be possible to develop parser generators
+  that help with embedding domain specific languages in Java.
 \end{enumerate}
 
 \smallskip
-\autoref{thm:main} is primarily of theoretical interest:
+Still, \autoref{thm:main} is primarily of theoretical interest:
   It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
 
