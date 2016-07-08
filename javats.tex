@@ -1774,13 +1774,14 @@ Instead, we will allow extended Turing machines to insert symbols,
   as a primitive operation.
 The proof of \autoref{thm:main} can easily be adjusted to account for such insertions.
 
+\rg{TODO: Simplify this presentation, now that the normal TMs are more similar.}
 An \df{extended Turing machine}~$\cE$
   is a tuple $(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$, where
   $Q$~is a finite set of \df{states},
   $q_{\sf I}$~is the \df{initial state},
   $q_{\sf H}$~is the \df{halt state},
   $\Sigma$~is a finite \df{alphabet},
-  and $\delta : Q \times \Sigma_{\bot} \to Q \times \Sigma^* \times \{-1,0,+1\}$
+  and $\delta : Q \times \Sigma_{\bot} \to Q \times \Sigma^* \times \{\dL,\dS,\dR\}$
     is a \df{transition function}.
 This definition is the same with that of Turing machines,
   except for the type of the transition function.
@@ -1793,27 +1794,27 @@ A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$
 The \df{execution steps} of~$\cE$ are the following:
 \begin{align*}
   (q,\alpha a,b,\gamma) &\to (q',\alpha,a,\beta\gamma)
-    &&\text{for $\delta(q,b)=(q',\beta,-1)$}
+    &&\text{for $\delta(q,b)=(q',\beta,\dL)$}
 \\
   (q,\alpha,b,\gamma) &\to (q',\alpha,b',\gamma)
-    &&\text{for $\delta(q,b)=(q',b',0)$}
+    &&\text{for $\delta(q,b)=(q',b',\dS)$}
 \\
   (q,\alpha,b,c\gamma) &\to (q',\alpha\beta,c,\gamma)
-    &&\text{for $\delta(q,b)=(q',\beta,+1)$}
+    &&\text{for $\delta(q,b)=(q',\beta,\dR)$}
 \end{align*}
-If $\delta(q,b)=(q',\beta,d)$, we require that $d=0$ only if $|\beta|=1$.
+If $\delta(q,b)=(q',\beta,d)$, we require that $d=\dS$ only if $|\beta|=1$.
 We also allow for execution steps that go outside the existing tape:
 \begin{align*}
   (q,\epsilon,b,\gamma) &\to (q',\epsilon,\bot,\beta\gamma)
-    &&\text{for $\delta(q,b)=(q',\beta,-1)$}
+    &&\text{for $\delta(q,b)=(q',\beta,\dL)$}
 \\
   (q,\alpha,b,\epsilon) &\to (q',\alpha\beta,\bot,\epsilon)
-    &&\text{for $\delta(q,b)=(q',\beta,+1)$}
+    &&\text{for $\delta(q,b)=(q',\beta,\dS)$}
 \end{align*}
 As before,
   we require that
-    $\delta(q_{\sf H},b)=(q_{\sf H},b,0)$ for all $b\in\Sigma$,
-    and $\delta(q_{\sf H},\bot)=(q_{\sf H},b,0)$ for some $b\in\Sigma$.
+    $\delta(q_{\sf H},b)=(q_{\sf H},b,\dS)$ for all $b\in\Sigma$,
+    and $\delta(q_{\sf H},\bot)=(q_{\sf H},b,\dS)$ for some $b\in\Sigma$.
 A \df{run} on input tape $\alpha_{\sf I}$
   is a sequence of execution steps starting
   from configuration $(q_{\sf I},\epsilon,\bot,\alpha_{\sf I})$.
@@ -2371,10 +2372,10 @@ With the current implementation,
   the generated Java code is over $1$~GiB,
   and is too big for {\sf javac} to handle in reasonable time.
 However,
-  if we write by hand a Turing machine that language $\cL_{\rm ambig}$,
-  then the Java code is only a few MB in size.
-It is then possible to use {\sf javac} to recognize $\cL_{\rm ambig}$.
-As an order of magnitude, recognizing words of up to ten letters takes a few minutes.
+  if we hand-craft a Turing machine that recognizes $\cL_{\rm ambig}$,
+  then the generated Java code is only a few MiB in size.
+It is then possible to use {\sf javac} to recognize $\cL_{\rm ambig}$,
+  with strings of up to ten letters being handled in minutes.
 
 The main bottleneck now is the compiler from Simper to Turing machines.
 To improve its performance, one may extend Turing machines further;
