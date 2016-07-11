@@ -57,9 +57,12 @@ let list_mapi f xs =
 let list_map f xs =
   List.rev @@ List.rev_map f xs
 
+let flip f x y =
+  f y x
+
 (* tail recursive *)
 let list_foldr f xs x =
-  List.fold_left f x (List.rev xs)
+  List.fold_left (flip f) x (List.rev xs)
 
 let list_concat xss =
   let f ys xs = List.rev_append xs ys in
