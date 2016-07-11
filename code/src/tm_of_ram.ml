@@ -202,8 +202,7 @@ let allocate_variables vs : transformer =
     & goRight
     & write (right v) )
   in
-  ( goLeftTo T.hash_letter
-  & write (left "input")
+  ( write (left "input")
   & goRightTo T.hash_letter
   & write (right "input")
   & seqs (List.map init vs) )
@@ -659,10 +658,10 @@ let rec convert_command state_of_label cmd : transformer =
 
 let tm_of_ram ram =
   let ram = desugar_ram ram in
-  let tm = { T.empty_machine with T.states = [ "start" ] } in
+  let tm = { T.empty_machine with T.states = [ T.start_state ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
-  let q_stuck, tm = ("start", tm)
+  let q_stuck, tm = (T.start_state, tm)
     |> allocate_variables ram.Ram.ram_declarations
     |> seqs (List.map convert_command ram.Ram.ram_body)
   in
