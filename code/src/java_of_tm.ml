@@ -60,13 +60,18 @@ let pp_builder f tm =
   let p f n =
     fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mks n "x") n in
   let pn f (n1,n2) =
-    fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mks n1 @@ mks "N" "x") n2 in
+    fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mkn n1 "x") n2 in
   let mkp n = ("L"^n, n) in
   let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp tm.T.alphabet in
   fprintf f "@\n@[<2>abstract class Builder<x> {";
   fprintf f "@\nabstract x build();";
+  (* TODO: Consider removing the 'q-builders'; i.e., the next line. *)
   fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
   fprintf f "%a" (pp_list pn) ls;
+  fprintf f "@\nstatic %s start;"
+    (mk "Builder" @@ mkn "ML" @@ mkl T.hash_letter @@ mks "E" @@ mks "E" "Z");
+  fprintf f "@\nabstract %s stop();"
+    (mks ("QWR" ^ T.start_state) @@ mkl T.hash_letter "x");
   fprintf f "@]@\n}"
 
 

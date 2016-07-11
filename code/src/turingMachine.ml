@@ -25,6 +25,7 @@ type machine =
 let empty_machine =
   { states = []; alphabet = []; transitions = [] }
 
+let start_state = "start"
 let halt_state = "halt"
 let hash_letter = "hash"
 

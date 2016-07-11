@@ -64,8 +64,8 @@ let interpret fn init =
   | r :: rs -> loop init [] r rs)
 
 let () =
-  if Array.length Sys.argv <> 3 then
-    printf "@[usage: echo \"TAPE\" | %s TM INIT@." Sys.argv.(0)
+  if Array.length Sys.argv <> 2 then
+    printf "@[usage: echo \"TAPE\" | %s TM@." Sys.argv.(0)
   else
-    interpret Sys.argv.(1) Sys.argv.(2)
+    interpret Sys.argv.(1) T.start_state
 
