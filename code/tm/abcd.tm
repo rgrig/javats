@@ -1,7 +1,9 @@
 // Input should be
-//  dInput [abcd]*
+//  [abcd]*
 
 States {
+  start
+
   countA0 countA1 countA2 countA3 countA4 countA5
   countB0 countB1 countB2 countB3 countB4 countB5
   countC0 countC1 countC2 countC3 countC4 countC5
@@ -21,6 +23,8 @@ Alphabet {
   dInput dCountA dCountB dCountC dCountD dEnd
 }
 Transitions {
+  start hash -> countA0 dInput Right
+
   // Count A
   countA0 hash -> countA1 dCountA Right
   countA0 _ -> Right
