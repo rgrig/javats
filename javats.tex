@@ -107,7 +107,7 @@ This paper describes a reduction
 It follows that subtype checking in Java is undecidable,
   which answers a question posed by Kennedy and Pierce in 2007.
 It also follows that Java's type checker can recognize any recursive language,
-  which improves a result of Gill and Levy from~2016.
+  which improves a result of Gil and Levy from~2016.
 The latter point is illustrated by a parser generator for fluent interfaces.
 \end{abstract}
 
@@ -319,7 +319,7 @@ In particular,
 
 The subtyping relation $\subtype$ is defined inductively by the rule
 \begin{align}
-\frac
+\dfrac
   {A t_1 \ldots t_m \inh^* C t'_1\ldots t'_n
     \qquad t''_1 \subtype t'_1 \quad\ldots\quad t''_n \subtype t'_n}
   {A t_1 \ldots t_m \subtype C t''_1 \ldots t''_n}
