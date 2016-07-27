@@ -45,7 +45,7 @@
 %%
 
 machine:
-    xs=variables_declaration
+    xs=loption(variables_declaration)
     cs=body
     EOF
       {{ R.ram_declarations = xs; ram_body = cs }}

@@ -370,8 +370,7 @@ let ifIsBit : branch =
   ifP isBit
 
 let ifNotZero : branch =
-  ifP ((<>) "b0")
-(* XXX  fun x -> failwith "todo ifNotZero (hximtyxelq)" *)
+  fun x -> failwith "todo ifNotZero (hximtyxelq)"
 
 let yes_branch (t : transformer) : transformer2
 = fun ({ yes_branch; no_branch }, tm) ->
@@ -428,8 +427,7 @@ let freshStart : transformer = fun (_, tm) ->
   (fresh "unreachable", tm)
 
 let decrement : transformer =
-  nop
-(* XXX  (fun _ -> failwith "todo decrement (bmvnjqhqip)") *)
+  (fun _ -> failwith "todo decrement (bmvnjqhqip)")
 
 let var_of_value = function
   | Ram.L (Ram.Var v) -> v
@@ -508,8 +506,7 @@ let assign_var v : transformer =
   & pickYes copy_loop_head )
 
 let assign_arr a vs : transformer =
-  nop
-(*   fun _ -> failwith "todo assign_arr (elwtizhep)" *)
+  fun _ -> failwith "todo assign_arr (elwtizhep)"
 
 (* TODO: In general, this is *not* the same as in [run_ram].
 For unidimensional arrays of symbols, it should be the same, though. *)
@@ -532,8 +529,7 @@ let assign_len lvalue : transformer =
 
 
 let assign_constarr vs w : transformer =
-  nop
-(*   fun _ -> failwith "todo assign_constarr (fykqbnxags)" *)
+  fun _ -> failwith "todo assign_constarr (fykqbnxags)"
 
 let assign_constnum n : transformer =
   assert (n >= 0);
@@ -548,8 +544,7 @@ let assign_constnum n : transformer =
   & seqs do_inserts )
 
 let assign_constsym s : transformer =
-  nop
-(*   fun _ -> failwith "todo assign_constsym (ooeugkskll)" *)
+  fun _ -> failwith "todo assign_constsym (ooeugkskll)"
 
 (* Replaces [target_mark] by [value]. *)
 let assign value : transformer =
