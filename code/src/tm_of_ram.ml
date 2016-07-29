@@ -14,7 +14,9 @@ let source_mark = "sourceMark"
 let target_mark = "targetMark"
 let condition_lhs_mark = "conditionLhsMark"
 let condition_rhs_mark = "conditionRhsMark"
-let array_mark i = sprintf "arrayMark%d" i
+let array_mark i = sprintf "arrayMark%d" i (* XXX remove *)
+let array_left i = sprintf "markArrayLeft%d" i
+let array_right i = sprintf "markArrayRight%d" i
 
 let stuck_state = "stuckState"
 
@@ -117,14 +119,23 @@ let goTo movement l : transformer = fun (old_state, tm) ->
 let goLeftTo : T.letter -> transformer = goTo T.Left
 let goRightTo : T.letter -> transformer = goTo T.Right
 
+let substitute_letter sub movement (mark : T.letter) : transformer =
+  fun (old_state, tm) ->
+  let new_state = fresh "afterSub" in
+  let mk_t old_letter =
+    { T.old_state; old_letter
+    ; new_state; new_letters = sub old_letter; movement } in
+  (new_state, for_each_letter mk_t tm)
+
+let insertOnLeft (mark : T.letter) : transformer =
+  let sub old_letter = [mark; old_letter] in
+  ( substitute_letter sub T.Right mark
+  & goLeft )
+
 let insertOnRight (mark : T.letter) : transformer =
-  let do_insert (old_state, tm) =
-    let new_state = fresh "afterDoInsert" in
-    let mk_t old_letter =
-      { T.old_state; old_letter
-      ; new_state; new_letters = [old_letter; mark]; movement = T.Left } in
-    (new_state, for_each_letter mk_t tm) in
-  ( do_insert & goRight )
+  let sub old_letter = [old_letter; mark] in
+  ( substitute_letter sub T.Left mark
+  & goRight )
 
 (* Letters in [yes] are deleted; letters in [no] are ignored; otherwise stuck.
 In case of delete, move on the letter to the right. In case of ignore, stay.
@@ -191,21 +202,6 @@ let saveAndDo (each : T.letter -> transformer) : transformer = fun x ->
 
 
 (* }}} *)
-
-let allocate_variables vs : transformer =
-  (* TODO: make the "input" array respect the representation from the paper *)
-  let init v =
-    ( goRight
-    & write (left v)
-    & goRight
-    & write "b0"
-    & goRight
-    & write (right v) )
-  in
-  ( write (left "input")
-  & goRightTo T.hash_letter
-  & write (right "input")
-  & seqs (List.map init vs) )
 
 let rec concat_map_ram f xs =
   let body = concat_map_ram f in
@@ -449,6 +445,28 @@ let incTarget : branch =
 
 let decTarget : branch =
   incDecTarget "b1" "b0"
+
+let allocate_variables vs : transformer =
+  let init v : transformer =
+    ( goRight
+    & write (left v)
+    & goRight
+  (* XXX   & write "b0"
+    & goRight *)
+    & write (right v) ) in
+  let loop = "loopInputInit" in
+  ( write (left "input")
+  & changeToState loop
+  & goRight
+  & ifEqual T.hash_letter
+    & no_branch
+      ( insertOnLeft (array_left 0)
+      & insertOnRight (array_right 0)
+      & goRight )
+    & yes_branch
+      ( write (right "input") )
+  & pickYes loop
+  & seqs (List.map init vs) )
 
 
 let markArr mark a vs : transformer =

@@ -9,7 +9,7 @@ type lvalue =
   | Arr of identifier * value list
 
 and rvalue =
-  | Len of lvalue
+  | Len of lvalue (* TODO: remove; introduce special var n == len(input) *)
   | ConstArr of value list * value (* sizes, then init value *)
   | ConstNum of int
   | ConstSym of string
