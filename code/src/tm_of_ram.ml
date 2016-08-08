@@ -668,7 +668,7 @@ let rec convert_command state_of_label cmd : transformer =
   | Ram.CmdDec l -> command_dec l
   | Ram.CmdHalt -> (changeToState T.halt_state & freshStart)
 
-
+(* TODO: Add optimizations. *)
 let tm_of_ram ram =
   let ram = desugar_ram ram in
   let tm = { T.empty_machine with T.states = [ T.start_state ] } in
@@ -678,7 +678,6 @@ let tm_of_ram ram =
     |> allocate_variables ram.Ram.ram_declarations
     |> seqs (List.map convert_command ram.Ram.ram_body)
   in
-  (* todo: convert; optimize *)
   let tm = add_states tm in
   tm
 
