@@ -4,6 +4,8 @@ open Std
 module T = TuringMachine
 
 (* TODO: use camelCase only for transformer/branch/join, consistently *)
+(* TODO: some mechanism for "local" marks:
+  it' difficult to track which function uses which marks *)
 
 let condition_lhs = "conditionLhs"
 let condition_rhs = "conditionRhs"
@@ -556,11 +558,20 @@ let assign_len lvalue : transformer =
     & goToMark source_mark )
   & pickYes loop )
 
+(* XXX where can be reused? *)
 let repeat counter_mark (body : transformer) : transformer =
   failwith "todo repeat (wzvaiaxeqy)"
 
+(* XXX reuse for markArr? *)
 let for_each_symbol symbol end_symbol (body : transformer) : transformer =
-  failwith "todo for_each_symbol (zlxsvfazsf)"
+  let loop = fresh "loopHeadForEachSymbol" in
+  ( changeToState loop
+  & goRight
+  & ifEqual symbol
+  & yes_branch body
+  & pickNo loop
+  & ifEqual end_symbol
+  & pickYes loop )
 
 let assign_constarr vs w : transformer =
   let n = List.length vs in
