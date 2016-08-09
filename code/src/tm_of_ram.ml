@@ -12,11 +12,14 @@ let left = sprintf "left%s"
 let right = sprintf "right%s"
 let source_mark = "sourceMark"
 let target_mark = "targetMark"
+let begin_mark = "markBegin"
+let end_mark = "markEnd"
 let condition_lhs_mark = "conditionLhsMark"
 let condition_rhs_mark = "conditionRhsMark"
 let array_mark i = sprintf "arrayMark%d" i (* XXX remove *)
 let array_left i = sprintf "markArrayLeft%d" i
 let array_right i = sprintf "markArrayRight%d" i
+
 
 let stuck_state = "stuckState"
 
@@ -53,9 +56,9 @@ let add_alphabet tm ram =
     List.fold_right StringSet.add
       [ left "input"; right "input"
       ; "b0"; "b1"
-      ; source_mark; target_mark
+      ; source_mark; target_mark; begin_mark; end_mark
       ; condition_lhs_mark; condition_rhs_mark
-      (* XXX add array_mark *)
+      (* XXX add array marks *)
       ; T.hash_letter ]
       letters in
   { tm with T.alphabet = StringSet.elements letters }
@@ -277,10 +280,10 @@ let desugar_array { Ram.ram_declarations; ram_body } =
     | l -> (l, pre)
   and rvalue (r, pre) = match r with
     | Ram.Len l ->
-        let l, pre = lvalue (l, pre ) in (Ram.Len l, pre)
+        let l, pre = lvalue (l, pre) in (Ram.Len l, pre)
     | Ram.ConstArr (vs, w) ->
-        let vs, pre = mapm value (vs, pre) in
-        let w, pre = value (w, pre) in
+        let vs, pre = mapm pluck_value (vs, pre) in
+        let w, pre = pluck_value (w, pre) in
         (Ram.ConstArr (vs, w), pre)
     | r -> (r, pre)
   and value (v, pre) = match v with
@@ -406,6 +409,10 @@ let deleteAndGoRight l : transformer =
   ( maybeDelete ((=) l) (c1 false)
   & join )
 
+let deleteAndGoLeft l : transformer =
+  ( deleteAndGoRight l
+  & goLeft )
+
 let deleteBit : transformer =
   ( maybeDelete isBit (c1 false)
   & join )
@@ -506,22 +513,26 @@ let eraseBitsAfter mark : transformer =
   & maybeDelete is_bit (not @< is_bit)
   & pickNo loop )
 
-let assign_var v : transformer =
+(* PRE: source_mark should be available for use *)
+let copy tgt srcL srcR : transformer =
   let copy_loop_head = fresh "copyLoop" in
-  ( goToMark (left v)
+  ( goToMark srcL
   & insertOnRight source_mark
   & changeToState copy_loop_head
   & goToMark source_mark
   & deleteAndGoRight source_mark
-  & ifEqual (right v)
+  & ifEqual srcR
   & no_branch
     ( saveAndDo
       ( fun saved_letter ->
         ( insertOnRight source_mark
-        & goToMark target_mark
+        & goToMark tgt
         & goLeft
         & insertOnRight saved_letter ) ) )
   & pickYes copy_loop_head )
+
+let assign_var v : transformer =
+  copy target_mark (left v) (right v)
 
 let assign_arr a vs : transformer =
   fun _ -> failwith "todo assign_arr (elwtizhep)"
@@ -545,9 +556,49 @@ let assign_len lvalue : transformer =
     & goToMark source_mark )
   & pickYes loop )
 
+let repeat counter_mark (body : transformer) : transformer =
+  failwith "todo repeat (wzvaiaxeqy)"
+
+let for_each_symbol symbol end_symbol (body : transformer) : transformer =
+  failwith "todo for_each_symbol (zlxsvfazsf)"
 
 let assign_constarr vs w : transformer =
-  fun _ -> failwith "todo assign_constarr (fykqbnxags)"
+  let n = List.length vs in
+  let vs = List.map var_of_value vs in
+  let w = var_of_value w in
+  let insertDelimiters i =
+    ( insertOnRight (array_right i)
+    & insertOnRight (array_left i) ) in
+  let make i auxI =
+    let aux0 = List.hd vs in
+    let r = repeat (left aux0) (insertDelimiters (n - i - 1)) in
+    if i = 0
+    then r
+    else
+      ( goToMark begin_mark
+      & for_each_symbol (array_left (n - i)) end_mark
+          ( insertOnRight target_mark
+          & eraseBitsAfter (left aux0)
+          & copy (right aux0) (left auxI) (right auxI)
+          & goToMark target_mark
+          & deleteAndGoLeft target_mark
+          & r ) )
+  in
+  ( goToMark target_mark
+  & insertOnLeft begin_mark
+  & insertOnRight end_mark
+  & deleteAndGoLeft target_mark (* so we can reuse it *)
+  & seqs (list_mapi make vs)
+  & goToMark begin_mark
+  & for_each_symbol (array_left 0) end_mark
+    ( insertOnRight target_mark
+    & copy target_mark (left w) (right w)
+    & goToMark target_mark
+    & deleteAndGoRight target_mark )
+  & removeMark begin_mark
+  & goToMark end_mark
+  & insertOnRight target_mark (* caller expects it *)
+  & deleteAndGoRight end_mark )
 
 let assign_constnum n : transformer =
   assert (n >= 0);
@@ -671,6 +722,7 @@ let rec convert_command state_of_label cmd : transformer =
 (* TODO: Add optimizations. *)
 let tm_of_ram ram =
   let ram = desugar_ram ram in
+  fprintf std_formatter "@[AFTER DESUGARING (@\n%a@\n)@\n@]" Ram.pp ram;
   let tm = { T.empty_machine with T.states = [ T.start_state ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
