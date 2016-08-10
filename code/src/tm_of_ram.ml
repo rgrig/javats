@@ -16,6 +16,7 @@ let source_mark = "sourceMark"
 let target_mark = "targetMark"
 let begin_mark = "markBegin"
 let end_mark = "markEnd"
+let repeat_mark = "markRepeat"
 let condition_lhs_mark = "conditionLhsMark"
 let condition_rhs_mark = "conditionRhsMark"
 let array_mark i = sprintf "arrayMark%d" i (* XXX remove *)
@@ -59,6 +60,7 @@ let add_alphabet tm ram =
       [ left "input"; right "input"
       ; "b0"; "b1"
       ; source_mark; target_mark; begin_mark; end_mark
+      ; repeat_mark
       ; condition_lhs_mark; condition_rhs_mark
       (* XXX add array marks *)
       ; T.hash_letter ]
@@ -424,15 +426,16 @@ let goToMark mark : transformer =
   ( goLeftTo (left "input")
   & goRightTo mark )
 
-let removeMark mark : transformer =
+let removeMarkAndGoLeft mark : transformer =
+  ( goToMark mark
+  & deleteAndGoLeft mark )
+
+let removeMarkAndGoRight mark : transformer =
   ( goToMark mark
   & deleteAndGoRight mark )
 
 let freshStart : transformer = fun (_, tm) ->
   (fresh "unreachable", tm)
-
-let decrement : transformer =
-  (fun _ -> failwith "todo decrement (bmvnjqhqip)")
 
 let var_of_value = function
   | Ram.L (Ram.Var v) -> v
@@ -440,20 +443,30 @@ let var_of_value = function
 
 (* NOTE: The "no" branch asks the user to treat explicitly the case when a
 nonbit is seen. This happens, for example, when overflowing. *)
-let incDecTarget b0 b1 : branch = fun x ->
+(* PRE: Head is on the leftmost (and least significant) bit. *)
+let incDec b0 b1 : branch =
   let incdec_loop = fresh "incDecLoop" in
-  ( goToMark target_mark
-  & deleteAndGoRight target_mark
-  & changeToState incdec_loop
+  ( changeToState incdec_loop
   & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
   & ifEqual b0 & yes_branch ( write b1 ) )
-  x
 
-let incTarget : branch =
-  incDecTarget "b0" "b1"
 
-let decTarget : branch =
-  incDecTarget "b1" "b0"
+(* PRE: Head is on the leftmost (and least significant) bit. *)
+let increment : transformer =
+  ( incDec "b0" "b1"
+  & no_branch ( insertOnLeft "b1" )
+  & join )
+
+(* PRE: Head is on the leftmost (and least significant) bit. *)
+(* NOTE: Caller should handle --0 in no_branch. *)
+let decrement : branch =
+  ( incDec "b1" "b0"
+  (* If you introduced a leading 0, remove it. *)
+  & yes_branch
+    ( goRight
+    & ifIsBit
+      & no_branch ( goLeft & deleteBit )
+    & join ) )
 
 let allocate_variables vs : transformer =
   let init v : transformer =
@@ -487,9 +500,8 @@ let markArr mark a vs : transformer =
     & goToMark (left v)
     & ifNotZero
       & yes_branch
-        ( decrement
-        & goToMark mark
-        & deleteAndGoRight mark
+        ( decrement & pickYes stuck_state
+        & removeMarkAndGoRight mark
         & goRightTo (array_mark i)
         & insertOnRight mark )
     & pickYes label )
@@ -521,8 +533,7 @@ let copy tgt srcL srcR : transformer =
   ( goToMark srcL
   & insertOnRight source_mark
   & changeToState copy_loop_head
-  & goToMark source_mark
-  & deleteAndGoRight source_mark
+  & removeMarkAndGoRight source_mark
   & ifEqual srcR
   & no_branch
     ( saveAndDo
@@ -554,13 +565,22 @@ let assign_len lvalue : transformer =
   & ifEqual (right n)
   & no_branch
     ( insertOnRight source_mark
-    & incTarget & no_branch ( goLeft & insertOnRight "b1" ) & join
+    & removeMarkAndGoRight target_mark
+    & increment
     & goToMark source_mark )
   & pickYes loop )
 
 (* XXX where can be reused? *)
+(* WARNING: Cannot be nested, because of repeat_mark. *)
 let repeat counter_mark (body : transformer) : transformer =
-  failwith "todo repeat (wzvaiaxeqy)"
+  let loop = fresh "loopRepeat" in
+  ( changeToState loop
+  & insertOnLeft repeat_mark
+  & goToMark counter_mark
+  & goRight
+  & decrement
+  & both_branches ( removeMarkAndGoRight repeat_mark )
+  & pickNo loop )
 
 (* XXX reuse for markArr? *)
 let for_each_symbol symbol end_symbol (body : transformer) : transformer =
@@ -591,8 +611,7 @@ let assign_constarr vs w : transformer =
           ( insertOnRight target_mark
           & eraseBitsAfter (left aux0)
           & copy (right aux0) (left auxI) (right auxI)
-          & goToMark target_mark
-          & deleteAndGoLeft target_mark
+          & removeMarkAndGoLeft target_mark
           & r ) )
   in
   ( goToMark target_mark
@@ -604,12 +623,10 @@ let assign_constarr vs w : transformer =
   & for_each_symbol (array_left 0) end_mark
     ( insertOnRight target_mark
     & copy target_mark (left w) (right w)
-    & goToMark target_mark
-    & deleteAndGoRight target_mark )
-  & removeMark begin_mark
-  & goToMark end_mark
-  & insertOnRight target_mark (* caller expects it *)
-  & deleteAndGoRight end_mark )
+    & removeMarkAndGoRight target_mark )
+  & removeMarkAndGoRight begin_mark
+  & removeMarkAndGoRight end_mark
+  & insertOnLeft target_mark (* caller expects it *) )
 
 let assign_constnum n : transformer =
   assert (n >= 0);
@@ -628,7 +645,7 @@ let assign_constsym s : transformer =
 
 (* Replaces [target_mark] by [value]. *)
 let assign value : transformer =
-  let rm = removeMark target_mark in
+  let rm = removeMarkAndGoRight target_mark in
   match value with
   | Ram.L (Ram.Var v) -> (assign_var v & rm)
   | Ram.L (Ram.Arr (a, vs)) -> (assign_arr a vs & rm)
@@ -651,19 +668,16 @@ let branch_on_cmp v1 rel v2 : branch =
   & goToMark (left condition_rhs)
   & changeToState loopHead
   & insertOnRight condition_rhs_mark
-  & goToMark condition_lhs_mark
-  & deleteAndGoRight condition_lhs_mark
+  & removeMarkAndGoRight condition_lhs_mark
   & saveAndBranch
     ( insertOnRight condition_lhs_mark
-    & goToMark condition_rhs_mark
-    & deleteAndGoRight condition_rhs_mark )
+    & removeMarkAndGoRight condition_rhs_mark )
     ( fun yes_branch no_branch saved current ->
       if saved = right condition_lhs && current = right condition_rhs
       then yes_branch
       else if saved = current then loopHead
       else no_branch )
-  & both_branches (goToMark condition_lhs_mark)
-  & both_branches (deleteAndGoRight condition_lhs_mark)
+  & both_branches (removeMarkAndGoRight condition_lhs_mark)
   & (if rel = Ram.PredNeq then not2 else nop2 ) )
 
 
@@ -694,26 +708,14 @@ let command_if condition (yc : transformer) (nc : transformer) : transformer =
 
 let command_inc lvalue : transformer =
   ( markLvalue target_mark lvalue
-  & incTarget
-  & no_branch ( goLeft & insertOnRight "b1" )
-  & join )
+  & removeMarkAndGoRight target_mark
+  & increment )
 
 let command_dec lvalue : transformer =
   ( markLvalue target_mark lvalue
-  & decTarget
-  & pickYes stuck_state
-  (* If you introduced a leading 0, remove it. *)
-  & goLeft
-  & ifIsBit
-    & yes_branch
-      ( goRight
-      & goRight
-      & ifIsBit
-        & no_branch
-          ( goLeft
-          & deleteBit )
-      & join )
-  & join )
+  & removeMarkAndGoRight target_mark
+  & decrement & pickYes stuck_state )
+
 
 let rec convert_command state_of_label cmd : transformer =
   let rec_cc = convert_command state_of_label in
