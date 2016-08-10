@@ -372,9 +372,6 @@ let isBit l =
 let ifIsBit : branch =
   ifP isBit
 
-let ifNotZero : branch =
-  fun x -> failwith "todo ifNotZero (hximtyxelq)"
-
 let yes_branch (t : transformer) : transformer2
 = fun ({ yes_branch; no_branch }, tm) ->
   let yes_branch, tm = t (yes_branch, tm) in
@@ -468,6 +465,30 @@ let decrement : branch =
       & no_branch ( goLeft & deleteBit )
     & join ) )
 
+(* XXX where can be reused? *)
+(* WARNING: Cannot be nested, because of repeat_mark. *)
+let repeat counter_mark (body : transformer) : transformer =
+  let loop = fresh "loopRepeat" in
+  ( changeToState loop
+  & insertOnLeft repeat_mark
+  & goToMark counter_mark
+  & goRight
+  & decrement
+  & both_branches ( removeMarkAndGoRight repeat_mark )
+  & pickNo loop )
+
+(* XXX reuse for markArr? *)
+let for_each_symbol symbol end_symbol (body : transformer) : transformer =
+  let loop = fresh "loopHeadForEachSymbol" in
+  ( changeToState loop
+  & goRight
+  & ifEqual symbol
+  & yes_branch body
+  & pickNo loop
+  & ifEqual end_symbol
+  & pickYes loop )
+
+
 let allocate_variables vs : transformer =
   let init v : transformer =
     ( goRight
@@ -493,21 +514,14 @@ let allocate_variables vs : transformer =
 
 let markArr mark a vs : transformer =
   let index i v =
-    let label = fresh "index" in
-    ( deleteAndGoRight mark
-    & insertOnRight mark
-    & changeToState label
-    & goToMark (left v)
-    & ifNotZero
-      & yes_branch
-        ( decrement & pickYes stuck_state
-        & removeMarkAndGoRight mark
-        & goRightTo (array_mark i)
-        & insertOnRight mark )
-    & pickYes label )
-  in
+    repeat (left v)
+      ( deleteAndGoRight mark
+      & goRightTo (array_mark i)
+      & insertOnRight mark
+      & goRight ) in
   ( goToMark (left a)
   & insertOnRight mark
+  & goRight
    (* on mark *)
   & seqs (list_mapi index vs) )
 
@@ -568,29 +582,6 @@ let assign_len lvalue : transformer =
     & removeMarkAndGoRight target_mark
     & increment
     & goToMark source_mark )
-  & pickYes loop )
-
-(* XXX where can be reused? *)
-(* WARNING: Cannot be nested, because of repeat_mark. *)
-let repeat counter_mark (body : transformer) : transformer =
-  let loop = fresh "loopRepeat" in
-  ( changeToState loop
-  & insertOnLeft repeat_mark
-  & goToMark counter_mark
-  & goRight
-  & decrement
-  & both_branches ( removeMarkAndGoRight repeat_mark )
-  & pickNo loop )
-
-(* XXX reuse for markArr? *)
-let for_each_symbol symbol end_symbol (body : transformer) : transformer =
-  let loop = fresh "loopHeadForEachSymbol" in
-  ( changeToState loop
-  & goRight
-  & ifEqual symbol
-  & yes_branch body
-  & pickNo loop
-  & ifEqual end_symbol
   & pickYes loop )
 
 let assign_constarr vs w : transformer =
