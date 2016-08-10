@@ -442,11 +442,12 @@ let var_of_value = function
 (* NOTE: The "no" branch asks the user to treat explicitly the case when a
 nonbit is seen. This happens, for example, when overflowing. *)
 (* PRE: Head is on the leftmost (and least significant) bit. *)
-let incDec b0 b1 : branch =
+let incDec b0 b1 : branch = fun x ->
   let incdec_loop = fresh "incDecLoop" in
   ( changeToState incdec_loop
   & ifEqual b1 & yes_branch ( write b0 & goRight ) & pickNo incdec_loop
   & ifEqual b0 & yes_branch ( write b1 ) )
+  x
 
 
 (* PRE: Head is on the leftmost (and least significant) bit. *)
@@ -468,7 +469,7 @@ let decrement : branch =
 
 (* XXX where can be reused? *)
 (* WARNING: Cannot be nested, because of repeat_mark. *)
-let repeat counter_mark (body : transformer) : transformer =
+let repeat counter_mark (body : transformer) : transformer = fun x ->
   let loop = fresh "loopRepeat" in
   ( changeToState loop
   & insertOnLeft repeat_mark
@@ -477,8 +478,10 @@ let repeat counter_mark (body : transformer) : transformer =
   & decrement
   & both_branches ( removeMarkAndGoRight repeat_mark )
   & pickNo loop )
+  x
 
 let for_each_symbol symbol end_symbol (body : transformer) : transformer =
+  fun x ->
   let loop = fresh "loopHeadForEachSymbol" in
   ( changeToState loop
   & goRight
@@ -487,6 +490,7 @@ let for_each_symbol symbol end_symbol (body : transformer) : transformer =
   & pickNo loop
   & ifEqual end_symbol
   & pickYes loop )
+  x
 
 
 let allocate_variables vs : transformer =
@@ -530,7 +534,7 @@ let markLvalue mark lvalue : transformer = match lvalue with
   | Ram.Var v -> markVar mark v
   | Ram.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
 
-let eraseBitsAfter mark : transformer =
+let eraseBitsAfter mark : transformer = fun x ->
   let is_bit l = l = "b0" || l = "b1" in
   let loop = fresh "eraseBitsLoop" in
   ( goToMark mark
@@ -538,10 +542,11 @@ let eraseBitsAfter mark : transformer =
   & changeToState loop
   & maybeDelete is_bit (not @< is_bit)
   & pickNo loop )
+  x
 
 (* WARNING: locally overrides the meaning of {target,source,end)_mark *)
 (* NOTE: removes source_mark *)
-let copy target_mark source_mark end_mark : transformer =
+let copy target_mark source_mark end_mark : transformer = fun x ->
   let copy_loop_head = fresh "copyLoop" in
   ( changeToState copy_loop_head
   & removeMarkAndGoRight source_mark
@@ -553,6 +558,7 @@ let copy target_mark source_mark end_mark : transformer =
         & goToMark target_mark
         & insertOnLeft saved_letter ) ) )
   & pickYes copy_loop_head )
+  x
 
 (* PRE: source_mark should be available for use *)
 let copy_var tgt v : transformer =
@@ -570,7 +576,7 @@ let assign_lvalue source =
 
 
 (* TODO: remove len, so that it agrees with paper *)
-let assign_len lvalue : transformer =
+let assign_len lvalue : transformer = fun x ->
   let n = match lvalue with | Ram.Var x | Ram.Arr (x, _) -> x in
   let loop = fresh "lenLoop" in
   ( goToMark target_mark
@@ -587,6 +593,7 @@ let assign_len lvalue : transformer =
     & increment
     & goToMark source_mark )
   & pickYes loop )
+  x
 
 let assign_constarr vs w : transformer =
   let n = List.length vs in
@@ -653,7 +660,7 @@ let convert_assignment left right : transformer =
   & eraseBitsAfter target_mark
   & assign right )
 
-let branch_on_cmp v1 rel v2 : branch =
+let branch_on_cmp v1 rel v2 : branch = fun x ->
   let loopHead = fresh "compareContinue" in
   ( convert_assignment (Ram.Var condition_lhs) v1
   & convert_assignment (Ram.Var condition_rhs) v2
@@ -673,21 +680,24 @@ let branch_on_cmp v1 rel v2 : branch =
       else no_branch )
   & both_branches (removeMarkAndGoRight condition_lhs_mark)
   & (if rel = Ram.PredNeq then not2 else nop2 ) )
+  x
 
 
-let rec branch_on_and c1 c2 : branch =
+let rec branch_on_and c1 c2 : branch = fun x ->
   let no = fresh "andNo" in
   ( branch_on c1
   & pickYes no
   & branch_on c2
   & no_branch (changeToState no) )
+  x
 
-and branch_on_or c1 c2 : branch =
+and branch_on_or c1 c2 : branch = fun x ->
   let yes = fresh "orYes" in
   ( branch_on c1
   & pickNo yes
   & branch_on c2
   & yes_branch (changeToState yes) )
+  x
 
 and branch_on condition : branch = match condition with
   | Ram.CondAtom (v, p, w) -> branch_on_cmp v p w
