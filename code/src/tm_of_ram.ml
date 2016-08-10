@@ -5,7 +5,9 @@ module T = TuringMachine
 
 (* TODO: use camelCase only for transformer/branch/join, consistently *)
 (* TODO: some mechanism for "local" marks:
-  it' difficult to track which function uses which marks *)
+  it' difficult to track which function uses which marks;
+  or, at least, a mechanism to track which marks are 'in use',
+  so that improper reuse is signaled *)
 
 let condition_lhs = "conditionLhs"
 let condition_rhs = "conditionRhs"
@@ -19,7 +21,6 @@ let end_mark = "markEnd"
 let repeat_mark = "markRepeat"
 let condition_lhs_mark = "conditionLhsMark"
 let condition_rhs_mark = "conditionRhsMark"
-let array_mark i = sprintf "arrayMark%d" i (* XXX remove *)
 let array_left i = sprintf "markArrayLeft%d" i
 let array_right i = sprintf "markArrayRight%d" i
 
@@ -477,7 +478,6 @@ let repeat counter_mark (body : transformer) : transformer =
   & both_branches ( removeMarkAndGoRight repeat_mark )
   & pickNo loop )
 
-(* XXX reuse for markArr? *)
 let for_each_symbol symbol end_symbol (body : transformer) : transformer =
   let loop = fresh "loopHeadForEachSymbol" in
   ( changeToState loop
@@ -494,8 +494,6 @@ let allocate_variables vs : transformer =
     ( goRight
     & write (left v)
     & goRight
-  (* XXX   & write "b0"
-    & goRight *)
     & write (right v) ) in
   let loop = "loopInputInit" in
   ( write (left "input")
@@ -516,7 +514,7 @@ let markArr mark a vs : transformer =
   let index i v =
     repeat (left v)
       ( deleteAndGoRight mark
-      & goRightTo (array_mark i)
+      & goRightTo (array_left i)
       & insertOnRight mark
       & goRight ) in
   ( goToMark (left a)
@@ -541,31 +539,37 @@ let eraseBitsAfter mark : transformer =
   & maybeDelete is_bit (not @< is_bit)
   & pickNo loop )
 
-(* PRE: source_mark should be available for use *)
-let copy tgt srcL srcR : transformer =
+(* WARNING: locally overrides the meaning of {target,source,end)_mark *)
+(* NOTE: removes source_mark *)
+let copy target_mark source_mark end_mark : transformer =
   let copy_loop_head = fresh "copyLoop" in
-  ( goToMark srcL
-  & insertOnRight source_mark
-  & changeToState copy_loop_head
+  ( changeToState copy_loop_head
   & removeMarkAndGoRight source_mark
-  & ifEqual srcR
+  & ifEqual end_mark
   & no_branch
     ( saveAndDo
       ( fun saved_letter ->
         ( insertOnRight source_mark
-        & goToMark tgt
-        & goLeft
-        & insertOnRight saved_letter ) ) )
+        & goToMark target_mark
+        & insertOnLeft saved_letter ) ) )
   & pickYes copy_loop_head )
 
-let assign_var v : transformer =
-  copy target_mark (left v) (right v)
+(* PRE: source_mark should be available for use *)
+let copy_var tgt v : transformer =
+  ( goToMark (left v)
+  & insertOnRight source_mark
+  & copy tgt source_mark (right v) )
 
-let assign_arr a vs : transformer =
-  fun _ -> failwith "todo assign_arr (elwtizhep)"
+(* PRE: target is already marked by target_mark *)
+let assign_lvalue source =
+  let end_mark = match source with
+    | Ram.Var w -> right w
+    | Ram.Arr _ -> array_right 0 in
+  ( markLvalue source_mark source
+  & copy target_mark source_mark end_mark )
 
-(* TODO: In general, this is *not* the same as in [run_ram].
-For unidimensional arrays of symbols, it should be the same, though. *)
+
+(* TODO: remove len, so that it agrees with paper *)
 let assign_len lvalue : transformer =
   let n = match lvalue with | Ram.Var x | Ram.Arr (x, _) -> x in
   let loop = fresh "lenLoop" in
@@ -601,7 +605,7 @@ let assign_constarr vs w : transformer =
       & for_each_symbol (array_left (n - i)) end_mark
           ( insertOnRight target_mark
           & eraseBitsAfter (left aux0)
-          & copy (right aux0) (left auxI) (right auxI)
+          & copy_var (right aux0) auxI
           & removeMarkAndGoLeft target_mark
           & r ) )
   in
@@ -613,7 +617,7 @@ let assign_constarr vs w : transformer =
   & goToMark begin_mark
   & for_each_symbol (array_left 0) end_mark
     ( insertOnRight target_mark
-    & copy target_mark (left w) (right w)
+    & copy_var target_mark w
     & removeMarkAndGoRight target_mark )
   & removeMarkAndGoRight begin_mark
   & removeMarkAndGoRight end_mark
@@ -638,8 +642,7 @@ let assign_constsym s : transformer =
 let assign value : transformer =
   let rm = removeMarkAndGoRight target_mark in
   match value with
-  | Ram.L (Ram.Var v) -> (assign_var v & rm)
-  | Ram.L (Ram.Arr (a, vs)) -> (assign_arr a vs & rm)
+  | Ram.L l -> (assign_lvalue l & rm)
   | Ram.R (Ram.Len l) -> (assign_len l & rm)
   | Ram.R (Ram.ConstArr (vs, w)) -> (assign_constarr vs w & rm)
   | Ram.R (Ram.ConstNum n) -> (assign_constnum n & rm)
