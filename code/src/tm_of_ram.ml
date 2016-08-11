@@ -523,12 +523,14 @@ let allocate_variables vs : transformer =
 
 
 let markArr mark a vs : transformer =
+  let n = List.length vs in
   let index i v =
-    repeat (left v)
+    let body =
       ( deleteAndGoRight mark
-      & goRightTo (array_left i)
+      & goRightTo (array_left (n - i - 1))
       & insertOnRight mark
       & goRight ) in
+    ( body & repeat (left v) body ) in
   ( goToMark (left a)
   & insertOnRight mark
   & goRight
