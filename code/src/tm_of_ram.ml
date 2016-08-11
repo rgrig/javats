@@ -12,17 +12,18 @@ module T = TuringMachine
 let condition_lhs = "conditionLhs"
 let condition_rhs = "conditionRhs"
 
-let left = sprintf "left%s"
-let right = sprintf "right%s"
-let source_mark = "sourceMark"
-let target_mark = "targetMark"
-let begin_mark = "markBegin"
-let end_mark = "markEnd"
-let repeat_mark = "markRepeat"
-let condition_lhs_mark = "conditionLhsMark"
-let condition_rhs_mark = "conditionRhsMark"
-let array_left i = sprintf "markArrayLeft%d" i
-let array_right i = sprintf "markArrayRight%d" i
+(* Marks must start with "Mark"; see [isMark] *)
+let left = sprintf "MarkLeft%s"
+let right = sprintf "MarkRight%s"
+let source_mark = "MarkSource"
+let target_mark = "MarkTarget"
+let begin_mark = "MarkBegin"
+let end_mark = "MarkEnd"
+let repeat_mark = "MarkRepeat"
+let condition_lhs_mark = "MarkCondLhs"
+let condition_rhs_mark = "MarkCondRhs"
+let array_left i = sprintf "MarkALeft%d" i
+let array_right i = sprintf "MarkARight%d" i
 
 
 let stuck_state = "stuckState"
@@ -66,7 +67,7 @@ let add_alphabet tm ram =
   let letters = List.fold_right (add right) ram.Ram.ram_declarations letters in
   let letters =
     List.fold_right StringSet.add
-      [ left "input"; right "input"
+      [ left Ram.input; right Ram.input; array_left 0; array_right 0
       ; "b0"; "b1"
       ; source_mark; target_mark; begin_mark; end_mark
       ; repeat_mark
@@ -332,11 +333,16 @@ let desugar_array { Ram.ram_declarations; ram_body } =
   let ram_declarations = all_aux () @ ram_declarations in
   { Ram.ram_declarations; ram_body = ram_body }
 
+let add_special_variables { Ram.ram_declarations; ram_body } =
+  let ram_declarations = [ Ram.input; Ram.n ] @ ram_declarations in
+  { Ram.ram_declarations; ram_body }
+
 let desugar_ram =
   desugar_while
   @> desugar_match
   @> desugar_condition
   @> desugar_array
+  @> add_special_variables
 
 let get_state_of_label { Ram.ram_declarations; ram_body } =
   let rec command x acc = match x with
@@ -379,6 +385,12 @@ let isBit l =
 
 let ifIsBit : branch =
   ifP isBit
+
+let isMark =
+  starts_with "Mark"
+
+let ifIsMark : branch =
+  ifP isMark
 
 let yes_branch (t : transformer) : transformer2
 = fun ({ yes_branch; no_branch }, tm) ->
@@ -428,7 +440,7 @@ let deleteBit : transformer =
 
 (* TODO: Optimize. *)
 let goToMark mark : transformer =
-  ( goLeftTo (left "input")
+  ( goLeftTo (left Ram.input)
   & goRightTo mark )
 
 let removeMarkAndGoLeft mark : transformer =
@@ -508,7 +520,7 @@ let allocate_variables vs : transformer =
     & goRight
     & write (right v) ) in
   let loop = "loopInputInit" in
-  ( write (left "input")
+  ( write (left Ram.input)
   & changeToState loop
   & goRight
   & ifEqual T.hash_letter
@@ -517,7 +529,7 @@ let allocate_variables vs : transformer =
       & insertOnRight (array_right 0)
       & goRight )
     & yes_branch
-      ( write (right "input") )
+      ( write (right Ram.input) )
   & pickYes loop
   & seqs (List.map init vs) )
 
@@ -544,13 +556,12 @@ let markLvalue mark lvalue : transformer = match lvalue with
   | Ram.Var v -> markVar mark v
   | Ram.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
 
-let eraseBitsAfter mark : transformer = fun x ->
-  let is_bit l = l = "b0" || l = "b1" in
-  let loop = fresh "eraseBitsLoop" in
+let eraseNonmarksAfter mark : transformer = fun x ->
+  let loop = fresh "LoopErase" in
   ( goToMark mark
   & goRight
   & changeToState loop
-  & maybeDelete is_bit (not @< is_bit)
+  & maybeDelete (not @< isMark) isMark
   & pickNo loop )
   x
 
@@ -621,7 +632,7 @@ let assign_constarr vs w : transformer =
       ( goToMark begin_mark
       & for_each_symbol (array_left (n - i)) end_mark
           ( insertOnRight target_mark
-          & eraseBitsAfter (left aux0)
+          & eraseNonmarksAfter (left aux0)
           & copy_var (right aux0) auxI
           & removeMarkAndGoLeft target_mark
           & r ) )
@@ -652,7 +663,8 @@ let assign_constnum n : transformer =
   & seqs do_inserts )
 
 let assign_constsym s : transformer =
-  fun _ -> failwith "todo assign_constsym (ooeugkskll)"
+  ( goToMark target_mark
+  & insertOnRight s )
 
 (* Replaces [target_mark] by [value]. *)
 let assign value : transformer =
@@ -666,7 +678,7 @@ let assign value : transformer =
 
 let convert_assignment left right : transformer =
   ( markLvalue target_mark left
-  & eraseBitsAfter target_mark
+  & eraseNonmarksAfter target_mark
   & assign right )
 
 let branch_on_cmp v1 rel v2 : branch = fun x ->

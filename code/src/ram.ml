@@ -57,6 +57,7 @@ let rec pp_type f = function
   | TBool -> fprintf f "bool"
 
 let input = "input"
+let n = "n"
 
 (* TODO: check for repeated labels; check that goto labels exist *)
 let check { ram_declarations; ram_body } =
@@ -113,12 +114,20 @@ let check { ram_declarations; ram_body } =
   and value t = function
     | L l -> lvalue t l
     | R r -> rvalue t r in
-  let command = function
+  let rec condition = function
+    | CondAtom (v1, _, v2) -> let t = fresh_tv () in value t v1; value t v2
+    | CondOp (b1, _, b2) -> condition b1; condition b2 in
+  let rec command = function
+    | CmdLabel _ -> failwith "todo typecheck label (cdjjzosvnn)"
+    | CmdGoto _ -> failwith "todo typecheck goto (hwrlyvyhtx)"
     | CmdAssignment (l, r) -> let t = fresh_tv () in lvalue t l; value t r
+    | CmdIf (b, ys, ns) -> condition b; body ys; body ns
+    | CmdWhile (b, ys) -> condition b; body ys
+    | CmdMatch (b, ys) -> failwith "todo typecheck match (edvnddeizy)"
     | CmdInc l | CmdDec l -> lvalue TNat l
-    (* TODO: handle other commands, such as CmdIf *)
-    | _ -> () in
-  List.iter command ram_body
+    | CmdHalt -> ()
+  and body cs = List.iter command cs in
+  body ram_body
 
 let rec pp_lvalue f = function
   | Var v -> fprintf f "%s" v

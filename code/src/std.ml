@@ -38,6 +38,11 @@ let fresh =
 let c1 r _ = r
 let c2 r _ _ = r
 
+(* TODO: switch to String.equal, after >= 4.03.1; or just do it fast without sub *)
+let starts_with s t =
+  try s = (String.sub t 0 (String.length s))
+  with Invalid_argument _ -> false
+
 module StringMap = Map.Make (String)
 module StringSet = Set.Make (String)
 
