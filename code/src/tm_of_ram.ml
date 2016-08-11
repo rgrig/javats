@@ -28,11 +28,20 @@ let array_right i = sprintf "markArrayRight%d" i
 let stuck_state = "stuckState"
 
 let add_alphabet tm ram =
+  let add f x = StringSet.add @@ f x in
+  let rec indices n vs acc = match vs with
+    | [] -> acc
+    | _ :: vs ->
+        indices (n + 1) vs
+        @@ add array_left n @@ add array_right n
+        @@ acc in
   let rec rvalue v acc = match v with
-    | Ram.ConstArr (_, w) -> value w @@ acc
+    | Ram.ConstArr (vs, w) -> indices 0 vs @@ value w @@ acc
     | Ram.ConstSym x -> StringSet.add x @@ acc
     | _ -> acc
-  and lvalue _ acc = acc
+  and lvalue v acc = match v with
+    | Ram.Arr (_, vs) -> indices 0 vs @@ acc
+    | _ -> acc
   and value v acc = match v with
     | Ram.L v -> lvalue v acc
     | Ram.R v -> rvalue v acc in
@@ -52,7 +61,6 @@ let add_alphabet tm ram =
     | _ -> acc
   and branch (v, cs) acc =
     value v @@ List.fold_right command cs @@ acc in
-  let add f x = StringSet.add @@ f x in
   let letters = List.fold_right command ram.Ram.ram_body StringSet.empty in
   let letters = List.fold_right (add left) ram.Ram.ram_declarations letters in
   let letters = List.fold_right (add right) ram.Ram.ram_declarations letters in
@@ -63,7 +71,6 @@ let add_alphabet tm ram =
       ; source_mark; target_mark; begin_mark; end_mark
       ; repeat_mark
       ; condition_lhs_mark; condition_rhs_mark
-      (* XXX add array marks *)
       ; T.hash_letter ]
       letters in
   { tm with T.alphabet = StringSet.elements letters }
@@ -633,12 +640,11 @@ let assign_constarr vs w : transformer =
 let assign_constnum n : transformer =
   assert (n >= 0);
   let rec bits bs n = if n = 0 then bs else bits (n mod 2 :: bs) (n / 2) in
-  let bs = if n = 0 then [0] else bits [] n in
   let insert = function
     | 0 -> insertOnRight "b0"
     | 1 -> insertOnRight "b1"
     | _ -> failwith "INTERNAL (eijyhgtwgw)" in
-  let do_inserts = List.map insert bs in
+  let do_inserts = List.map insert @@ bits [] n in
   ( goToMark target_mark
   & seqs do_inserts )
 
