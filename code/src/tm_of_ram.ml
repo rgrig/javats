@@ -484,6 +484,7 @@ let repeat counter_mark (body : transformer) : transformer = fun x ->
   & goRight
   & decrement
   & both_branches ( removeMarkAndGoRight repeat_mark )
+  & yes_branch body
   & pickNo loop )
   x
 
