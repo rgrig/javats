@@ -5,6 +5,8 @@ module T = TuringMachine
 
 exception E of string
 
+let verbose = ref false
+
 let read_tape () =
   let rec loop ls =
     let s = Scanf.scanf "%s " (fun x -> x) in
@@ -28,12 +30,13 @@ let interpret fn =
     let a = (new_state, new_letters, movement) in
     Hashtbl.add delta g a in
   List.iter register_transition tm.T.transitions;
-  let pp_config q ls h rs =
+  let pp_config q ls h rs = if !verbose then begin
     printf "@[%30s: %a <%s> %a@]@\n"
       q
       (pp_list_sep " " pp_string) (List.rev ls)
       h
-      (pp_list_sep " " pp_string) rs in
+      (pp_list_sep " " pp_string) rs
+  end in
   let last_state = ref "<NOT_STARTED>" in
   let last_letter = ref "<NO_LETTER_SEEN>" in
   let rec loop q ls h rs =
@@ -65,8 +68,7 @@ let interpret fn =
     printf "@[STUCK (%s, %s)@]@\n" !last_state !last_letter
 
 let () =
-  if Array.length Sys.argv <> 2 then
-    printf "@[usage: echo \"TAPE\" | %s TM@." Sys.argv.(0)
-  else
-    interpret Sys.argv.(1)
-
+  let options = [ "-v", Arg.Set verbose, "verbose" ] in
+  let usage = sprintf "usage: echo \"TAPE\" | %s [OPT] TMFILES" Sys.argv.(0) in
+  if Array.length Sys.argv < 2 then printf "@[%s@]@\n" usage
+  else Arg.parse options interpret usage
