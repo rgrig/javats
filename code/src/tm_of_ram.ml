@@ -333,16 +333,11 @@ let desugar_array { Ram.ram_declarations; ram_body } =
   let ram_declarations = all_aux () @ ram_declarations in
   { Ram.ram_declarations; ram_body = ram_body }
 
-let add_special_variables { Ram.ram_declarations; ram_body } =
-  let ram_declarations = [ Ram.input; Ram.n ] @ ram_declarations in
-  { Ram.ram_declarations; ram_body }
-
 let desugar_ram =
   desugar_while
   @> desugar_match
   @> desugar_condition
   @> desugar_array
-  @> add_special_variables
 
 let get_state_of_label { Ram.ram_declarations; ram_body } =
   let rec command x acc = match x with

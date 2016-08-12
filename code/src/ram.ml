@@ -66,6 +66,15 @@ let check { ram_declarations; ram_body } =
     raise (Error (flush_str_formatter ())) in
   let undecl x =
     raise (Error ("undeclared "^x)) in
+  let labels_declared = ref [] in
+  let labels_used = ref [] in
+  let register x xs = xs := x :: !xs in
+  let check_labels () =
+    let ds = StringSet.of_list !labels_declared in
+    if StringSet.cardinal ds < List.length !labels_declared then
+      raise (Error "there are repeated labels");
+    let bs = StringSet.diff (StringSet.of_list !labels_used) ds in
+    StringSet.iter undecl bs in
   let fresh_tv () = TVar (fresh "a") in
   let boss = Hashtbl.create 101 in
   let rec rep t =
@@ -118,8 +127,8 @@ let check { ram_declarations; ram_body } =
     | CondAtom (v1, _, v2) -> let t = fresh_tv () in value t v1; value t v2
     | CondOp (b1, _, b2) -> condition b1; condition b2 in
   let rec command = function
-    | CmdLabel _ -> failwith "todo typecheck label (cdjjzosvnn)"
-    | CmdGoto _ -> failwith "todo typecheck goto (hwrlyvyhtx)"
+    | CmdLabel l -> register l labels_declared
+    | CmdGoto l -> register l labels_used
     | CmdAssignment (l, r) -> let t = fresh_tv () in lvalue t l; value t r
     | CmdIf (b, ys, ns) -> condition b; body ys; body ns
     | CmdWhile (b, ys) -> condition b; body ys
@@ -127,7 +136,8 @@ let check { ram_declarations; ram_body } =
     | CmdInc l | CmdDec l -> lvalue TNat l
     | CmdHalt -> ()
   and body cs = List.iter command cs in
-  body ram_body
+  body ram_body;
+  check_labels ()
 
 let rec pp_lvalue f = function
   | Var v -> fprintf f "%s" v

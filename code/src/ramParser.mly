@@ -48,7 +48,8 @@ machine:
     xs=loption(variables_declaration)
     cs=body
     EOF
-      {{ R.ram_declarations = xs; ram_body = cs }}
+      { { R.ram_declarations = Ram.input :: Ram.n :: xs
+        ; ram_body = cs } }
 ;
 
 variables_declaration:
