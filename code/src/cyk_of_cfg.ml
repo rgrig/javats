@@ -50,8 +50,7 @@ let pp_check get_id f starts =
 
 let pp_cnf id_of_nt f cnf =
   let get_id = Hashtbl.find id_of_nt in
-  fprintf f "@\nvar i, ii, iLim, j, jj, k, n, cyk";
-  fprintf f "@\nn := len(input)";
+  fprintf f "@\nvar i, ii, iLim, j, jj, k, cyk";
   if cnf.Cfg.cnf_has_emptyword then
     fprintf f "@\nif n == 0 { halt }";
   fprintf f "@\ncyk := array[n,n,%d](0)" (Hashtbl.length id_of_nt);

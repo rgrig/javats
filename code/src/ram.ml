@@ -66,14 +66,21 @@ let check { ram_declarations; ram_body } =
     raise (Error (flush_str_formatter ())) in
   let undecl x =
     raise (Error ("undeclared "^x)) in
+  let check_repeats category xs =
+    let ys = StringSet.of_list xs in
+    if StringSet.cardinal ys < List.length xs then begin
+      fprintf str_formatter "repeated %s (%a)"
+        category (pp_list_sep " " pp_string) xs;
+      raise (Error (flush_str_formatter ()))
+    end in
   let labels_declared = ref [] in
   let labels_used = ref [] in
   let register x xs = xs := x :: !xs in
   let check_labels () =
+    check_repeats "labels" !labels_declared;
     let ds = StringSet.of_list !labels_declared in
-    if StringSet.cardinal ds < List.length !labels_declared then
-      raise (Error "there are repeated labels");
-    let bs = StringSet.diff (StringSet.of_list !labels_used) ds in
+    let us = StringSet.of_list !labels_used in
+    let bs = StringSet.diff us ds in
     StringSet.iter undecl bs in
   let fresh_tv () = TVar (fresh "a") in
   let boss = Hashtbl.create 101 in
@@ -132,10 +139,14 @@ let check { ram_declarations; ram_body } =
     | CmdAssignment (l, r) -> let t = fresh_tv () in lvalue t l; value t r
     | CmdIf (b, ys, ns) -> condition b; body ys; body ns
     | CmdWhile (b, ys) -> condition b; body ys
-    | CmdMatch (b, ys) -> failwith "todo typecheck match (edvnddeizy)"
+    | CmdMatch (b, ys) ->
+        let t = fresh_tv () in
+        let branch (v, cs) = value t v; body cs in
+        value t b; List.iter branch ys
     | CmdInc l | CmdDec l -> lvalue TNat l
     | CmdHalt -> ()
   and body cs = List.iter command cs in
+  check_repeats "variables" ram_declarations;
   body ram_body;
   check_labels ()
 

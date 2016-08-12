@@ -59,6 +59,7 @@ let interpret fn =
           (match nhs with [h] -> loop nq ls h rs | _ -> assert false)
       | T.Goto mark -> todo ()
     end in
+  (* TODO: pattern match on exception instead of this ugly thing *)
   try loop T.start_state [] T.hash_letter tape
   with Not_found ->
     printf "@[STUCK (%s, %s)@]@\n" !last_state !last_letter

@@ -1,11 +1,11 @@
-var n, a0, a1, a2, a3
-n := 3
+var m, a0, a1, a2, a3
+m := 3
 a0 := 0
 a1 := 0
 a2 := 0
 a3 := 1
-eval: if a0 != 0 { --a0 ++n goto eval }
-l1: if a1 != 0 { --a1 a0:=n ++a0 goto eval }
-l2: if a2 != 0 { --a2 a1:=n ++a1 goto eval }
-l3: if a3 != 0 { --a3 a2:=n ++a2 goto eval }
+eval: if a0 != 0 { --a0 ++m goto eval }
+l1: if a1 != 0 { --a1 a0:=m ++a0 goto eval }
+l2: if a2 != 0 { --a2 a1:=m ++a1 goto eval }
+l3: if a3 != 0 { --a3 a2:=m ++a2 goto eval }
 halt

@@ -1,9 +1,9 @@
-var n, a0, a1, a2
-n := 2
+var m, a0, a1, a2
+m := 2
 a0 := 0
 a1 := 0
 a2 := 1
-eval: if a0 != 0 { --a0 ++n goto eval }
-l1: if a1 != 0 { --a1 a0:=n ++a0 goto eval }
-l2: if a2 != 0 { --a2 a1:=n ++a1 goto eval }
-if n == 23 { halt }
+eval: if a0 != 0 { --a0 ++m goto eval }
+l1: if a1 != 0 { --a1 a0:=m ++a0 goto eval }
+l2: if a2 != 0 { --a2 a1:=m ++a1 goto eval }
+if m == 23 { halt }
