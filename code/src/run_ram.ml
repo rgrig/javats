@@ -48,6 +48,7 @@ let interpret fn =
   List.iter mem_init ram.Ram.ram_declarations;
   let ss = Array.of_list @@ List.map (fun x -> VSym x) @@ read_input () in
   Hashtbl.replace memory Ram.input (VArr ([Array.length ss], ss));
+  Hashtbl.replace memory Ram.n (VNat (Array.length ss));
   let aindex dimensions indices =
     let pp f x = fprintf f " %d" x in
     if debug then printf "@[aindex%a@]@\n" (pp_list pp) indices;
@@ -71,18 +72,12 @@ let interpret fn =
     collect [] ram.Ram.ram_body;
     Hashtbl.find bbl
   in
-  let len = function
-    | VArr (d :: _, _) -> VNat d
-    | _ -> todo ()
-    (* consider droping the len function, and introducing a special variable *)
-  in
   let rec eval = function
     | Ram.L (Ram.Var x) -> read x
     | Ram.L (Ram.Arr (x, es)) ->
         let vs = List.map nat @@ List.map eval @@ es in
         let ds, a = arr (read x) in
         a.(aindex ds vs)
-    | Ram.R (Ram.Len l) -> len @@ eval @@ Ram.L l
     | Ram.R (Ram.ConstArr (es, d)) ->
         let vs = List.map nat @@ List.map eval @@ es in
         let size = List.fold_left ( * ) 1 vs in

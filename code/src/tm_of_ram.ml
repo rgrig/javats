@@ -292,8 +292,6 @@ let desugar_array { Ram.ram_declarations; ram_body } =
         (Ram.Arr (a, vs), pre)
     | l -> (l, pre)
   and rvalue (r, pre) = match r with
-    | Ram.Len l ->
-        let l, pre = lvalue (l, pre) in (Ram.Len l, pre)
     | Ram.ConstArr (vs, w) ->
         let vs, pre = mapm pluck_value (vs, pre) in
         let w, pre = pluck_value (w, pre) in
@@ -481,7 +479,6 @@ let decrement : branch =
       & no_branch ( goLeft & deleteBit )
     & join ) )
 
-(* XXX where can be reused? *)
 (* WARNING: Cannot be nested, because of repeat_mark. *)
 let repeat counter_mark (body : transformer) : transformer = fun x ->
   let loop = fresh "loopRepeat" in
@@ -508,25 +505,38 @@ let for_each_symbol symbol end_symbol (body : transformer) : transformer =
   x
 
 
-let allocate_variables vs : transformer =
+let allocate_variables vs : transformer = fun x ->
+  let special v = List.mem v [Ram.input; Ram.n] in
+  let vs = List.filter (not @< special) vs in
   let init v : transformer =
     ( goRight
     & write (left v)
     & goRight
     & write (right v) ) in
-  let loop = "loopInputInit" in
+  let loop = fresh "loopInit" in
   ( write (left Ram.input)
+  & insertOnRight (array_right 0) (* will be removed *)
+  & goRightTo T.hash_letter
+  & write (right Ram.input) & goRight
+  & write (left Ram.n) & goRight
+  & write (right Ram.n)
   & changeToState loop
+  & goLeftTo (array_right 0)
   & goRight
-  & ifEqual T.hash_letter
+  & ifEqual (right Ram.input)
     & no_branch
       ( insertOnLeft (array_left 0)
       & insertOnRight (array_right 0)
-      & goRight )
-    & yes_branch
-      ( write (right Ram.input) )
+      & goRightTo (left Ram.n)
+      & goRight
+      & increment )
   & pickYes loop
+  & goLeftTo (left Ram.input)
+  & goRight
+  & deleteAndGoRight (array_right 0)
+  & goRightTo (right Ram.n)
   & seqs (List.map init vs) )
+  x
 
 
 let markArr mark a vs : transformer =
@@ -591,26 +601,6 @@ let assign_lvalue source =
   & copy target_mark source_mark end_mark )
 
 
-(* TODO: remove len, so that it agrees with paper *)
-let assign_len lvalue : transformer = fun x ->
-  let n = match lvalue with | Ram.Var x | Ram.Arr (x, _) -> x in
-  let loop = fresh "lenLoop" in
-  ( goToMark target_mark
-  & insertOnRight "b0"
-  & goToMark (left n)
-  & insertOnRight source_mark
-  & goRight
-  & changeToState loop
-  & deleteAndGoRight source_mark
-  & ifEqual (right n)
-  & no_branch
-    ( insertOnRight source_mark
-    & removeMarkAndGoRight target_mark
-    & increment
-    & goToMark source_mark )
-  & pickYes loop )
-  x
-
 let assign_constarr vs w : transformer =
   let n = List.length vs in
   let vs = List.map var_of_value vs in
@@ -666,7 +656,6 @@ let assign value : transformer =
   let rm = removeMarkAndGoRight target_mark in
   match value with
   | Ram.L l -> (assign_lvalue l & rm)
-  | Ram.R (Ram.Len l) -> (assign_len l & rm)
   | Ram.R (Ram.ConstArr (vs, w)) -> (assign_constarr vs w & rm)
   | Ram.R (Ram.ConstNum n) -> (assign_constnum n & rm)
   | Ram.R (Ram.ConstSym s) -> (assign_constsym s & rm)

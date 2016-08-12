@@ -11,7 +11,6 @@
       ; "halt", HALT
       ; "if", IF
       ; "inc", INC
-      ; "len", LEN
       ; "match", MATCH
       ; "var", VAR
       ; "while", WHILE ];

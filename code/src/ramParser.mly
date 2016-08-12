@@ -26,7 +26,6 @@
 %token LB
 %token LC
 %token LP
-%token LEN
 %token MATCH
 %token NEQ
 %token OR
@@ -82,8 +81,7 @@ lvalue:
 ;
 
 rvalue:
-    LEN LP l=lvalue RP { R.Len l }
-  | ARRAY LB xs=separated_nonempty_list(COMMA, value) RB LP d=value RP
+    ARRAY LB xs=separated_nonempty_list(COMMA, value) RB LP d=value RP
       { R.ConstArr (xs, d) }
   | x=NUM { R.ConstNum x }
   | x=SYM { R.ConstSym x }

@@ -9,7 +9,6 @@ type lvalue =
   | Arr of identifier * value list
 
 and rvalue =
-  | Len of lvalue (* TODO: remove; introduce special var n == len(input) *)
   | ConstArr of value list * value (* sizes, then init value *)
   | ConstNum of int
   | ConstSym of string
@@ -115,9 +114,6 @@ let check { ram_declarations; ram_body } =
         id (TArr (List.length vs, t)) x;
         List.iter (value TNat) vs
   and rvalue t = function
-    | Len l ->
-        set t TNat;
-        lvalue (fresh_tv ()) l
     | ConstArr (vs, w) ->
         let tt = fresh_tv () in
         set t (TArr (List.length vs, tt));
@@ -155,8 +151,6 @@ let rec pp_lvalue f = function
   | Arr (a, vs) -> fprintf f "%s[%a]" a (pp_list_sep "," pp_value) vs
 
 and pp_rvalue f = function
-  | Len l ->
-      fprintf f "len(%a)" pp_lvalue l
   | ConstArr (vs, w) ->
       fprintf f "array[%a](%a)" (pp_list_sep "," pp_value) vs pp_value w
   | ConstNum n ->
