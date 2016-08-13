@@ -1,0 +1,28 @@
+% use pdflatex --jobname arch-1 arch
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\pgfrealjobname{arch}
+\begin{document}
+\definecolor{darkbrown}{rgb}{0.5,0,0}
+\beginpgfgraphicnamed{arch-1}
+\begin{tikzpicture}[outer sep=3pt,node distance=5mm]
+\tikzset{common/.style={draw,rectangle,minimum width=6em,minimum height=4ex}}
+\tikzset{data/.style={common,fill=blue!10}}
+\tikzset{code/.style={common,rounded corners=1mm,fill=yellow}}
+\node[data] (d-0) {CFG};
+\node[code] (c-0) [below=of d-0] {{\tt cyk\_of\_cfg}};
+\node[data] (d-1) [below=of c-0] {Simper};
+\node[code] (c-1) [below=of d-1] {{\tt tm\_of\_ram}};
+\node[data] (d-2) [below=of c-1] {TM};
+\node[code] (c-2) [below=of d-2] {{\tt java\_of\_tm}};
+\node[data] (d-3) [below=of c-2] {Java};
+\node[code] (c-3) [right=of d-1] {{\tt run\_ram}};
+\node[code] (c-4) [right=of d-2] {{\tt run\_tm}};
+\node[code] (c-5) [right=of d-3] {{\tt javac}};
+\foreach \x/\y in {d-0/c-0,c-0/d-1,d-1/c-1,c-1/d-2,d-2/c-2,c-2/d-3,d-1/c-3,d-2/c-4,d-3/c-5} {
+  \draw[->,thick] (\x)--(\y);
+}
+\end{tikzpicture}
+\endpgfgraphicnamed
+\end{document}
