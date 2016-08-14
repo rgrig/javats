@@ -1,3 +1,13 @@
+<script type='text/x-mathjax-config'>
+       MathJax.Hub.Config({
+         tex2jax: {
+          inlineMath: [ ['$','$'], ["\\(","\\)"] ],
+        processEscapes: true
+       }});</script>
+<script src='http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML-full.js' type='text/javascript'></script>
+
+
+
 <html>
 <head><title>Java Generics are Turing Complete</title></head>
 <body>
@@ -6,17 +16,126 @@ This page contains material that supplements the article
   [Grigore, <i>Java Generics are Turing Complete</i>,
   <a href="http://arxiv.org/abs/1605.05274">arXiv</a>].
 
+<h3>Overview</h3>
+
 <p>
 Several programs are included, and they fit together as follows:
 
 <p>
 <img src="arch-1.png"/>
 
+<p>
+The data formats are as follows:
+
+<ul>
+<li>CFG: <b>c</b>ontext <b>f</b>ree <b>g</b>rammar
+<li>Simper: <b>simp</b>le <b>imper</b>ative programming language
+<li>TM: <b>T</b>uring <b>m</b>achine
+</ul>
+
+<p>
+The programs <tt>run_simper</tt> and <tt>run_tm</tt> are interpreters,
+  meant to be used for testing.
+The program <tt>javac</tt> is meant to be a compiler,
+  but we use it here as an interpreter.
+The program <tt>cyk_of_cfg</tt> is a parser generator.
+The programs <tt>tm_of_simper</tt> and <tt>java_of_tm</tt> are compilers.
+
+<p>
+To run <tt>javac</tt>,
+  <a href="http://www.google.com/search?q=install+java&btnI">install Java</a>,
+  and proceed as usual.
+To run any of the other programs,
+  <a href="http://www.google.com/search?q=install+docker&btnI">install Docker</a>,
+  and then type
+
+<pre>
+  docker run rgrig/javats PROGRAM
+</pre>
+
+<p>
+replacing PROGRAM with one of
+  <tt>cyk_of_cfg</tt>,
+  <tt>tm_of_simper</tt>,
+  <tt>java_of_tm</tt>,
+  <tt>run_simper</tt> or
+  <tt>run_tm</tt>.
+
+
+<h3>Example: Counting in Binary</h3>
+
+<p>
+TODO
+
+<h3>Example: Computing Ackermann</h3>
+
+<p>
+TODO
+
+<h3>Example: Is Set Theory Consistent?</h3>
+
+<p>
+TODO
+
+<h3>Example: Recognizing Palindromes</h3>
+
+<p>
+TODO
+
+<h3>Example: Recognizing an Inherently Ambiguous Language</h3>
+
+<p>
+TODO
+
+<h3>Details: Syntax of CFG</h3>
+
+<h3>Details: Syntax of Simper</h3>
+
+<h3>Details: Syntax of TM</h3>
+
+<h3>Source Code</h3>
+
+<p>
+The paper contains two theorems.
+Their proofs can be paraphrased as follows.
+
+<p>
+<b>Theorem 1.</b>
+It is undecidable whether $t$ is a subtype of $t'$ according to a given class table.
+
+<p><i>Proof.</i> See <tt>java_of_tm.ml</tt>.
+
+<p>
+<b>Theorem 6.</b>
+Given is a context free grammar $G$
+  that describes a language ${\cal L}\subseteq\Sigma^*$
+  over an alphabet of method names.
+We can construct Java class definitions, a type $T$,
+  and expressions ${\it Start}$, ${\it Stop}$ such that the code
+$$
+ T\; \ell \quad=\quad
+  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop}
+$$
+type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in {\cal L}$.
+Moreover,
+  the class definitions have size polynomial in the size of $G$,
+  and the Java code can be type-checked in time polynomial in the size of $G$.
+
+<p>
+<i>Proof.</i> See <tt>cyk_of_cfg.ml</tt> and <tt>tm_of_simper.ml</tt>,
+  in addition to <tt>java_of_tm.ml</tt>.
+
+<p>
+So, here is the source code:
+
+<ul>
+<li><a href="">javats-???.tar.bz2</a>
+</ul>
 
 <hr/>
 <p>Changelog:
 <p>
-20160813 initial version
+20160814 initial version
 
 </body>
 </html>
