@@ -1,7 +1,7 @@
 open Format
 open Std
 
-(* TODO: Update this to build a [Ram.machine], and then call [Ram.pp]. *)
+(* TODO: Update this to build a [Simper.machine], and then call [Simper.pp]. *)
 (* TODO: Update this to correspond to the paper; i.e., two loops. *)
 
 let pp_init_loop get_id f rules =

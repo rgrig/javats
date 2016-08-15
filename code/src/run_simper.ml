@@ -1,6 +1,8 @@
 open Format
 open Std
 
+module S = Simper
+
 let debug = true
 
 type value =
@@ -37,18 +39,18 @@ let read_input () =
   r
 
 let interpret fn =
-  let ram = Helper.parse_ram fn in
-  Ram.check ram;
+  let ram = Helper.parse_simper fn in
+  S.check ram;
   let memory = Hashtbl.create 101 in
   let mem_init x = Hashtbl.replace memory x (VNat 0) in
   let read x =
     if debug then printf "@[read %s@]@\n" x;
     try Hashtbl.find memory x
     with Not_found -> failwith ("INTERNAL: "^x^" not in memory") in
-  List.iter mem_init ram.Ram.ram_declarations;
+  List.iter mem_init ram.S.ram_declarations;
   let ss = Array.of_list @@ List.map (fun x -> VSym x) @@ read_input () in
-  Hashtbl.replace memory Ram.input (VArr ([Array.length ss], ss));
-  Hashtbl.replace memory Ram.n (VNat (Array.length ss));
+  Hashtbl.replace memory S.input (VArr ([Array.length ss], ss));
+  Hashtbl.replace memory S.n (VNat (Array.length ss));
   let aindex dimensions indices =
     let pp f x = fprintf f " %d" x in
     if debug then printf "@[aindex%a@]@\n" (pp_list pp) indices;
@@ -60,43 +62,43 @@ let interpret fn =
     let bbl = Hashtbl.create 101 in
     let rec collect zs = function
       | [] -> ()
-      | Ram.CmdLabel l :: cs -> Hashtbl.add bbl l (cs @ zs)
-      | Ram.CmdIf (_, ys, ns) :: ds ->
+      | S.CmdLabel l :: cs -> Hashtbl.add bbl l (cs @ zs)
+      | S.CmdIf (_, ys, ns) :: ds ->
           collect (ds @ zs) ys;
           collect (ds @ zs) ns;
           collect zs ds
-      | (Ram.CmdWhile (_, cs) :: ds) as es -> collect (es @ zs) cs; collect zs ds
-      | Ram.CmdSwitch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
+      | (S.CmdWhile (_, cs) :: ds) as es -> collect (es @ zs) cs; collect zs ds
+      | S.CmdSwitch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
       | _ :: cs -> collect zs cs
     and collect_branch zs (_, cs) = collect zs cs in
-    collect [] ram.Ram.ram_body;
+    collect [] ram.S.ram_body;
     Hashtbl.find bbl
   in
   let rec eval = function
-    | Ram.L (Ram.Var x) -> read x
-    | Ram.L (Ram.Arr (x, es)) ->
+    | S.L (S.Var x) -> read x
+    | S.L (S.Arr (x, es)) ->
         let vs = List.map nat @@ List.map eval @@ es in
         let ds, a = arr (read x) in
         a.(aindex ds vs)
-    | Ram.R (Ram.ConstArr (es, d)) ->
+    | S.R (S.ConstArr (es, d)) ->
         let vs = List.map nat @@ List.map eval @@ es in
         let size = List.fold_left ( * ) 1 vs in
         VArr (vs, Array.make size (eval d))
-    | Ram.R (Ram.ConstNum n) ->
+    | S.R (S.ConstNum n) ->
         assert (n >= 0);
         VNat n
-    | Ram.R (Ram.ConstSym s) ->
+    | S.R (S.ConstSym s) ->
         VSym s
   in
   let rec eval_cond = function
-    | Ram.CondAtom (a, Ram.PredEq, b) ->
+    | S.CondAtom (a, S.PredEq, b) ->
         let va, vb = eval a, eval b in
         let r = va = vb in
         if debug then printf "@[Equal? %a %a %b@]@\n" pp_value va pp_value vb r;
         r
-    | Ram.CondAtom (a, Ram.PredNeq, b) -> eval a <> eval b
-    | Ram.CondOp (a, Ram.OpOr, b) -> eval_cond a || eval_cond b
-    | Ram.CondOp (a, Ram.OpAnd, b) -> eval_cond a && eval_cond b in
+    | S.CondAtom (a, S.PredNeq, b) -> eval a <> eval b
+    | S.CondOp (a, S.OpOr, b) -> eval_cond a || eval_cond b
+    | S.CondOp (a, S.OpAnd, b) -> eval_cond a && eval_cond b in
   let write x v =
     if debug then printf "@[%s := %a@]@\n" x pp_value v;
     Hashtbl.replace memory x v in
@@ -125,23 +127,23 @@ let interpret fn =
     a.(i) <- VNat nv in
   let rec body = function
     | [] -> printf "STUCK@\n"
-    | Ram.CmdLabel _ :: cs ->
+    | S.CmdLabel _ :: cs ->
         body cs
-    | Ram.CmdGoto l :: _ ->
+    | S.CmdGoto l :: _ ->
         body (body_by_label l)
-    | Ram.CmdAssignment (Ram.Var x, r) :: cs ->
+    | S.CmdAssignment (S.Var x, r) :: cs ->
         write x (eval r);
         body cs
-    | Ram.CmdAssignment (Ram.Arr (x, es), r) :: cs ->
+    | S.CmdAssignment (S.Arr (x, es), r) :: cs ->
         write_arr x (List.map eval es) (eval r);
         body cs
-    | Ram.CmdIf (b, ys, ns) :: cs ->
+    | S.CmdIf (b, ys, ns) :: cs ->
         body ((if (eval_cond b) then ys else ns) @ cs)
-    | (Ram.CmdWhile (b, ys) :: cs) as ds ->
+    | (S.CmdWhile (b, ys) :: cs) as ds ->
         let y = eval_cond b in
         let cs = if y then ys @ ds else cs in
         body cs
-    | Ram.CmdSwitch (v, bs) :: cs ->
+    | S.CmdSwitch (v, bs) :: cs ->
         let vv = eval v in
         let rec go = function
           | [] -> body cs
@@ -151,21 +153,21 @@ let interpret fn =
                 printf "@[switch? %a %a %b@]@\n" pp_value vv pp_value ww (vv=ww);
               if vv = ww then body (ys @ cs) else go bs in
         go bs
-    | Ram.CmdInc (Ram.Var x) :: cs ->
+    | S.CmdInc (S.Var x) :: cs ->
         change_nat succ x;
         body cs
-    | Ram.CmdInc (Ram.Arr (x, es)) :: cs ->
+    | S.CmdInc (S.Arr (x, es)) :: cs ->
         change_arr succ x es;
         body cs
-    | Ram.CmdDec (Ram.Var x) :: cs ->
+    | S.CmdDec (S.Var x) :: cs ->
         change_nat pred x;
         body cs
-    | Ram.CmdDec (Ram.Arr (x, es)) :: cs ->
+    | S.CmdDec (S.Arr (x, es)) :: cs ->
         change_arr pred x es;
         body cs
-    | Ram.CmdHalt :: _ -> printf "HALT@\n"
+    | S.CmdHalt :: _ -> printf "HALT@\n"
   in
-  body ram.Ram.ram_body
+  body ram.S.ram_body
 
 let () =
   if Array.length Sys.argv <> 2 then

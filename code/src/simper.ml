@@ -1,3 +1,5 @@
+(* TODO: get rid of the old name, which was 'ram'; replace with 'simper' *)
+
 open Format
 open Std
 

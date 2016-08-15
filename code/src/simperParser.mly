@@ -1,9 +1,9 @@
 %{
-  module R = Ram
+  module S = Simper
 
   let mk_cond x xs =
-    let mk_atom (l, o, r) = R.CondAtom (l, o, r) in
-    let mk_op (l, o, r) = R.CondOp (l, o, r) in
+    let mk_atom (l, o, r) = S.CondAtom (l, o, r) in
+    let mk_op (l, o, r) = S.CondOp (l, o, r) in
     let rec go x = function
       | [] -> x
       | (o, y) :: ys -> mk_op (x, o, go (mk_atom y) ys) in
@@ -39,7 +39,7 @@
 %token <int> NUM
 %token <string> SYM
 
-%start <Ram.machine> machine
+%start <Simper.machine> machine
 
 %%
 
@@ -47,7 +47,7 @@ machine:
     xs=loption(variables_declaration)
     cs=body
     EOF
-      { { R.ram_declarations = Ram.input :: Ram.n :: xs
+      { { S.ram_declarations = S.input :: S.n :: xs
         ; ram_body = cs } }
 ;
 
@@ -59,37 +59,37 @@ variables_declaration:
 body: cs=command* { cs };
 
 command:
-    l=label COLON { R.CmdLabel l }
-  | GOTO l=label { R.CmdGoto l }
-  | l=lvalue GET r=value { R.CmdAssignment (l, r) }
+    l=label COLON { S.CmdLabel l }
+  | GOTO l=label { S.CmdGoto l }
+  | l=lvalue GET r=value { S.CmdAssignment (l, r) }
   | IF c=condition
     by=delimited(LC, body, RC)
     bn=loption(preceded(ELSE, delimited(LC, body, RC)))
-    { R.CmdIf (c, by, bn) }
-  | WHILE c=condition LC b=body RC { R.CmdWhile (c, b) }
-  | SWITCH v=value LC bs=switch_branch* RC { R.CmdSwitch (v, bs) }
-  | INC x=lvalue { R.CmdInc x }
-  | DEC x=lvalue { R.CmdDec x }
-  | HALT { R.CmdHalt }
+    { S.CmdIf (c, by, bn) }
+  | WHILE c=condition LC b=body RC { S.CmdWhile (c, b) }
+  | SWITCH v=value LC bs=switch_branch* RC { S.CmdSwitch (v, bs) }
+  | INC x=lvalue { S.CmdInc x }
+  | DEC x=lvalue { S.CmdDec x }
+  | HALT { S.CmdHalt }
 ;
 
 label:  l=ID { l };
 
 lvalue:
-    v=ID { R.Var v }
-  | a=ID LB xs=separated_nonempty_list(COMMA, value) RB { R.Arr (a, xs) }
+    v=ID { S.Var v }
+  | a=ID LB xs=separated_nonempty_list(COMMA, value) RB { S.Arr (a, xs) }
 ;
 
 rvalue:
     ARRAY LB xs=separated_nonempty_list(COMMA, value) RB LP d=value RP
-      { R.ConstArr (xs, d) }
-  | x=NUM { R.ConstNum x }
-  | x=SYM { R.ConstSym x }
+      { S.ConstArr (xs, d) }
+  | x=NUM { S.ConstNum x }
+  | x=SYM { S.ConstSym x }
 ;
 
 value:
-    l=lvalue { R.L l }
-  | r=rvalue { R.R r }
+    l=lvalue { S.L l }
+  | r=rvalue { S.R r }
 ;
 
 switch_branch: v=pair(value, delimited(LC, body, RC)) { v };
@@ -108,13 +108,13 @@ one_condition:
 condition_cont: v=pair(logic_op, one_condition) { v };
 
 logic_op:
-    AND { R.OpAnd }
-  | OR { R.OpOr }
+    AND { S.OpAnd }
+  | OR { S.OpOr }
 ;
 
 compare_op:
-    EQ { R.PredEq }
-  | NEQ { R.PredNeq }
+    EQ { S.PredEq }
+  | NEQ { S.PredNeq }
 ;
 
 

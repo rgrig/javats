@@ -1,6 +1,7 @@
 open Format
 open Std
 
+module S = Simper
 module T = TuringMachine
 
 (* TODO: use camelCase only for transformer/branch/join, consistently *)
@@ -37,37 +38,37 @@ let add_alphabet tm ram =
         @@ add array_left n @@ add array_right n
         @@ acc in
   let rec rvalue v acc = match v with
-    | Ram.ConstArr (vs, w) -> indices 0 vs @@ value w @@ acc
-    | Ram.ConstSym x -> StringSet.add x @@ acc
+    | S.ConstArr (vs, w) -> indices 0 vs @@ value w @@ acc
+    | S.ConstSym x -> StringSet.add x @@ acc
     | _ -> acc
   and lvalue v acc = match v with
-    | Ram.Arr (_, vs) -> indices 0 vs @@ acc
+    | S.Arr (_, vs) -> indices 0 vs @@ acc
     | _ -> acc
   and value v acc = match v with
-    | Ram.L v -> lvalue v acc
-    | Ram.R v -> rvalue v acc in
+    | S.L v -> lvalue v acc
+    | S.R v -> rvalue v acc in
   let rec condition b acc = match b with
-    | Ram.CondAtom (v1, _, v2) -> value v1 @@ value v2 @@ acc
-    | Ram.CondOp (b1, _, b2) -> condition b1 @@ condition b2 @@ acc in
+    | S.CondAtom (v1, _, v2) -> value v1 @@ value v2 @@ acc
+    | S.CondOp (b1, _, b2) -> condition b1 @@ condition b2 @@ acc in
   let rec command x acc = match x with
-    | Ram.CmdAssignment (l, v) -> lvalue l @@ value v @@ acc
-    | Ram.CmdIf (b, ys, ns) ->
+    | S.CmdAssignment (l, v) -> lvalue l @@ value v @@ acc
+    | S.CmdIf (b, ys, ns) ->
         condition b
         @@ List.fold_right command ys
         @@ List.fold_right command ns
         @@ acc
-    | Ram.CmdWhile (b, cs) -> condition b @@ List.fold_right command cs @@ acc
-    | Ram.CmdSwitch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
-    | Ram.CmdInc l | Ram.CmdDec l -> lvalue l @@ acc
+    | S.CmdWhile (b, cs) -> condition b @@ List.fold_right command cs @@ acc
+    | S.CmdSwitch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
+    | S.CmdInc l | S.CmdDec l -> lvalue l @@ acc
     | _ -> acc
   and branch (v, cs) acc =
     value v @@ List.fold_right command cs @@ acc in
-  let letters = List.fold_right command ram.Ram.ram_body StringSet.empty in
-  let letters = List.fold_right (add left) ram.Ram.ram_declarations letters in
-  let letters = List.fold_right (add right) ram.Ram.ram_declarations letters in
+  let letters = List.fold_right command ram.S.ram_body StringSet.empty in
+  let letters = List.fold_right (add left) ram.S.ram_declarations letters in
+  let letters = List.fold_right (add right) ram.S.ram_declarations letters in
   let letters =
     List.fold_right StringSet.add
-      [ left Ram.input; right Ram.input; array_left 0; array_right 0
+      [ left S.input; right S.input; array_left 0; array_right 0
       ; "b0"; "b1"
       ; source_mark; target_mark; begin_mark; end_mark
       ; repeat_mark
@@ -223,47 +224,47 @@ let rec concat_map_ram f xs =
   let body = concat_map_ram f in
   let branch (w, ys) = (w, body ys) in
   let command = function
-    | Ram.CmdIf (b, ys, ns) -> f @@ Ram.CmdIf (b, body ys, body ns)
-    | Ram.CmdWhile (b, ys) -> f @@ Ram.CmdWhile (b, body ys)
-    | Ram.CmdSwitch (v, bs) -> f @@ Ram.CmdSwitch (v, List.map branch bs)
+    | S.CmdIf (b, ys, ns) -> f @@ S.CmdIf (b, body ys, body ns)
+    | S.CmdWhile (b, ys) -> f @@ S.CmdWhile (b, body ys)
+    | S.CmdSwitch (v, bs) -> f @@ S.CmdSwitch (v, List.map branch bs)
     | c -> f c in
   List.concat @@ List.map command xs
 
 
 (* Replace CmdWhile by CmdIf, CmdGoto, CmdLabel. *)
-let desugar_while { Ram.ram_declarations; ram_body } =
+let desugar_while { S.ram_declarations; ram_body } =
   let go = function
-    | Ram.CmdWhile (b, cs) ->
+    | S.CmdWhile (b, cs) ->
         let l = fresh "whileLabel" in
-        [ Ram.CmdLabel l
-        ; Ram.CmdIf (b, cs @ [Ram.CmdGoto l], []) ]
+        [ S.CmdLabel l
+        ; S.CmdIf (b, cs @ [S.CmdGoto l], []) ]
     | c -> [c] in
-  { Ram.ram_declarations; ram_body = concat_map_ram go ram_body }
+  { S.ram_declarations; ram_body = concat_map_ram go ram_body }
 
 (* Replace CmdSwitch by CmdIf, CmdGoto, CmdLabel. *)
-let desugar_switch { Ram.ram_declarations; ram_body } =
+let desugar_switch { S.ram_declarations; ram_body } =
   let go = function
-    | Ram.CmdSwitch (v, bs) ->
+    | S.CmdSwitch (v, bs) ->
         let after = fresh "afterSwitch" in
         let f (w, cs) =
           let bl = fresh "branch" in
-          ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
-          , Ram.CmdLabel bl :: cs @ [ Ram.CmdGoto after ]) in
+          ( S.CmdIf (S.CondAtom (v, S.PredEq, w), [ S.CmdGoto bl ], [])
+          , S.CmdLabel bl :: cs @ [ S.CmdGoto after ]) in
         let xs, ys = List.split (List.map f bs) in
-        xs @ List.concat ys @ [ Ram.CmdLabel after ]
+        xs @ List.concat ys @ [ S.CmdLabel after ]
     | c -> [c] in
-  { Ram.ram_declarations; ram_body = concat_map_ram go ram_body }
+  { S.ram_declarations; ram_body = concat_map_ram go ram_body }
 
-let desugar_condition { Ram.ram_declarations; ram_body } =
+let desugar_condition { S.ram_declarations; ram_body } =
   (* Just add some auxiliaries, used later when translating CmdIf. *)
-  { Ram.ram_declarations = condition_lhs :: condition_rhs :: ram_declarations
+  { S.ram_declarations = condition_lhs :: condition_rhs :: ram_declarations
   ; ram_body }
 
 (* Ensures that arrays are only indexed by variables, and that it is safe
 to reset those variables during the access, without changing the semantics.
 This is achieved by introducing auxiliary variables.  WARNING: Resulting RAM
 does not type-check. *)
-let desugar_array { Ram.ram_declarations; ram_body } =
+let desugar_array { S.ram_declarations; ram_body } =
   let last_aux = ref 0 in
   let max_aux = ref 0 in
   let aux = sprintf "arrayAux%d" in
@@ -284,52 +285,52 @@ let desugar_array { Ram.ram_declarations; ram_body } =
     List.fold_right f xs ([], pre) in
   let rec pluck_value (v, pre) =
     let v, pre = value (v, pre) in
-    let l = Ram.Var (new_aux ()) in
-    (Ram.L l, Ram.CmdAssignment (l, v) :: pre)
+    let l = S.Var (new_aux ()) in
+    (S.L l, S.CmdAssignment (l, v) :: pre)
   and lvalue (l, pre) = match l with
-    | Ram.Arr (a, vs) ->
+    | S.Arr (a, vs) ->
         let vs, pre = mapm pluck_value (vs, pre) in
-        (Ram.Arr (a, vs), pre)
+        (S.Arr (a, vs), pre)
     | l -> (l, pre)
   and rvalue (r, pre) = match r with
-    | Ram.ConstArr (vs, w) ->
+    | S.ConstArr (vs, w) ->
         let vs, pre = mapm pluck_value (vs, pre) in
         let w, pre = pluck_value (w, pre) in
-        (Ram.ConstArr (vs, w), pre)
+        (S.ConstArr (vs, w), pre)
     | r -> (r, pre)
   and value (v, pre) = match v with
-    | Ram.L l -> let l, pre = lvalue (l, pre) in (Ram.L l, pre)
-    | Ram.R r -> let r, pre = rvalue (r, pre) in (Ram.R r, pre)
+    | S.L l -> let l, pre = lvalue (l, pre) in (S.L l, pre)
+    | S.R r -> let r, pre = rvalue (r, pre) in (S.R r, pre)
   and condition (c, pre) = match c with
-    | Ram.CondAtom (v1, op, v2) ->
+    | S.CondAtom (v1, op, v2) ->
         let v1, pre = value (v1, pre) in
         let v2, pre = value (v2, pre) in
-        (Ram.CondAtom (v1, op, v2), pre)
-    | Ram.CondOp (c1, op, c2) ->
+        (S.CondAtom (v1, op, v2), pre)
+    | S.CondOp (c1, op, c2) ->
         let c1, pre = condition (c1, pre) in
         let c2, pre = condition (c2, pre) in
-        (Ram.CondOp (c1, op, c2), pre)
+        (S.CondOp (c1, op, c2), pre)
   in
   let command = function
-    | Ram.CmdAssignment (l, v) ->
+    | S.CmdAssignment (l, v) ->
         let l, cs = lvalue (l, []) in
         let v, cs = value (v, cs) in
-        List.rev_append cs [Ram.CmdAssignment (l, v)]
-    | Ram.CmdIf (b, ys, ns) ->
+        List.rev_append cs [S.CmdAssignment (l, v)]
+    | S.CmdIf (b, ys, ns) ->
         let b, cs = condition (b, []) in
-        List.rev_append cs [Ram.CmdIf (b, ys, ns)]
-    | Ram.CmdInc l ->
+        List.rev_append cs [S.CmdIf (b, ys, ns)]
+    | S.CmdInc l ->
         let l, cs = lvalue (l, []) in
-        List.rev_append cs [Ram.CmdInc l]
-    | Ram.CmdDec l ->
+        List.rev_append cs [S.CmdInc l]
+    | S.CmdDec l ->
         let l, cs = lvalue (l, []) in
-        List.rev_append cs [Ram.CmdDec l]
-    | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (mxkbyakxpf)"
+        List.rev_append cs [S.CmdDec l]
+    | S.CmdWhile _ | S.CmdSwitch _ -> failwith "INTERNAL (mxkbyakxpf)"
     | c -> [c] in
   let command c = reset_aux (); command c in
   let ram_body = concat_map_ram command ram_body in
   let ram_declarations = all_aux () @ ram_declarations in
-  { Ram.ram_declarations; ram_body = ram_body }
+  { S.ram_declarations; ram_body = ram_body }
 
 let desugar_ram =
   desugar_while
@@ -337,16 +338,16 @@ let desugar_ram =
   @> desugar_condition
   @> desugar_array
 
-let get_state_of_label { Ram.ram_declarations; ram_body } =
+let get_state_of_label { S.ram_declarations; ram_body } =
   let rec command x acc = match x with
-    | Ram.CmdLabel l ->
+    | S.CmdLabel l ->
         assert (not (StringMap.mem l acc)); (* typechecker should catch this *)
         StringMap.add l (sprintf "label%s" l) acc
-    | Ram.CmdIf (_, ys, ns) ->
+    | S.CmdIf (_, ys, ns) ->
         List.fold_right command ys
         @@ List.fold_right command ns
         @@ acc
-    | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (yqbfcublou)"
+    | S.CmdWhile _ | S.CmdSwitch _ -> failwith "INTERNAL (yqbfcublou)"
     | _ -> acc in
   let state_of_label = List.fold_right command ram_body StringMap.empty in
   (fun l -> StringMap.find l state_of_label)
@@ -433,7 +434,7 @@ let deleteBit : transformer =
 
 (* TODO: Optimize. *)
 let goToMark mark : transformer =
-  ( goLeftTo (left Ram.input)
+  ( goLeftTo (left S.input)
   & goRightTo mark )
 
 let removeMarkAndGoLeft mark : transformer =
@@ -448,7 +449,7 @@ let freshStart : transformer = fun (_, tm) ->
   (fresh "unreachable", tm)
 
 let var_of_value = function
-  | Ram.L (Ram.Var v) -> v
+  | S.L (S.Var v) -> v
   | _ -> failwith "INTERNAL: see desugar_array"
 
 (* NOTE: The "no" branch asks the user to treat explicitly the case when a
@@ -506,7 +507,7 @@ let for_each_symbol symbol end_symbol (body : transformer) : transformer =
 
 
 let allocate_variables vs : transformer = fun x ->
-  let special v = List.mem v [Ram.input; Ram.n] in
+  let special v = List.mem v [S.input; S.n] in
   let vs = List.filter (not @< special) vs in
   let init v : transformer =
     ( goRight
@@ -514,27 +515,27 @@ let allocate_variables vs : transformer = fun x ->
     & goRight
     & write (right v) ) in
   let loop = fresh "loopInit" in
-  ( write (left Ram.input)
+  ( write (left S.input)
   & insertOnRight (array_right 0) (* will be removed *)
   & goRightTo T.hash_letter
-  & write (right Ram.input) & goRight
-  & write (left Ram.n) & goRight
-  & write (right Ram.n)
+  & write (right S.input) & goRight
+  & write (left S.n) & goRight
+  & write (right S.n)
   & changeToState loop
   & goLeftTo (array_right 0)
   & goRight
-  & ifEqual (right Ram.input)
+  & ifEqual (right S.input)
     & no_branch
       ( insertOnLeft (array_left 0)
       & insertOnRight (array_right 0)
-      & goRightTo (left Ram.n)
+      & goRightTo (left S.n)
       & goRight
       & increment )
   & pickYes loop
-  & goLeftTo (left Ram.input)
+  & goLeftTo (left S.input)
   & goRight
   & deleteAndGoRight (array_right 0)
-  & goRightTo (right Ram.n)
+  & goRightTo (right S.n)
   & seqs (List.map init vs) )
   x
 
@@ -558,8 +559,8 @@ let markVar mark v : transformer =
   markArr mark v []
 
 let markLvalue mark lvalue : transformer = match lvalue with
-  | Ram.Var v -> markVar mark v
-  | Ram.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
+  | S.Var v -> markVar mark v
+  | S.Arr (a, vs) -> markArr mark a (List.map var_of_value vs)
 
 let eraseNonmarksAfter mark : transformer = fun x ->
   let loop = fresh "LoopErase" in
@@ -595,8 +596,8 @@ let copy_var tgt v : transformer =
 (* PRE: target is already marked by target_mark *)
 let assign_lvalue source =
   let end_mark = match source with
-    | Ram.Var w -> right w
-    | Ram.Arr _ -> array_right 0 in
+    | S.Var w -> right w
+    | S.Arr _ -> array_right 0 in
   ( markLvalue source_mark source
   & copy target_mark source_mark end_mark )
 
@@ -655,10 +656,10 @@ let assign_constsym s : transformer =
 let assign value : transformer =
   let rm = removeMarkAndGoRight target_mark in
   match value with
-  | Ram.L l -> (assign_lvalue l & rm)
-  | Ram.R (Ram.ConstArr (vs, w)) -> (assign_constarr vs w & rm)
-  | Ram.R (Ram.ConstNum n) -> (assign_constnum n & rm)
-  | Ram.R (Ram.ConstSym s) -> (assign_constsym s & rm)
+  | S.L l -> (assign_lvalue l & rm)
+  | S.R (S.ConstArr (vs, w)) -> (assign_constarr vs w & rm)
+  | S.R (S.ConstNum n) -> (assign_constnum n & rm)
+  | S.R (S.ConstSym s) -> (assign_constsym s & rm)
 
 let convert_assignment left right : transformer =
   ( markLvalue target_mark left
@@ -667,8 +668,8 @@ let convert_assignment left right : transformer =
 
 let branch_on_cmp v1 rel v2 : branch = fun x ->
   let loopHead = fresh "compareContinue" in
-  ( convert_assignment (Ram.Var condition_lhs) v1
-  & convert_assignment (Ram.Var condition_rhs) v2
+  ( convert_assignment (S.Var condition_lhs) v1
+  & convert_assignment (S.Var condition_rhs) v2
   & goToMark (left condition_lhs)
   & insertOnRight condition_lhs_mark
   & goToMark (left condition_rhs)
@@ -684,7 +685,7 @@ let branch_on_cmp v1 rel v2 : branch = fun x ->
       else if saved = current then loopHead
       else no_branch )
   & both_branches (removeMarkAndGoRight condition_lhs_mark)
-  & (if rel = Ram.PredNeq then not2 else nop2 ) )
+  & (if rel = S.PredNeq then not2 else nop2 ) )
   x
 
 
@@ -705,9 +706,9 @@ and branch_on_or c1 c2 : branch = fun x ->
   x
 
 and branch_on condition : branch = match condition with
-  | Ram.CondAtom (v, p, w) -> branch_on_cmp v p w
-  | Ram.CondOp (c1, Ram.OpAnd, c2) -> branch_on_and c1 c2
-  | Ram.CondOp (c1, Ram.OpOr, c2) -> branch_on_or c1 c2
+  | S.CondAtom (v, p, w) -> branch_on_cmp v p w
+  | S.CondOp (c1, S.OpAnd, c2) -> branch_on_and c1 c2
+  | S.CondOp (c1, S.OpOr, c2) -> branch_on_or c1 c2
 
 let command_if condition (yc : transformer) (nc : transformer) : transformer =
   ( branch_on condition
@@ -729,35 +730,35 @@ let command_dec lvalue : transformer =
 let rec convert_command state_of_label cmd : transformer =
   let rec_cc = convert_command state_of_label in
   match cmd with
-  | Ram.CmdLabel l -> changeToState (state_of_label l)
-  | Ram.CmdGoto l -> (changeToState (state_of_label l) & freshStart)
-  | Ram.CmdAssignment (l, v) -> convert_assignment l v
-  | Ram.CmdIf (b, ys, ns) ->
+  | S.CmdLabel l -> changeToState (state_of_label l)
+  | S.CmdGoto l -> (changeToState (state_of_label l) & freshStart)
+  | S.CmdAssignment (l, v) -> convert_assignment l v
+  | S.CmdIf (b, ys, ns) ->
       let yc = seqs @@ List.map rec_cc ys in
       let nc = seqs @@ List.map rec_cc ns in
       command_if b yc nc
-  | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (pvmlthybjs)"
-  | Ram.CmdInc l -> command_inc l
-  | Ram.CmdDec l -> command_dec l
-  | Ram.CmdHalt -> (changeToState T.halt_state & freshStart)
+  | S.CmdWhile _ | S.CmdSwitch _ -> failwith "INTERNAL (pvmlthybjs)"
+  | S.CmdInc l -> command_inc l
+  | S.CmdDec l -> command_dec l
+  | S.CmdHalt -> (changeToState T.halt_state & freshStart)
 
 (* TODO: Add optimizations. *)
 let tm_of_ram ram =
   let ram = desugar_ram ram in
-  fprintf std_formatter "@[AFTER DESUGARING (@\n%a@\n)@\n@]" Ram.pp ram;
+  fprintf std_formatter "@[AFTER DESUGARING (@\n%a@\n)@\n@]" S.pp ram;
   let tm = { T.empty_machine with T.states = [ T.start_state ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
   let q_stuck, tm = (T.start_state, tm)
-    |> allocate_variables ram.Ram.ram_declarations
-    |> seqs (List.map convert_command ram.Ram.ram_body)
+    |> allocate_variables ram.S.ram_declarations
+    |> seqs (List.map convert_command ram.S.ram_body)
   in
   let tm = add_states tm in
   tm
 
 let convert fn =
-  let ram = Helper.parse_ram fn in
-  Ram.check ram;
+  let ram = Helper.parse_simper fn in
+  S.check ram;
   let tm = tm_of_ram ram in
   let tmfn = change_suffix ".ram" ".tm" fn in
   let out = open_out tmfn in

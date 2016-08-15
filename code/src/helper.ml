@@ -34,7 +34,7 @@ let parse_cfg =
     (module CfgParser)
     (CfgParser.rule_list CfgLexer.token)
 
-let parse_ram =
+let parse_simper =
   parse
-    (module RamParser)
-    (RamParser.machine RamLexer.token)
+    (module SimperParser)
+    (SimperParser.machine SimperLexer.token)

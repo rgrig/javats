@@ -1,5 +1,5 @@
 {
-  open RamParser
+  open SimperParser
 
   let keyword =
     let table = Hashtbl.create 53 in
