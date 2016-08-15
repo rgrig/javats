@@ -57,7 +57,7 @@ let add_alphabet tm ram =
         @@ List.fold_right command ns
         @@ acc
     | Ram.CmdWhile (b, cs) -> condition b @@ List.fold_right command cs @@ acc
-    | Ram.CmdMatch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
+    | Ram.CmdSwitch (v, bs) -> value v @@ List.fold_right branch bs @@ acc
     | Ram.CmdInc l | Ram.CmdDec l -> lvalue l @@ acc
     | _ -> acc
   and branch (v, cs) acc =
@@ -225,7 +225,7 @@ let rec concat_map_ram f xs =
   let command = function
     | Ram.CmdIf (b, ys, ns) -> f @@ Ram.CmdIf (b, body ys, body ns)
     | Ram.CmdWhile (b, ys) -> f @@ Ram.CmdWhile (b, body ys)
-    | Ram.CmdMatch (v, bs) -> f @@ Ram.CmdMatch (v, List.map branch bs)
+    | Ram.CmdSwitch (v, bs) -> f @@ Ram.CmdSwitch (v, List.map branch bs)
     | c -> f c in
   List.concat @@ List.map command xs
 
@@ -240,13 +240,13 @@ let desugar_while { Ram.ram_declarations; ram_body } =
     | c -> [c] in
   { Ram.ram_declarations; ram_body = concat_map_ram go ram_body }
 
-(* Replace CmdMatch by CmdIf, CmdGoto, CmdLabel. *)
-let desugar_match { Ram.ram_declarations; ram_body } =
+(* Replace CmdSwitch by CmdIf, CmdGoto, CmdLabel. *)
+let desugar_switch { Ram.ram_declarations; ram_body } =
   let go = function
-    | Ram.CmdMatch (v, bs) ->
-        let after = fresh "afterMatchLabel" in
+    | Ram.CmdSwitch (v, bs) ->
+        let after = fresh "afterSwitch" in
         let f (w, cs) =
-          let bl = fresh "matchBranchLabel" in
+          let bl = fresh "branch" in
           ( Ram.CmdIf (Ram.CondAtom (v, Ram.PredEq, w), [ Ram.CmdGoto bl ], [])
           , Ram.CmdLabel bl :: cs @ [ Ram.CmdGoto after ]) in
         let xs, ys = List.split (List.map f bs) in
@@ -324,7 +324,7 @@ let desugar_array { Ram.ram_declarations; ram_body } =
     | Ram.CmdDec l ->
         let l, cs = lvalue (l, []) in
         List.rev_append cs [Ram.CmdDec l]
-    | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (mxkbyakxpf)"
+    | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (mxkbyakxpf)"
     | c -> [c] in
   let command c = reset_aux (); command c in
   let ram_body = concat_map_ram command ram_body in
@@ -333,7 +333,7 @@ let desugar_array { Ram.ram_declarations; ram_body } =
 
 let desugar_ram =
   desugar_while
-  @> desugar_match
+  @> desugar_switch
   @> desugar_condition
   @> desugar_array
 
@@ -346,7 +346,7 @@ let get_state_of_label { Ram.ram_declarations; ram_body } =
         List.fold_right command ys
         @@ List.fold_right command ns
         @@ acc
-    | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (yqbfcublou)"
+    | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (yqbfcublou)"
     | _ -> acc in
   let state_of_label = List.fold_right command ram_body StringMap.empty in
   (fun l -> StringMap.find l state_of_label)
@@ -736,7 +736,7 @@ let rec convert_command state_of_label cmd : transformer =
       let yc = seqs @@ List.map rec_cc ys in
       let nc = seqs @@ List.map rec_cc ns in
       command_if b yc nc
-  | Ram.CmdWhile _ | Ram.CmdMatch _ -> failwith "INTERNAL (pvmlthybjs)"
+  | Ram.CmdWhile _ | Ram.CmdSwitch _ -> failwith "INTERNAL (pvmlthybjs)"
   | Ram.CmdInc l -> command_inc l
   | Ram.CmdDec l -> command_dec l
   | Ram.CmdHalt -> (changeToState T.halt_state & freshStart)

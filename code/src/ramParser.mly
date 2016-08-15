@@ -26,12 +26,12 @@
 %token LB
 %token LC
 %token LP
-%token MATCH
 %token NEQ
 %token OR
 %token RB
 %token RC
 %token RP
+%token SWITCH
 %token VAR
 %token WHILE
 
@@ -67,7 +67,7 @@ command:
     bn=loption(preceded(ELSE, delimited(LC, body, RC)))
     { R.CmdIf (c, by, bn) }
   | WHILE c=condition LC b=body RC { R.CmdWhile (c, b) }
-  | MATCH v=value LC bs=match_branch* RC { R.CmdMatch (v, bs) }
+  | SWITCH v=value LC bs=switch_branch* RC { R.CmdSwitch (v, bs) }
   | INC x=lvalue { R.CmdInc x }
   | DEC x=lvalue { R.CmdDec x }
   | HALT { R.CmdHalt }
@@ -92,7 +92,7 @@ value:
   | r=rvalue { R.R r }
 ;
 
-match_branch: v=pair(value, delimited(LC, body, RC)) { v };
+switch_branch: v=pair(value, delimited(LC, body, RC)) { v };
 
 condition:
   (* TODO: Parse properly; e.g., allow parentheses. *)

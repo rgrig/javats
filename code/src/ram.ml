@@ -30,7 +30,7 @@ type command =
   | CmdAssignment of lvalue * value
   | CmdIf of condition * command list * command list
   | CmdWhile of condition * command list
-  | CmdMatch of value * (value * command list) list
+  | CmdSwitch of value * (value * command list) list
   | CmdInc of lvalue
   | CmdDec of lvalue
   | CmdHalt
@@ -135,7 +135,7 @@ let check { ram_declarations; ram_body } =
     | CmdAssignment (l, r) -> let t = fresh_tv () in lvalue t l; value t r
     | CmdIf (b, ys, ns) -> condition b; body ys; body ns
     | CmdWhile (b, ys) -> condition b; body ys
-    | CmdMatch (b, ys) ->
+    | CmdSwitch (b, ys) ->
         let t = fresh_tv () in
         let branch (v, cs) = value t v; body cs in
         value t b; List.iter branch ys
@@ -192,8 +192,8 @@ and pp_command f = function
         pp_body ns
   | CmdWhile (b, ys) ->
       fprintf f "@\n@[<2>while %a {%a@]@\n}" pp_condition b pp_body ys
-  | CmdMatch (v, bs) ->
-      fprintf f "@\n@[<2>match %a {%a@]@\n}" pp_value v (pp_list pp_branch) bs
+  | CmdSwitch (v, bs) ->
+      fprintf f "@\n@[<2>switch %a {%a@]@\n}" pp_value v (pp_list pp_branch) bs
   | CmdInc l ->
       fprintf f "@\n++%a" pp_lvalue l
   | CmdDec l ->

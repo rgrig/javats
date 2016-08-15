@@ -66,7 +66,7 @@ let interpret fn =
           collect (ds @ zs) ns;
           collect zs ds
       | (Ram.CmdWhile (_, cs) :: ds) as es -> collect (es @ zs) cs; collect zs ds
-      | Ram.CmdMatch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
+      | Ram.CmdSwitch (_, bs) :: ds -> List.iter (collect_branch (ds @ zs)) bs
       | _ :: cs -> collect zs cs
     and collect_branch zs (_, cs) = collect zs cs in
     collect [] ram.Ram.ram_body;
@@ -141,14 +141,14 @@ let interpret fn =
         let y = eval_cond b in
         let cs = if y then ys @ ds else cs in
         body cs
-    | Ram.CmdMatch (v, bs) :: cs ->
+    | Ram.CmdSwitch (v, bs) :: cs ->
         let vv = eval v in
         let rec go = function
           | [] -> body cs
           | (w, ys) :: bs ->
               let ww = eval w in
               if debug then
-                printf "@[match? %a %a %b@]@\n" pp_value vv pp_value ww (vv=ww);
+                printf "@[switch? %a %a %b@]@\n" pp_value vv pp_value ww (vv=ww);
               if vv = ww then body (ys @ cs) else go bs in
         go bs
     | Ram.CmdInc (Ram.Var x) :: cs ->

@@ -7,7 +7,7 @@ open Std
 let pp_init_loop get_id f rules =
   fprintf f "@\ni := 0";
   fprintf f "@\n@[<2>while i != n {";
-  fprintf f "@\n@[<2>match input[i] {";
+  fprintf f "@\n@[<2>switch input[i] {";
   let one (l, r) =
     fprintf f "@\n\"%s\" { cyk[0,i,%d] := 1 }" r (get_id l) in
   List.iter one rules;
