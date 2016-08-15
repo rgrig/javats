@@ -17,9 +17,9 @@ let pp_init_loop get_id f rules =
 
 let pp_main_loop get_id f rules =
   fprintf f "@\nk := 1";
+  fprintf f "@\niLim := n";
   fprintf f "@\n@[<2>while k != n {";
   fprintf f "@\ni := 0";
-  fprintf f "@\niLim := n";
   fprintf f "@\n--iLim";
   fprintf f "@\n@[<2>while i != iLim {";
   fprintf f "@\nj := 0";
@@ -34,13 +34,12 @@ let pp_main_loop get_id f rules =
   in
   List.iter one rules;
   fprintf f "@\n++j";
-  fprintf f "@\n--jj";
+  fprintf f "@\nif jj != 0 { --jj }";
   fprintf f "@\n++ii";
   fprintf f "@]@\n}";
   fprintf f "@\n++i";
   fprintf f "@]@\n}";
   fprintf f "@\n++k";
-  fprintf f "@\n--iLim";
   fprintf f "@]@\n}"
 
 let pp_check get_id f starts =
