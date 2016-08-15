@@ -11,7 +11,7 @@
       ; "halt", HALT
       ; "if", IF
       ; "inc", INC
-      ; "match", MATCH
+      ; "match", MATCH (* TODO: change to 'switch' *)
       ; "var", VAR
       ; "while", WHILE ];
     fun id -> (try Hashtbl.find table id with Not_found -> ID id)
