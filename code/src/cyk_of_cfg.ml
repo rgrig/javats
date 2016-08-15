@@ -77,7 +77,7 @@ let print_ram rfn cfg =
 let convert fn =
   try
     let cfg = Helper.parse_cfg fn in
-    let rfn = change_suffix ".cfg" ".cyk.ram" fn in
+    let rfn = change_suffix ".cfg" ".cyk.simper" fn in
     print_ram rfn cfg
   with
     | Helper.Parsing_failed m ->

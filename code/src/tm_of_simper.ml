@@ -760,7 +760,7 @@ let convert fn =
   let ram = Helper.parse_simper fn in
   S.check ram;
   let tm = tm_of_ram ram in
-  let tmfn = change_suffix ".ram" ".tm" fn in
+  let tmfn = change_suffix ".simper" ".tm" fn in
   let out = open_out tmfn in
   fprintf (formatter_of_out_channel out) "@[%a@]@?" T.pp tm;
   close_out_noerr out
