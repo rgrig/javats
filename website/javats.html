@@ -60,38 +60,492 @@ replacing PROGRAM with one of
   <tt>java_of_tm</tt>,
   <tt>run_simper</tt> or
   <tt>run_tm</tt>.
+To avoid writing that long prefix every time, let us define a shorthand:
+
+<pre>
+  export D="docker run rgrig/javats"
+</pre>
+
+<p>
+Do not expect <tt>javac</tt> to be an <i>efficient</i> interpreter:
+  it was not meant to be an interpreter at all.
+Also, <tt>tm_of_simper</tt> generates rather inefficient Turing machines:
+  they are small enough for <tt>run_tm</tt>,
+  but way too big for <tt>javac</tt>.
+However,
+  if you are willing to write the Turing machine by hand,
+  then <tt>javac</tt> will likely handle it.
+(In theory,
+  (a) <tt>tm_of_simper</tt> could implement some optimizations,
+    to generate smaller Turing machines, and
+  (b) <tt>javac</tt> could be optimized to handle the generated Java files faster.)
+
 
 
 <h3>Example: Counting in Binary</h3>
 
 <p>
-TODO
+The first example from the paper (Section 6.1) is a Turing machine that counts,
+  starting from a given $k$ bit number, up to $2^k-1$ and then halts.
+In ASCII notation, it looks as follows:
+
+<pre>
+  States { start flip rewind }
+  Alphabet { b0 b1 end }
+  Transitions {
+    start hash -&gt; flip end Right
+    flip b0 -&gt; rewind b1 Left
+    flip b1 -&gt; flip b0 Right
+    flip hash -&gt; Halt
+    rewind b0 -&gt; rewind b0 Left
+    rewind b1 -&gt; rewind b1 Left
+    rewind end -&gt; flip end Right
+  }
+</pre>
+
+<p>
+Copy and paste the above in a file <tt>count.tm</tt>.
+Run it with the command:
+
+<pre>
+  echo "b0 b0" | $D run_tm -v tm/count.tm
+</pre>
+
+<p>
+If all is OK, you should see:
+
+<pre>
+     start:  &lt;hash&gt; b0 b0
+      flip: end &lt;b0&gt; b0
+    rewind:  &lt;end&gt; b1 b0
+      flip: end &lt;b1&gt; b0
+      flip: end b0 &lt;b0&gt;
+    rewind: end &lt;b0&gt; b1
+    rewind:  &lt;end&gt; b0 b1
+      flip: end &lt;b0&gt; b1
+    rewind:  &lt;end&gt; b1 b1
+      flip: end &lt;b1&gt; b1
+      flip: end b0 &lt;b1&gt;
+      flip: end b0 b0 &lt;hash&gt;
+  HALT
+</pre>
+
+<p>
+The least significant bit is towards the left.
+The head of the Turing machine is marked by angle brackets.
+If we look only at those lines where the head is on the <tt>end</tt> symbol we see
+
+<pre>
+    rewind:  &lt;end&gt; b1 b0
+    rewind:  &lt;end&gt; b0 b1
+    rewind:  &lt;end&gt; b1 b1
+</pre>
+
+<p>
+If we run
+
+<pre>
+  echo "b0 b0 b0 b0" | $D run_tm -v tm/count.tm | grep '&lt;end&gt;'
+</pre>
+
+<p>
+we see
+
+<pre>
+    rewind:  &lt;end&gt; b1 b0 b0 b0
+    rewind:  &lt;end&gt; b0 b1 b0 b0
+    rewind:  &lt;end&gt; b1 b1 b0 b0
+    rewind:  &lt;end&gt; b0 b0 b1 b0
+    rewind:  &lt;end&gt; b1 b0 b1 b0
+    rewind:  &lt;end&gt; b0 b1 b1 b0
+    rewind:  &lt;end&gt; b1 b1 b1 b0
+    rewind:  &lt;end&gt; b0 b0 b0 b1
+    rewind:  &lt;end&gt; b1 b0 b0 b1
+    rewind:  &lt;end&gt; b0 b1 b0 b1
+    rewind:  &lt;end&gt; b1 b1 b0 b1
+    rewind:  &lt;end&gt; b0 b0 b1 b1
+    rewind:  &lt;end&gt; b1 b0 b1 b1
+    rewind:  &lt;end&gt; b0 b1 b1 b1
+    rewind:  &lt;end&gt; b1 b1 b1 b1
+</pre>
+
+<p>
+It should now be clear that this machine counts in binary.
+However, if we do not use the verbose flag (<tt>-v</tt>)
+  then we get at most one bit of output: <tt>HALT</tt> or <tt>STUCK</tt>.
+In other words, we can solve decision problems;
+  for other problems we need to compute their output bit by bit.
+But that's in general:
+  for our Turing machine that counts the output will always be <tt>HALT</tt>,
+  printed after more or less time.
+
+<p>
+Now let's produce Java code:
+
+<pre>
+  $D java_of_tm count.tm
+</pre>
+
+<p>
+You should see a file <tt>count.java</tt>,
+  and you should be able to compile it:
+
+<pre>
+  $D javac count.java   # (or no $D if you have javac)
+</pre>
+
+<p>
+This did <i>not</i> run the Turing machine.
+To run the Turing machine, we need to first provide it with some input.
+Copy the following in a file <tt>Main.java</tt>:
+
+<pre>
+  public class Main {
+    void f() {
+      E&lt;?super E&lt;?super Z&gt;&gt; l =
+        Builder.start.b0().b0().stop();
+    }
+  }
+</pre>
+
+<p>
+The input is given by the method calls
+  that appear between <tt>start</tt> and <tt>stop</tt>.
+To run the Turing machine, we compile <tt>Main.java</tt>:
+
+<pre>
+  $D javac Main.java
+</pre>
+
+<p>
+There is no type error, which corresponds to the output <tt>HALT</tt>.
+(We will see in a later example how <tt>STUCK</tt> results in type errors.)
+You can try to increase the number of calls to <tt>b0()</tt>.
+On my computer, I get a <tt>StackOverflowError</tt> already at four bits.
+No matter: we can ask javac to work harder:
+
+<pre>
+  $D javac -J-Xss100m Main.java
+</pre>
+
+<p>
+Now we can keep adding bits,
+  and watch how the compilation time goes up, exponentially.
+With 10 bits, it already takes about a minute.
+
+
+<h3>Example: Counting in Binary, Easy but Slow</h3>
+
+<p>
+Instead of implementing a Turing machine to count,
+  we can do it in a straightforward way in Simper.
+Make sure you are in an empty directory,
+  and copy the following in a file called <tt>count.simper</tt>.
+
+<pre>
+  var x
+  x := 0
+  while x != 10 { ++x }
+  halt
+</pre>
+
+<p>
+You can run this directly,
+  and you can compile it to Java.
+
+<pre>
+  echo "" | $D run_simper count.simper
+  $D tm_of_simper count.simper
+  $D java_of_tm count.tm
+</pre>
+
+<p>
+The resulting Java code is 4.7MiB in size, though.
+If you have lots of memory, then you might be able to compile it,
+  although it's also possible that <tt>javac</tt> will run out of memory.
+
+<pre>
+  $D javac count.java   # this might take a minute or two
+</pre>
+
+<p>
+This time we don't need anything on the input tape,
+  so use the following <tt>Main.java</tt>:
+
+<pre>
+  public class Main {
+    void f() {
+      E&lt;?super E&lt;?super Z&gt;&gt; l =
+        Builder.start.stop();
+    }
+  }
+</pre>
+
+<p>
+and compile it
+
+<pre>
+  $D javac -J-Xss100m Main.java   # this takes ? on r3.xlarge/AWS
+</pre>
+
 
 <h3>Example: Computing Ackermann</h3>
 
 <p>
-TODO
+Now let's compute the Ackermann function.
+Make sure you are in a clean directory before you start.
+Copy the following, which computes Ack(2), into a file named <tt>ack2.simper</tt>:
+
+<pre>
+  var m, a0, a1, a2
+  m := 2
+  a0 := 0
+  a1 := 0
+  a2 := 1
+  eval: if a0 != 0 { --a0 ++m goto eval }
+  l1: if a1 != 0 { --a1 a0:=m ++a0 goto eval }
+  l2: if a2 != 0 { --a2 a1:=m ++a1 goto eval }
+  if m == 23 { halt }
+</pre>
+
+<p>
+Implementing the above directly in a Turing machine would be a pain.
+But, with the tools provided here,
+  you can run the program from above,
+  compile it to a Turing machine, and run that too:
+
+<pre>
+  echo "" | $D run_simper ack2.simper
+  $D tm_of_simper ack2.simper
+  echo "" | $D run_tm ack2.tm
+</pre>
+
+<p>Now try to change the <tt>23</tt> in <tt>ack2.simper</tt> to some other number,
+  and then repeat the steps above.
+The Turing machine should get stuck.
+Now let's generate Java code:
+
+<pre>
+  $D java_of_tm ack2.tm
+</pre>
+
+<p>
+This takes a while, and the generated <tt>ack2.java</tt> has 32MiB.
+Alas, <tt>javac</tt> doesn't seem able to compile this on a computer with 32GiB.
+
 
 <h3>Example: Is Set Theory Consistent?</h3>
 
 <p>
-TODO
+A fun example is the Turing machine
+  <a href="http://www.scottaaronson.com/busybeaver.pdf">designed recently</a>
+  that searches for contradictions in set theory (ZF),
+  and halts when it finds one.
+(We hope it won't halt,
+  but we can't hope to prove it won't halt.)
+First, copy this Turing machine to your working directory.
+
+<pre>
+  $D cp tm/zf.tm .
+</pre>
+
+<p>
+You can run this machine using the Turing machine interpreter.
+
+<pre>
+  $D run_tm zf.tm
+</pre>
+
+<p>
+You can also compile it to Java:
+
+<pre>
+  $D java_of_tm tm/zf.tm
+  $D javac -J-Xss100m zf.java
+</pre>
+
+<p>
+If the previous step doesn't work on your computer,
+  it might be you need more memory.
+In that case, you can download the bytecode produced by <tt>javac</tt> from here:
+
+<ul>
+<li><a href="TODO">zf.jar</a>
+</ul>
+
+<p>
+Now, using the <tt>Main.java</tt> from above,
+  you can run the Turing machine using <tt>javac</tt>:
+
+<pre>
+  $D javac Main.java
+</pre>
+
+<p>
+(You may need to set the classpath if you downloaded the jar file.
+In any case, don't expect the command from above to terminate normally.)
 
 <h3>Example: Recognizing Palindromes</h3>
 
 <p>
-TODO
+Suppose we want to recognize palindromes using <tt>javac</tt>.
+There are three ways we can do it:
+  by implementing a Turing machine,
+  by implementing a Simper program, or
+  by specifying a context free grammar.
+The last option is the easiest, and the most inefficient one.
+Let's start with it.
+
+<p>
+Copy the following to a file called <tt>palindrome.cfg</tt>:
+
+<pre>
+  START: | a START a | b START b | a | b;
+</pre>
+
+<p>
+You can now compile this to a Turing machine and run it:
+
+<pre>
+  $D cyk_of_cfg palindrome.cfg
+  $D tm_of_simper palindrome.cyk.simper
+  echo "" | run_tm palindrome.cyk.tm   # takes a minute, prints HALT
+  echo "a b" | run_tm palindrome.cyk.tm  # takes a minute, prints STUCK
+  echo "a b a" | run_tm palindrome.cyk.tm  # ..., prints HALT
+</pre>
+
+<p>
+We can also generate Java code from the Turing machine
+
+<pre>
+  java_of_tm palindrome.cyk.tm
+</pre>
+
+<p>
+However, the result is too big (about TODO MiB) to be compiled with <tt>javac</tt>.
+Alternatively,
+  you could just implement by hand a Turing machine that recognizes palilndromes,
+  and is much more efficient than the one in <tt>palindrome.cyk.tm</tt>.
+Don't worry, you don't have to implement yourself.
+Do this:
+
+<pre>
+  $D cp tm/palindrome.tm .
+</pre>
+
+<p>
+From this one you can get bytecode:
+
+<pre>
+  $D java_of_tm palindrome.tm
+  $D javac palindrome.java
+</pre>
+
+<p>
+Now put a candidate palindrome in <tt>Main.java</tt>
+
+<pre>
+  public class Main {
+    void f() {
+      E&lt;?super E&lt;?super Z&gt;&gt; l =
+        Builder.start.a().b().a().stop();
+    }
+  }
+</pre>
+
+<p>
+&hellip; and run the Turing machine to check if it really is a palindrome:
+
+<pre>
+  $D javac -J-Xss100m Main.java
+</pre>
+
 
 <h3>Example: Recognizing an Inherently Ambiguous Language</h3>
 
 <p>
-TODO
+The standard example of an inherently ambiguous context free language is
+  $\{\,a^m b^n c^n d^m\mid\,m,n\ge 0\} \cup \{\,a^m b^m c^n d^n\mid\,m,n\ge 0\}$.
+You can see the grammar and the hand-crafted Turing machine here:
+
+<pre>
+  $D cat cfg/abcd.cfg
+  $D cat tm/abcd.tm
+</pre>
+
+<p>
+And you can play with these files in the same way we did with the palindromes
+  in the previous section.
 
 <h3>Details: Syntax of CFG</h3>
 
+<p>
+The grammar for CFGs is as follows:
+
+<pre>
+  &lt;start&gt;   ::= { &lt;rule&gt; }
+  &lt;rule&gt;    ::= &lt;nonterminal&gt; ':' &lt;element&gt; { '|' &lt;element&gt; }
+  &lt;element&gt; ::= &lt;nonterminal&gt;
+  &lt;element&gt; ::= &lt;terminal&gt;
+</pre>
+
 <h3>Details: Syntax of Simper</h3>
 
+<p>
+The grammar for Simper is as follows:
+
+<pre>
+  &lt;program&gt;   ::= &lt;decls&gt; &lt;body&gt;
+  &lt;program&gt;   ::= &lt;body&gt;
+  &lt;decls&gt;     ::= 'var' &lt;id&gt; { ',' &lt;id&gt; }
+  &lt;body&gt;      ::= { &lt;command&gt; }
+  &lt;command&gt;   ::= &lt;label&gt; ':'
+  &lt;command&gt;   ::= 'goto' &lt;label&gt;
+  &lt;command&gt;   ::= &lt;lvalue&gt; ':=' &lt;value&gt;
+  &lt;command&gt;   ::= 'if' &lt;condition&gt; '{' &lt;body&gt; '}' &lt;else&gt;
+  &lt;command&gt;   ::= 'while' &lt;condition&gt; '{' &lt;body&gt; '}'
+  &lt;command&gt;   ::= 'switch' &lt;value&gt; '{' { &lt;branch&gt; } '}'
+  &lt;command&gt;   ::= '++' &lt;lvalue&gt;
+  &lt;command&gt;   ::= '--' &lt;lvalue&gt;
+  &lt;command&gt;   ::= 'halt'
+  &lt;else&gt;      ::=
+  &lt;else&gt;      ::= 'else' '{' &lt;body&gt; '}'
+  &lt;label&gt;     ::= &lt;id&gt;
+  &lt;value&gt;     ::= &lt;lvalue&gt;
+  &lt;value&gt;     ::= &lt;rvalue&gt;
+  &lt;lvalue&gt;    ::= &lt;id&gt;
+  &lt;lvalue&gt;    ::= &lt;id&gt; '[' &lt;value&gt; { ',' &lt;value&gt; } ']'
+  &lt;rvalue&gt;    ::= 'array' '[' &lt;value&gt; { ',' &lt;value&gt; } ']' '(' &lt;value&gt; ')'
+  &lt;rvalue&gt;    ::= &lt;num_literal&gt;
+  &lt;rvalue&gt;    ::= &lt;sym_literal&gt;
+  &lt;condition&gt; ::= &lt;value&gt; '==' &lt;value&gt;
+  &lt;condition&gt; ::= &lt;value&gt; '!=' &lt;value&gt;
+  &lt;branch&gt;    ::= &lt;value&gt; '{' &lt;body&gt; '}'
+</pre>
+
+<p>
+Simper has two special variables, which should not be declared explicitly:
+  <tt>input</tt> and <tt>n</tt>.
+A numeric literal is a nonnegative integer written in decimal notation.
+A symbol literal is an identifier (without spaces) put in double quotes.
+
 <h3>Details: Syntax of TM</h3>
+
+<pre>
+  &lt;machine&gt;     ::= &lt;Q&gt; &lt;alphabet&gt; &lt;delta&gt;
+  &lt;Q&gt;           ::= 'States' '{' { &lt;state&gt; } '}'
+  &lt;alphabet&gt;    ::= 'Alphabet' '{' { &lt;letter&gt; } '}'
+  &lt;delta&gt;       ::= 'Transitions' '{' { &lt;transition&gt; } '}'
+  &lt;transition&gt;  ::= &lt;state&gt; &lt;letter&gt; '-&gt;' &lt;state&lt; &lt;letter&gt; { ';' &lt;letter&gt; } &lt;move&gt;
+  &lt;transition&gt;  ::= &lt;state&gt; &lt;letter&gt; '-&gt;' 'Halt'
+  &lt;transition&gt;  ::= &lt;state&gt; '_' '-&gt;' &lt;move&gt;
+  &lt;transition&gt;  ::= &lt;state&gt; '_' '-&gt;' &lt;state&gt;
+  &lt;move&gt;        ::= 'Left'
+  &lt;move&gt;        ::= 'Stay'
+  &lt;move&gt;        ::= 'Right'
+  &lt;state&gt;       ::= &lt;id&gt;
+  &lt;letter&gt;      ::= &lt;id&gt;
+</pre>
 
 <h3>Source Code</h3>
 
@@ -129,13 +583,13 @@ Moreover,
 So, here is the source code:
 
 <ul>
-<li><a href="">javats-???.tar.bz2</a>
+<li><a href="">javats-TODO.tar.bz2</a>
 </ul>
 
 <hr/>
 <p>Changelog:
 <p>
-20160814 initial version
+20160815 first webpage
 
 </body>
 </html>
