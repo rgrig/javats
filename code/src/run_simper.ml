@@ -171,7 +171,7 @@ let interpret fn =
 
 let () =
   if Array.length Sys.argv <> 2 then
-    printf "@[usage: echo \"TAPE\" | %s RAM@." Sys.argv.(0)
+    printf "@[usage: echo \"TAPE\" | %s SIMPER@." Sys.argv.(0)
   else begin
     printf "@[";
     interpret Sys.argv.(1);

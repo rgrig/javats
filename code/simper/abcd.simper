@@ -1,0 +1,11 @@
+var i, a, b, c, d
+i := 0
+a := 0  while i != n && input[i] == "a" { ++i ++a }
+b := 0  while i != n && input[i] == "b" { ++i ++b }
+c := 0  while i != n && input[i] == "c" { ++i ++c }
+d := 0  while i != n && input[i] == "d" { ++i ++d }
+if i == n {
+  if a == b && c == d { halt }
+  if a == d && b == c { halt }
+}
+

@@ -262,7 +262,7 @@ let desugar_condition { S.ram_declarations; ram_body } =
 
 (* Ensures that arrays are only indexed by variables, and that it is safe
 to reset those variables during the access, without changing the semantics.
-This is achieved by introducing auxiliary variables.  WARNING: Resulting RAM
+This is achieved by introducing auxiliary variables.  WARNING: Resulting Simper
 does not type-check. *)
 let desugar_array { S.ram_declarations; ram_body } =
   let last_aux = ref 0 in
@@ -766,5 +766,5 @@ let convert fn =
   close_out_noerr out
 
 let () =
-  let usage = sprintf "usage: %s RAMFILES" Sys.argv.(0) in
+  let usage = sprintf "usage: %s SIMPER" Sys.argv.(0) in
   Arg.parse [] convert usage
