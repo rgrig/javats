@@ -1,36 +1,36 @@
-States { start init go0 go1 check0 check1 rewind }
-Alphabet { b0 b1 b0done b1done end }
+States { start init goA goB checkA checkB rewind }
+Alphabet { a b aDone bDone end }
 Transitions {
   start hash -> init end Right
 
-  init b0 -> go0 b0done Right
-  go0 b0 -> go0 b0 Right
-  go0 b1 -> go0 b1 Right
-  go0 b0done -> check0 b0done Left
-  go0 b1done -> check0 b1done Left
-  go0 end -> check0 end Left
-  go0 hash -> check0 end Left
-  check0 b0 -> rewind b0done Left
-  check0 b0done -> Halt
-  check0 b1done -> Halt
+  init a -> goA aDone Right
+  goA a -> goA a Right
+  goA b -> goA b Right
+  goA aDone -> checkA aDone Left
+  goA bDone -> checkA bDone Left
+  goA end -> checkA end Left
+  goA hash -> checkA end Left
+  checkA a -> rewind aDone Left
+  checkA aDone -> Halt
+  checkA bDone -> Halt
 
-  init b1 -> go1 b1done Right
-  go1 b1 -> go1 b1 Right
-  go1 b0 -> go1 b0 Right
-  go1 b1done -> check1 b1done Left
-  go1 b0done -> check1 b0done Left
-  go1 end -> check1 end Left
-  go1 hash -> check1 end Left
-  check1 b1 -> rewind b1done Left
-  check1 b0done -> Halt
-  check1 b1done -> Halt
+  init b -> goB bDone Right
+  goB b -> goB b Right
+  goB a -> goB a Right
+  goB bDone -> checkB bDone Left
+  goB aDone -> checkB aDone Left
+  goB end -> checkB end Left
+  goB hash -> checkB end Left
+  checkB b -> rewind bDone Left
+  checkB aDone -> Halt
+  checkB bDone -> Halt
 
-  init b0done -> Halt
-  init b1done -> Halt
+  init aDone -> Halt
+  init bDone -> Halt
   init hash -> Halt
 
-  rewind b0 -> rewind b0 Left
-  rewind b1 -> rewind b1 Left
-  rewind b0done -> init b0done Right
-  rewind b1done -> init b1done Right
+  rewind a -> rewind a Left
+  rewind b -> rewind b Left
+  rewind aDone -> init aDone Right
+  rewind bDone -> init bDone Right
 }
