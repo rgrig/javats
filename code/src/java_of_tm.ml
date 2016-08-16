@@ -3,6 +3,10 @@ open Std
 
 module T = TuringMachine
 
+let states_of_tm (tm, _) = tm.T.states
+let alphabet_of_tm (tm, _) = tm.T.alphabet
+let outgoing_of (_, i) s = try StringMap.find s i with Not_found -> []
+
 let q_make xs = (xs, [])
 let q_push (xs, ys) x = (xs, x :: ys)
 let q_pop n (xs, ys) =
@@ -21,7 +25,7 @@ let mkl l = mkn ("L"^l)
 let mkls = list_foldr mkl
 
 let get_Qnames pre tm =
-  list_map ((^) pre) tm.T.states
+  list_map ((^) pre) @@ states_of_tm tm
 
 let get_QLnames = get_Qnames "QL"
 let get_QRnames = get_Qnames "QR"
@@ -38,13 +42,6 @@ let get_Qnames_all tm =
   @ get_QWLnames tm
   @ get_QWRnames tm
 
-let get_Lnames tm =
-  list_map ((^) "L") tm.T.alphabet
-
-let get_all_unary_names tm =
-  [ "N"; "E"; "ML"; "MR" ]
-  @ get_Qnames_all tm
-  @ get_Lnames tm
 
 let pp_body c f tm =
   let p f n =
@@ -53,7 +50,7 @@ let pp_body c f tm =
     fprintf f "@\nC%s<?super N<?super %s>> %s() {return null;}" n1 c n2 in
   fprintf f "%a" (pp_list p) (["N"; "E"] @ get_Qnames_all tm);
   let mkp n = ("L"^n, n) in
-  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp tm.T.alphabet in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp (alphabet_of_tm tm) in
   fprintf f "%a" (pp_list pn) ls
 
 let pp_builder f tm =
@@ -62,7 +59,7 @@ let pp_builder f tm =
   let pn f (n1,n2) =
     fprintf f "@\nabstract %s %s();" (mk "Builder" @@ mkn n1 "x") n2 in
   let mkp n = ("L"^n, n) in
-  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp tm.T.alphabet in
+  let ls = ("ML", "ML") :: ("MR", "MR") :: list_map mkp (alphabet_of_tm tm) in
   fprintf f "@\n@[<2>abstract class Builder<x> {";
   fprintf f "@\nabstract x build();";
   (* TODO: Consider removing the 'q-builders'; i.e., the next line. *)
@@ -110,7 +107,7 @@ let pp_q_w d1 d2 tm f c =
       mk "E" @@ mks "E" @@ "Z"
     else
       mk "E" @@ mks ("Q"^d1^d2^c) @@ mks "N" @@ "x" in
-  let ps = p1 :: p2 :: p4 :: list_map p3 tm.T.alphabet in
+  let ps = p1 :: p2 :: p4 :: list_map p3 (alphabet_of_tm tm) in
   pp_interface f ("QW"^d1^c, ps, tm)
 
 let pp_q d1 d2 tm f c =
@@ -124,19 +121,19 @@ let pp_q d1 d2 tm f c =
     ; new_state = nq; new_letters = nls
     ; movement }
   =
-    if oq <> c then acc
-    else (begin
-      let pre p =
-        let p = if ol = T.hash_letter then mkl ol p else p in
-        mk ("L"^ol) @@ mks "N" @@ mks ("QW"^d1^nq) @@ p in
+    assert (oq = c);
+    let pre p =
+      let p = if ol = T.hash_letter then mkl ol p else p in
+      mk ("L"^ol) @@ mks "N" @@ mks ("QW"^d1^nq) @@ p in
+    begin
       if desc movement = d1 then
         pre @@ mkn ("M"^d1) @@ mkls nls @@ "x"
       else if desc movement = "S" then
         (assert (List.length nls = 1); pre @@ mkn ("M"^d2) @@ mkls nls  @@ "x")
       else
         pre @@ mkls nls @@ mkn ("M"^d2) @@ "x"
-    end :: acc) in
-  let ps = List.fold_left get_p [] tm.T.transitions in
+    end :: acc in
+  let ps = List.fold_left get_p [] (outgoing_of tm c) in
   pp_interface f ("Q"^d1^c, ps, tm)
 
 let pp_q_wl = pp_q_w "L" "R"
@@ -160,11 +157,12 @@ let pp_e f tm =
     mk ("QLR"^x) @@ mks "N" @@ mks ("QWR"^x) @@ mks "E" @@ mks "E" "x" in
   let mk_r x =
     mk ("QRL"^x) @@ mks "N" @@ mks ("QWL"^x) @@ mks "E" @@ mks "E" "x" in
-  let ps = list_map mk_l tm.T.states @ list_map mk_r tm.T.states in
+  let ss = states_of_tm tm in
+  let ps = list_map mk_l ss @ list_map mk_r ss in
   pp_interface f ("E", ps, tm)
 
 let pp_qs f tm =
-  let cs = tm.T.states in
+  let cs = states_of_tm tm in
   fprintf f "%a%a%a%a%a%a"
     (pp_list (pp_q_wl tm)) cs
     (pp_list (pp_q_wr tm)) cs
@@ -175,7 +173,7 @@ let pp_qs f tm =
 
 let pp_ls f tm =
   let p f c = pp_interface f ("L"^c, [], tm) in
-  fprintf f "%a" (pp_list p) tm.T.alphabet
+  fprintf f "%a" (pp_list p) (alphabet_of_tm tm)
 
 let pp_tm f tm =
   fprintf f "%a%a%a%a%a%a%a%a@\n"
@@ -188,18 +186,25 @@ let pp_tm f tm =
     pp_ls tm
     pp_builder tm
 
+let index_tm tm =
+  let f acc t =
+    let k = t.T.old_state in
+    let ts = try StringMap.find k acc with Not_found -> [] in
+    StringMap.add k (t :: ts) acc in
+  let i = List.fold_left f StringMap.empty tm.T.transitions in
+  (tm, i)
+
 let print_java fn tm =
   let oc = open_out fn in
   let f = formatter_of_out_channel oc in
-  fprintf f "@[%a@]@?" pp_tm tm;
+  fprintf f "@[%a@]@?" pp_tm (index_tm tm);
   close_out_noerr oc
 
 let convert fn =
-(*   try *)
+  try
     let tm = Helper.parse_tm fn in
     let jfn = change_suffix ".tm" ".java" fn in
     print_java jfn tm
-    (*
   with
     | Helper.Parsing_failed m ->
         eprintf "@[%s: parsing failed: %s@." fn m
@@ -209,7 +214,6 @@ let convert fn =
         eprintf "@[%s: failure: %s @." fn m
     | _ ->
         eprintf "@[%s: unexpected exception@." fn
-*)
 let () =
   Arg.parse [] convert "usage: java_of_tm TM_FILE_LIST"
 

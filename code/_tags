@@ -2,4 +2,5 @@
 true: use_menhir
 <src/*.mly>: explain
 true: debug
+#true: profile
 true: annot
