@@ -1,0 +1,11 @@
+var i, j, x
+if n == 0 { halt }
+i := 0
+j := n
+--j
+loop:
+if input[i] == input[j] {
+  if j == 0 { halt }
+  else { ++i --j goto loop }
+}
+x := "a"  x := "b"  // hack to tell tm_of_simper to include these letters
