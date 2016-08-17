@@ -11,6 +11,11 @@ type value =
   | VBool of bool
   | VArr of int list * value array
 
+let check_value = function
+  | VNat x when x < 0 ->
+      eprintf "@[WARN: Negative value %d. tm_of_simper will fail.@]@\n@?" x
+  | _ -> () (* TODO: add more checks *)
+
 let rec pp_value f = function
   | VSym s -> fprintf f "\"%s\"" s
   | VNat n -> fprintf f "%d" n
@@ -101,6 +106,7 @@ let interpret fn =
     | S.CondOp (a, S.OpAnd, b) -> eval_cond a && eval_cond b in
   let write x v =
     if debug then printf "@[%s := %a@]@\n" x pp_value v;
+    check_value v;
     Hashtbl.replace memory x v in
   let write_arr x is v =
     let is = List.map nat is in
@@ -108,12 +114,14 @@ let interpret fn =
     let i = aindex ds is in
     if debug then
       printf "@[%s[%a] := %a@]@\n" x (pp_list_sep "," pp_int) is pp_value v;
+    check_value v;
     a.(i) <- v in
   let change_nat f x =
     let xv = nat (read x) in
     let yv = f xv in
     if debug then printf "@[%s := %d (was %d)@]@\n" x yv xv;
-    Hashtbl.replace memory x (VNat (f xv)) in
+    check_value (VNat yv);
+    Hashtbl.replace memory x (VNat yv) in
   let change_arr f x es =
     let vs = List.map nat @@ List.map eval es in
     let ds, a = arr (read x) in
@@ -124,6 +132,7 @@ let interpret fn =
       printf "@[%s[%a] := %d@ (was %d)]@\n"
         x (pp_list_sep "," pp_int) vs nv ov
     end;
+    check_value (VNat nv);
     a.(i) <- VNat nv in
   let rec body = function
     | [] -> printf "STUCK@\n"
