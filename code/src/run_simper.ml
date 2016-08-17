@@ -3,7 +3,7 @@ open Std
 
 module S = Simper
 
-let debug = true
+let debug = false
 
 type value =
   | VSym of string
@@ -170,6 +170,7 @@ let interpret fn =
   body ram.S.ram_body
 
 let () =
+  (* TODO: add -v flag, which turns on some output about what is interpreted *)
   if Array.length Sys.argv <> 2 then
     printf "@[usage: echo \"TAPE\" | %s SIMPER@." Sys.argv.(0)
   else begin

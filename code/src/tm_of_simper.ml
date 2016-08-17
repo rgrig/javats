@@ -4,6 +4,8 @@ open Std
 module S = Simper
 module T = TuringMachine
 
+let debug = false
+
 (* TODO: use camelCase only for transformer/branch/join, consistently *)
 (* TODO: some mechanism for "local" marks:
   it' difficult to track which function uses which marks;
@@ -745,7 +747,8 @@ let rec convert_command state_of_label cmd : transformer =
 (* TODO: Add optimizations. *)
 let tm_of_ram ram =
   let ram = desugar_ram ram in
-  fprintf std_formatter "@[AFTER DESUGARING (@\n%a@\n)@\n@]" S.pp ram;
+  if debug then
+    fprintf std_formatter "@[AFTER DESUGARING (@\n%a@\n)@\n@]" S.pp ram;
   let tm = { T.empty_machine with T.states = [ T.start_state ] } in
   let tm = add_alphabet tm ram in
   let convert_command = convert_command (get_state_of_label ram) in
