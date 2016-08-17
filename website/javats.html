@@ -239,13 +239,22 @@ With 10 bits, it already takes about a minute.
 <p>
 Instead of implementing a Turing machine to count,
   we can do it in a straightforward way in Simper.
-Make sure you are in an empty directory,
-  and copy the following in a file called <tt>count.simper</tt>.
+
+<pre>
+  docker run -ti rgrig/javats
+  mkdir work
+  cp simper/count.simper work
+  cd work
+  cat count.simper
+</pre>
+
+<p>
+You should see
 
 <pre>
   var x
   x := 0
-  while x != 10 { ++x }
+  while x != 1 { ++x }
   halt
 </pre>
 
@@ -254,39 +263,33 @@ You can run this directly,
   and you can compile it to Java.
 
 <pre>
-  echo "" | $D run_simper count.simper
-  $D tm_of_simper count.simper
-  $D java_of_tm count.tm
+  echo "" | run_simper count.simper
+  tm_of_simper count.simper
+  java_of_tm count.tm
 </pre>
 
 <p>
-The resulting Java code is 4.7MiB in size, though.
+The resulting Java code is 4.6MiB in size, though.
 If you have lots of memory, then you might be able to compile it,
   although it's also possible that <tt>javac</tt> will run out of memory.
 
 <pre>
-  $D javac count.java   # this might take a minute or two
+  javac -J-Xss100m count.java   # this might take a minute or two
 </pre>
 
 <p>
-This time we don't need anything on the input tape,
+This time we don't need anything on the input tape.
   so use the following <tt>Main.java</tt>:
 
 <pre>
-  public class Main {
-    void f() {
-      E&lt;?super E&lt;?super Z&gt;&gt; l =
-        Builder.start.stop();
-    }
-  }
+  cp ../tm/Tape.java .
+  javac -J-Xss100m Tape.java
 </pre>
 
 <p>
-and compile it
-
-<pre>
-  $D javac -J-Xss100m Main.java   # this takes ? on r3.xlarge/AWS
-</pre>
+This should terminate without a type error.
+TODO: how long it takes
+HERE
 
 
 <h3>Example: Computing Ackermann</h3>
