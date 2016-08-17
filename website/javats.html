@@ -15,6 +15,10 @@ This page contains material that supplements the article
   [Grigore, <i>Java Generics are Turing Complete</i>,
   <a href="http://arxiv.org/abs/1605.05274">arXiv</a>].
 
+<h3>Just Show me the Basics</h3>
+
+<script type="text/javascript" src="https://asciinema.org/a/9qgs6sec7h8qkjjznip9td2pw.js" id="asciicast-9qgs6sec7h8qkjjznip9td2pw" async></script>
+
 <h3>Overview</h3>
 
 <p>
@@ -406,7 +410,7 @@ If the previous step doesn't work on your computer,
 In that case, you can download the bytecode produced by <tt>javac</tt> from here:
 
 <ul>
-<li><a href="TODO">zf.jar</a>
+<li><a href="https://s3-eu-west-1.amazonaws.com/rgrig-data-for-papers/zf.jar">zf.jar</a> (3.4MiB)
 </ul>
 
 <p>
@@ -418,8 +422,14 @@ Now, you can run the Turing machine using <tt>javac</tt>:
 </pre>
 
 <p>
-(You may need to set the classpath if you downloaded the jar file.
-In any case, don't expect the command from above to terminate normally.)
+Or, if you use the downloaded Jar, say
+
+<pre>
+  javac -J-Xss100m -cp zf.jar Tape.java
+</pre>
+
+<p>
+In any case, don't expect <tt>javac</tt> to terminate normally.
 
 <h3>Example: Recognizing Palindromes</h3>
 
@@ -693,13 +703,13 @@ Moreover,
 So, here is the source code:
 
 <ul>
-<li><a href="">javats-TODO.tar.bz2</a>
+<li><a href="https://s3-eu-west-1.amazonaws.com/rgrig-data-for-papers/javats-c34dd05.tar.bz2">javats-c34dd05.tar.bz2</a>
 </ul>
 
 <hr/>
 <p>Changelog:
 <p>
-20160815 first webpage
+20160817 first webpage
 
 </body>
 </html>
