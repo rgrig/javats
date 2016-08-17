@@ -55,6 +55,9 @@ You might need to
 Alternatively,
   you could download the sources from the end of this document,
   and compile the programs yourself.
+Each of the examples below assumes you use the Docker method,
+  and each of the examples starts by reminding you how to start the Docker container.
+But, please don't run a Docker container inside a docker container inside a &hellip;
 
 <p>
 Do not expect <tt>javac</tt> to be an <i>efficient</i> interpreter:
@@ -265,6 +268,7 @@ You can run this directly,
 <pre>
   echo "" | run_simper count.simper
   tm_of_simper count.simper
+  echo "" | run_tm count.tm
   java_of_tm count.tm
 </pre>
 
@@ -288,16 +292,31 @@ This time we don't need anything on the input tape.
 
 <p>
 This should terminate without a type error.
-TODO: how long it takes
-HERE
+On my machine, <tt>javac</tt> runs out of memory.
+As I said,
+  <tt>tm_of_simper</tt> doesn't generate efficient Turing machines,
+  and <tt>javac</tt> wasn't meant to be an interpreter.
+If <tt>javac</tt> does terminate for you,
+  I'd appreciate an email letting me know how long it took
+    and how much memory it used.
 
 
 <h3>Example: Computing Ackermann</h3>
 
 <p>
-Now let's compute the Ackermann function.
-Make sure you are in a clean directory before you start.
-Copy the following, which computes Ack(2), into a file named <tt>ack2.simper</tt>:
+We can count, but we can also perform more interesting computations.
+For example, let's compute an Ackermann-like function.
+
+<pre>
+  docker run -ti rgrig/javats
+  mkdir work
+  cp simper/ack2.simper work
+  cd work
+  cat ack2.simper
+</pre>
+
+<p>
+You should see
 
 <pre>
   var m, a0, a1, a2
@@ -312,15 +331,26 @@ Copy the following, which computes Ack(2), into a file named <tt>ack2.simper</tt
 </pre>
 
 <p>
-Implementing the above directly in a Turing machine would be a pain.
+The usual definition of Ackermann is recursive.
+However, Simper does not have procedures, nor recursion.
+Luckily, there is a fun way of computing some function that has the same growth rate,
+  a way which I learned from
+  [Schnoebelen, <i>Revisiting Ackermann-hardness for lossy counter machines
+    and Petri nets</i>, MFCS2010].
+So, if you want to understand why I'm saying that the code above computes Ackermann,
+  I'm afraid I'm just going to redirect you to Schnoebelen's paper.
+
+<p>
+Anyway, even for the simple code from above,
+  we wouldn't want to write the equivalent Turing machine by hand.
 But, with the tools provided here,
   you can run the program from above,
   compile it to a Turing machine, and run that too:
 
 <pre>
-  echo "" | $D run_simper ack2.simper
-  $D tm_of_simper ack2.simper
-  echo "" | $D run_tm ack2.tm
+  echo "" | run_simper ack2.simper
+  tm_of_simper ack2.simper
+  echo "" | run_tm ack2.tm
 </pre>
 
 <p>Now try to change the <tt>23</tt> in <tt>ack2.simper</tt> to some other number,
@@ -329,11 +359,11 @@ The Turing machine should get stuck.
 Now let's generate Java code:
 
 <pre>
-  $D java_of_tm ack2.tm
+  java_of_tm ack2.tm
 </pre>
 
 <p>
-This takes a while, and the generated <tt>ack2.java</tt> has 32MiB.
+The generated <tt>ack2.java</tt> has 32MiB.
 Alas, <tt>javac</tt> doesn't seem able to compile this on a computer with 32GiB.
 
 
@@ -349,22 +379,25 @@ A fun example is the Turing machine
 First, copy this Turing machine to your working directory.
 
 <pre>
-  $D cp tm/zf.tm .
+  docker run -ti rgrig/javats
+  mkdir work
+  cp tm/zf.tm work/
+  cd work/
 </pre>
 
 <p>
 You can run this machine using the Turing machine interpreter.
 
 <pre>
-  $D run_tm zf.tm
+  echo "" | run_tm zf.tm
 </pre>
 
 <p>
 You can also compile it to Java:
 
 <pre>
-  $D java_of_tm tm/zf.tm
-  $D javac -J-Xss100m zf.java
+  java_of_tm zf.tm
+  javac -J-Xss100m zf.java
 </pre>
 
 <p>
@@ -377,11 +410,11 @@ In that case, you can download the bytecode produced by <tt>javac</tt> from here
 </ul>
 
 <p>
-Now, using the <tt>Main.java</tt> from above,
-  you can run the Turing machine using <tt>javac</tt>:
+Now, you can run the Turing machine using <tt>javac</tt>:
 
 <pre>
-  $D javac Main.java
+  cp ../tm/Tape.java .
+  javac -J-Xss100m Tape.java
 </pre>
 
 <p>
@@ -399,8 +432,16 @@ There are three ways we can do it:
 The last option is the easiest, and the most inefficient one.
 Let's start with it.
 
+<pre>
+  docker run -ti rgrig/javats
+  mkdir work
+  cp cfg/palindrome.cfg work/
+  cd work/
+  cat palindrome.cfg
+</pre
+
 <p>
-Copy the following to a file called <tt>palindrome.cfg</tt>:
+You should see
 
 <pre>
   START: | a START a | b START b | a | b;
@@ -410,8 +451,8 @@ Copy the following to a file called <tt>palindrome.cfg</tt>:
 You can now compile this to a Turing machine and run it:
 
 <pre>
-  $D cyk_of_cfg palindrome.cfg
-  $D tm_of_simper palindrome.cyk.simper
+  cyk_of_cfg palindrome.cfg
+  tm_of_simper palindrome.cyk.simper
   echo "" | run_tm palindrome.cyk.tm   # takes a minute, prints HALT
   echo "a b" | run_tm palindrome.cyk.tm  # takes a minute, prints STUCK
   echo "a b a" | run_tm palindrome.cyk.tm  # ..., prints HALT
@@ -425,43 +466,108 @@ We can also generate Java code from the Turing machine
 </pre>
 
 <p>
-However, the result is too big (about TODO MiB) to be compiled with <tt>javac</tt>.
-Alternatively,
-  you could just implement by hand a Turing machine that recognizes palilndromes,
-  and is much more efficient than the one in <tt>palindrome.cyk.tm</tt>.
-Don't worry, you don't have to implement yourself.
-Do this:
+However, the result is too big (about 1.4GiB) to be compiled with <tt>javac</tt>.
+We can also start with a recognizer written directly in Simper.
 
 <pre>
-  $D cp tm/palindrome.tm .
+  rm *  # you must still be in directory work/
+  cp ../simper/palindrome.simper .
+  cat palindrome.simper
+</pre>
+
+<p>
+You should see
+
+<pre>
+  var i, j, x
+  if n == 0 { halt }
+  i := 0
+  j := n
+  --j
+  loop:
+  if input[i] == input[j] {
+    if j == 0 { halt }
+    else { ++i --j goto loop }
+  }
+  x := "a"  x := "b"  // hack to tell tm_of_simper to include these letters
+</pre>
+
+<p>
+As before, you can compile this to a Turing machine and test it:
+
+<pre>
+  tm_of_simper palindrome.simper
+  echo "" | run_tm palindrome.tm      # prints HALT
+  echo "a b" | run_tm palindrome.tm   # prints STUCK
+  echo "a b a" | run_tm palindrome.tm # prints HALT
+</pre>
+
+<p>
+We can compile the Turing machine to Java:
+
+<pre>
+  java_of_tm palindrome.tm
+</pre>
+
+<p>
+This time the source is considerably smaller than 1.4GiB: only 39MiB.
+Alas, still out of the reach of <tt>javac</tt> on my machine.
+
+<p>
+Finally, we can hand-code a Turing machine for recognizing palindromes.
+
+<pre>
+  rm *
+  cp ../tm/palindrome.tm .
+  echo "" | run_tm palindrome.tm      # prints HALT
+  echo "a b" | run_tm palindrome.tm   # prints STUCK
+  echo "a b a" | run_tm palindrome.tm # prints HALT
 </pre>
 
 <p>
 From this one you can get bytecode:
 
 <pre>
-  $D java_of_tm palindrome.tm
-  $D javac palindrome.java
+  java_of_tm palindrome.tm
+  javac palindrome.java
 </pre>
 
 <p>
-Now put a candidate palindrome in <tt>Main.java</tt>
+And we can even run it.
 
 <pre>
-  public class Main {
+  cp ../tm/Tape.java .
+  javac Tape.java
+</pre>
+
+<p>
+Now edit <tt>Tape.java</tt> to add some letters in-between
+  <tt>start</tt> and <tt>stop</tt>.
+For example, you can make it look like this:
+
+<pre>
+  class Tape {
     void f() {
       E&lt;?super E&lt;?super Z&gt;&gt; l =
-        Builder.start.a().b().a().stop();
+        Builder.start.a().b().stop();
     }
   }
 </pre>
 
 <p>
-&hellip; and run the Turing machine to check if it really is a palindrome:
+Since &lsquo;<tt>a b</tt>&rsquo; is not a palindrome,
+  the following command should report a type error:
 
 <pre>
-  $D javac -J-Xss100m Main.java
+  javac Main.java
 </pre>
+
+<p>
+But if you change the tape to something that is a palindrome,
+  then it should compile.
+Possibly after giving the compiler more stack (<tt>-J-Xss100m</tt>),
+  and possibly after a lot of time;
+  but it will compile.
 
 
 <h3>Example: Recognizing an Inherently Ambiguous Language</h3>
@@ -472,8 +578,9 @@ The standard example of an inherently ambiguous context free language is
 You can see the grammar and the hand-crafted Turing machine here:
 
 <pre>
-  $D cat cfg/abcd.cfg
-  $D cat tm/abcd.tm
+  docker run -ti rgrig/javats
+  cat cfg/abcd.cfg
+  cat tm/abcd.tm
 </pre>
 
 <p>
