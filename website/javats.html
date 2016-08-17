@@ -7,7 +7,6 @@
 <script src='http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML-full.js' type='text/javascript'></script>
 
 
-
 <html>
 <head><title>Java Generics are Turing Complete</title></head>
 <body>
@@ -42,29 +41,20 @@ The program <tt>cyk_of_cfg</tt> is a parser generator.
 The programs <tt>tm_of_simper</tt> and <tt>java_of_tm</tt> are compilers.
 
 <p>
-To run <tt>javac</tt>,
-  <a href="http://www.google.com/search?q=install+java&btnI">install Java</a>,
-  and proceed as usual.
-To run any of the other programs,
-  <a href="http://www.google.com/search?q=install+docker&btnI">install Docker</a>,
-  and then type
+The rest of the document assumes that you can run these programs.
+More precisely, it assumes you are in a Docker container, started as follows:
 
 <pre>
-  docker run rgrig/javats PROGRAM
+  docker run -ti rgrig/javats
 </pre>
 
 <p>
-replacing PROGRAM with one of
-  <tt>cyk_of_cfg</tt>,
-  <tt>tm_of_simper</tt>,
-  <tt>java_of_tm</tt>,
-  <tt>run_simper</tt> or
-  <tt>run_tm</tt>.
-To avoid writing that long prefix every time, let us define a shorthand:
-
-<pre>
-  export D="docker run rgrig/javats"
-</pre>
+You might need to
+  <a href="http://www.google.com/search?q=install+docker&btnI">install Docker</a>,
+  if you don't already have it.
+Alternatively,
+  you could download the sources from the end of this document,
+  and compile the programs yourself.
 
 <p>
 Do not expect <tt>javac</tt> to be an <i>efficient</i> interpreter:
@@ -75,10 +65,9 @@ Also, <tt>tm_of_simper</tt> generates rather inefficient Turing machines:
 However,
   if you are willing to write the Turing machine by hand,
   then <tt>javac</tt> will likely handle it.
-(In theory,
-  (a) <tt>tm_of_simper</tt> could implement some optimizations,
-    to generate smaller Turing machines, and
-  (b) <tt>javac</tt> could be optimized to handle the generated Java files faster.)
+If you would be interested in adding optimizations to <tt>tm_of_simper</tt>,
+  or even in re-implementing it completely in a better way,
+  please let me know.
 
 
 
@@ -104,11 +93,14 @@ In ASCII notation, it looks as follows:
 </pre>
 
 <p>
-Copy and paste the above in a file <tt>count.tm</tt>.
-Run it with the command:
+Let's run it:
 
 <pre>
-  echo "b0 b0" | $D run_tm -v tm/count.tm
+  docker run -ti rgrig/javats
+  mkdir work
+  cp tm/count.tm work
+  cd work
+  echo "b0 b0" | run_tm -v count.tm
 </pre>
 
 <p>
@@ -145,7 +137,7 @@ If we look only at those lines where the head is on the <tt>end</tt> symbol we s
 If we run
 
 <pre>
-  echo "b0 b0 b0 b0" | $D run_tm -v tm/count.tm | grep '&lt;end&gt;'
+  echo "b0 b0 b0 b0" | run_tm -v count.tm | grep '&lt;end&gt;'
 </pre>
 
 <p>
@@ -183,7 +175,7 @@ But that's in general:
 Now let's produce Java code:
 
 <pre>
-  $D java_of_tm count.tm
+  java_of_tm count.tm
 </pre>
 
 <p>
@@ -191,16 +183,26 @@ You should see a file <tt>count.java</tt>,
   and you should be able to compile it:
 
 <pre>
-  $D javac count.java   # (or no $D if you have javac)
+  javac count.java
 </pre>
 
 <p>
 This did <i>not</i> run the Turing machine.
 To run the Turing machine, we need to first provide it with some input.
-Copy the following in a file <tt>Main.java</tt>:
 
 <pre>
-  public class Main {
+  cp ../tm/Tape.java .
+  javac Tape.java
+</pre>
+
+<p>
+This <i>did</i> run the Turing machine, but on an empty tape.
+You can run it on a different tape by inserting method calls in-between
+  <tt>start</tt> and <tt>stop</tt> in <tt>Tape.java</tt>.
+For example, you could edit <tt>Tape.java</tt> so it looks as follows:
+
+<pre>
+  class Tape {
     void f() {
       E&lt;?super E&lt;?super Z&gt;&gt; l =
         Builder.start.b0().b0().stop();
@@ -209,12 +211,10 @@ Copy the following in a file <tt>Main.java</tt>:
 </pre>
 
 <p>
-The input is given by the method calls
-  that appear between <tt>start</tt> and <tt>stop</tt>.
-To run the Turing machine, we compile <tt>Main.java</tt>:
+and then run the Turing machine on the input tape &lsquo;<tt>b0 b0</tt>&rsquo;.
 
 <pre>
-  $D javac Main.java
+  javac Tape.java
 </pre>
 
 <p>
@@ -225,7 +225,7 @@ On my computer, I get a <tt>StackOverflowError</tt> already at four bits.
 No matter: we can ask javac to work harder:
 
 <pre>
-  $D javac -J-Xss100m Main.java
+  javac -J-Xss100m Tape.java
 </pre>
 
 <p>
