@@ -4,6 +4,8 @@ open Std
 (* TODO: Update this to build a [Simper.machine], and then call [Simper.pp]. *)
 (* TODO: Update this to correspond to the paper; i.e., two loops. *)
 
+let debug = false
+
 let pp_init_loop get_id f rules =
   fprintf f "@\ni := 0";
   fprintf f "@\n@[<2>while i != n {";
@@ -61,7 +63,7 @@ let pp_cnf id_of_nt f cnf =
 
 let print_ram rfn cfg =
   let cnf = Cfg.normalize cfg in
-  Cfg.pp_cnf cnf;
+  if debug then Cfg.pp_cnf cnf;
   let id_of_nt = Hashtbl.create 101 in
   let register_nt nt =
     if not (Hashtbl.mem id_of_nt nt) then
