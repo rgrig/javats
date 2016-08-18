@@ -1,3 +1,6 @@
-States { q }
+States { start }
 Alphabet { a }
-Transitions { q a -> q a Stay }
+Transitions {
+  start hash -> start a Stay // avoids inefficiency in Java translation
+  start a -> start a Stay
+}
