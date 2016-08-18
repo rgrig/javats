@@ -609,6 +609,13 @@ The grammar for CFGs is as follows:
   &lt;element&gt; ::= &lt;terminal&gt;
 </pre>
 
+<p>
+Nonterminals start with an uppercase letter;
+  terminals start with a lowercase letter.
+There is no lexing: the name of the terminal is the <i>same</i> as
+  (what ends up being) the corresponding letter/symbol on the Turing machine tape.
+The start nonterminal has the special name &lsquo;<tt>START</tt>&rsquo;.
+
 <h3>Details: Syntax of Simper</h3>
 
 <p>
@@ -666,6 +673,9 @@ A symbol literal is an identifier (without spaces) put in double quotes.
   &lt;state&gt;       ::= &lt;id&gt;
   &lt;letter&gt;      ::= &lt;id&gt;
 </pre>
+
+<p>
+The initial state has the special name &lsquo;<tt>start</tt>&rsquo;.
 
 <h3>Source Code</h3>
 
