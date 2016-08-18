@@ -973,18 +973,18 @@ We use a variant of Ackermann's function \cite{schnoebelen}.
 It can be computed in a language without procedures,
   and without simulating recursion with a stack.
 Instead of recursion or stacks, we make use of code generation.
-Given a number~$n$, we generate code that computes ${\it Ack}(n)$.
-For example, if $n=3$, then the generated code is the following:
+Given a number~$m$, we generate code that computes ${\it Ack}(m)$.
+For example, if $m=3$, then the generated code is the following:
 {\footnotesize
 \begin{Verbatim}
-n:=3  a3:=1  a2:=0  a1:=0  a0:=0
-eval: if a0!=0 { --a0  ++n  goto eval }
-l1: if a1!=0 { --a1  a0:=n  ++a0  goto eval }
-l2: if a2!=0 { --a2  a1:=n  ++a1  goto eval }
-l3: if a3!=0 { --a3  a2:=n  ++a2  goto eval }
+m:=3  a3:=1  a2:=0  a1:=0  a0:=0
+eval: if a0!=0 { --a0  ++m  goto eval }
+l1: if a1!=0 { --a1  a0:=m  ++a0  goto eval }
+l2: if a2!=0 { --a2  a1:=m  ++a1  goto eval }
+l3: if a3!=0 { --a3  a2:=m  ++a2  goto eval }
 \end{Verbatim}
 }\noindent
-At the end of executing this program, $n$ is ${\it Ack}(3)$.
+At the end of executing this program, $m$ is ${\it Ack}(3)$.
 The generated Java code that simulates this program has $27$~MiB\null.
 It cannot be compiled in any reasonable time.
 
