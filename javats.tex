@@ -16,14 +16,17 @@
 
 \include{pyg}
 
+\newcommand\longshort[2]{#1}
+
 \usepackage{hyperref}
 \definecolor{darkred}{rgb}{0.3,0,0}
 \definecolor{darkgreen}{rgb}{0,0.3,0}
 \definecolor{darkblue}{rgb}{0,0,0.3}
 \hypersetup{colorlinks,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue}
+\longshort{
 \hypersetup{
   pdftitle={Java Generics are Turing Complete},
-  pdfauthor={Radu Grigore}}
+  pdfauthor={Radu Grigore}}}{}
 
 \newcommand*\<{\mathrel{\blacktriangleleft}}
 \renewcommand*\>{\mathrel{\blacktriangleright}}
@@ -55,8 +58,6 @@
 
 \newcommand*\note[3]{[\textcolor{#2}{#1}: #3]}
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
-
-\newcommand\longshort[2]{#2}
 
 \renewcommand\sectionautorefname{Section}
 \renewcommand\subsectionautorefname{Section}
