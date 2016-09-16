@@ -1,4 +1,20 @@
+Dear reviewers: Thank you very much for your time and advice!
 
+
+Before addressing specific questions, let me comment on the relationship
+between the auxiliary material (the implementation) and the paper.
+
+The paper has two main results: subtype checking is undecidable, and CFLs can
+be recognized in polynomial time. The first result has a short but tricky
+proof; the second result has a very long but straightforward proof. Both proofs
+are constructive, so they can be implemented as programs. The auxiliary
+material contains the two proofs in full, as OCaml code. Since they are
+executable, one can use them to *test* the proofs. Of course, one can also
+engage in traditional checking of the proof, by reading the program code.  In
+contrast, the paper focuses on the ideas of the proofs.
+
+
+CONTINUE HERE
 
 
 ===A===
