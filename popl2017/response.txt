@@ -1,0 +1,111 @@
+
+
+
+===A===
+
+* Does the proof of undecidability also work for covariant acts?
+  And how about their combination with contravariant. [...]
+
+Covariance alone is decidable (Kennedy&Pierce). Contravariance alone is
+undecidable (Theorem 1).
+
+
+* Could you discuss ways for improving the JAVA subtyping,
+  such as identifying decidable fragments?
+
+Improving on Java's subtyping is the subject of *many* papers; e.g.,
+(Tate-et-al-PLDI2011), (Greenman-et-al-PLDI2014), (Zhang-et-al-PLDI2015),
+(Amin&Tate-OOPSLA2016), ...  Several of these were at least partly motivated by
+the lack of a decidability proof. A proof of undecidability strenghtens their
+motivation).
+
+
+* Could you also discuss ways of improving the JAVA type checking algorithm of
+  fluent interfaces?
+
+I am not familiar with the internals of javac.
+
+
+*  [W]hy is non-deterministic CFL interesting in practice?
+
+I did not claim that nondeterminism is interesting in practice.
+(Gil&Levy-ECOOP2016) shows that recognizing deterministic CFLs is possible, in
+exponential time. I showed that it is possible in *polynomial* time, in
+Theorem~6.  The proof naturally works for all CFLs, so there's no reason to
+artificially constrain the result to deterministic ones.
+
+In any case, if you want to see a practical example of an ambiguous CFL
+grammar, then see Bison's documentation for its GLR parser: Pascal's grammar is
+ambiguous.
+
+
+===C===
+
+Q: The paper uses an example Java program (Figure 1) to motivate why
+subtyping could be undecidable. I believe no reasonable programmer
+would write code of this sort. Below is a less contrived example from
+recent literature on the decidability of type-checking generics:
+
+[...]
+
+
+I would be interested in knowing how the paper's reduction bears on
+this particular example.
+
+
+A: This question makes no sense. A proof of undecidability refers to an
+algorithmic problem, not to an instance of an algorithmic problem.
+
+--
+
+Q: Sections 6, 7, and 8 are the bulk of the paper, but seem less
+relevant. I do not find the result and theoretical development in
+these sections particularly interesting.  I am puzzled how the
+synthesized Java program shown in Section 7.1 could be of interest as
+it involves such complicated types.
+
+A: These sections sketch the proof of Theorem 6. The detailed proof is in code.
+The program in Section 7.1 is synthesized precisely because you wouldn't want
+to write by hand such complicated types.
+
+--
+Q: I may be wrong, but it appears to me that CompCert does not guarantee
+termination of compilation (see Leroy's definition of certified
+compilers in Section 2 of the POPL paper).
+
+A: I did not claim that CompCert guarantees termination of compilation.  I
+claimed that its *typechecker* terminates. (Confirmed by Leroy in a private
+conversation.)
+
+---
+
+Q: 'Similar problems occur if one tries to add gradual typing to Java.'
+
+  Is it correct that the problems would only occur with gradual typing
+  if Java had reified generics?
+
+A: Yes.
+
+
+Q: Is it correct that one can arrive at the conclusion that
+the type system of C# is undecidable using the same argument?
+
+A: Yes. But there is more to the story. The .NET runtime has a restriction
+that (reified) types are finitary (again, see K&P for the exact definition).
+With that restriction, subtype checking is decidable. C#, however, does not
+have that restriction, but the compiler never compiled what C# (technically)
+allows but .NET does not. So ... here you go.
+
+
+---
+
+Q: It is an interesting point that dynamic type tests could be exploited
+as an attack vector. As a mitigation technique, the Scala compiler
+keeps track of a stack of goals being searched when it resolves
+implicits.  How hard is it for the attacker to come up with a
+subtyping query that can subvert this technique?
+
+A: I do not understand the question. Subtyping is undecidable; therefore
+no technique can possibly work.
+
+
