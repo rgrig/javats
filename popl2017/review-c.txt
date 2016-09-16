@@ -1,0 +1,150 @@
+===========================================================================
+                          POPL 2017 Review #163C
+---------------------------------------------------------------------------
+               Paper #163: Java generics are Turing complete
+---------------------------------------------------------------------------
+
+                      Overall merit: B. OK paper, but I will not champion
+                                        it
+                         Confidence: Y. I am knowledgeable in this area,
+                                        but not an expert
+
+                         ===== Paper summary =====
+
+The paper shows that deciding subtyping in the presence of
+declaration-site contravariance is undecidable. The proof reduces the
+halting problem to the subtyping problem. Since Java's use-site
+variance is more powerful than declaration-site variance, it follows
+that Java generics are Turing complete. As an example of demonstrating
+the computational power of the Java type system, the paper shows how
+to compile a context-free language into Java types by using the Turing
+machine as an intermediate language and gives upper bounds on the
+space and time complexity of the translation. The paper concludes with
+the practical relevance of the theoretical results.
+
+                           ===== Strengths =====
+
+Overall the paper seems to be an interesting exercise of exploring the
+computational power of a programming language's type system. The main
+result that contravariance makes type-checking generic Java programs
+undecidable is theoretically significant. The construction of the
+Turing machine is also interesting.
+
+                          ===== Weaknesses =====
+
+The practical relevance of these theoretical results is not
+sufficiently convincing.
+
+                      ===== Comments for author =====
+
+The main result that deciding subtyping relations in Java is in
+general as hard as solving the halting problem is important and
+interesting in itself.
+
+I am not satisfied with the argument about the practical significance
+of the results, though.
+
+The paper uses an example Java program (Figure 1) to motivate why
+subtyping could be undecidable. I believe no reasonable programmer
+would write code of this sort. Below is a less contrived example from
+recent literature on the decidability of type-checking generics:
+
+interface Comparable<-T>
+interface Tree extends List<Tree>
+interface List<+E> extends Comparable<List<Comparable<E>>>
+QUERY: Tree <: Comparable<Tree>
+
+I would be interested in knowing how the paper's reduction bears on
+this particular example.
+
+Sections 6, 7, and 8 are the bulk of the paper, but seem less
+relevant. I do not find the result and theoretical development in
+these sections particularly interesting.  I am puzzled how the
+synthesized Java program shown in Section 7.1 could be of interest as
+it involves such complicated types.
+
+Citations are needed for the remark (Section 9) that the discoveries
+that C++ templates and Scala type projections are Turing-complete
+increased programmers' interest in using them for meta-programming.
+
+I may be wrong, but it appears to me that CompCert does not guarantee
+termination of compilation (see Leroy's definition of certified
+compilers in Section 2 of the POPL paper).
+
+Nits:
+
+Section 2
+
+'... involves getting a hint from inside α and β'
+  I do not find it very helpful.
+
+The code listings use '<>' as angle brackets while the text uses '⟨⟩'.
+
+Section 3
+
+It was not clear to me what '<::*' means until later when I realized
+it is the transitive closure of '<::'.
+
+The notations for the Turing machine are worth more explanations.
+
+Section 4
+
+It could be confusing that Cx1...xm means C<x1, ..., xm>
+while C1C2...Cm means C1<C2<...<Cm<Z>>...>>
+
+It is not clear what 'head' and 'tape' refer to in Example 4.
+
+Section 5
+
+I think it is never explained why Q_s{wL} and Q_s{wR} are useful.
+
+In Figure 3, it is not clear how the coloring in the class table
+corresponds to the coloring in the attached transitions.
+
+Section 6
+
+I feel this section should follow what is currently Section 8.
+
+'The smallest known such a Turing machine' --> 'The smallest known
+such Turing machine' 
+
+Section 7
+
+'enforce a readability'
+
+'will not required'
+
+'proof of concept implementation' --> 'proof-of-concept implementation'
+
+'how to chose'
+
+'the specialized parser one we started with' --> 'the specialized
+one we started with'
+
+Section 9
+
+'how could the Java type checker' --> 'how the Java type checker could
+be'
+
+      ===== Questions for authors to address in rebuttal period =====
+
+I would be interested in the authors' response to my comments above.
+In addition, I have the following questions.
+
+
+'Similar problems occur if one tries to add gradual typing to Java.'
+
+  Is it correct that the problems would only occur with gradual typing
+  if Java had reified generics?
+
+
+Is it correct that one can arrive at the conclusion that
+the type system of C# is undecidable using the same argument? This
+may be a point worth adding to the paper.
+
+It is an interesting point that dynamic type tests could be exploited
+as an attack vector. As a mitigation technique, the Scala compiler
+keeps track of a stack of goals being searched when it resolves
+implicits.  How hard is it for the attacker to come up with a
+subtyping query that can subvert this technique?
+

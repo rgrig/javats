@@ -1,0 +1,63 @@
+===========================================================================
+                          POPL 2017 Review #163A
+---------------------------------------------------------------------------
+               Paper #163: Java generics are Turing complete
+---------------------------------------------------------------------------
+
+                      Overall merit: B. OK paper, but I will not champion
+                                        it
+                         Confidence: Y. I am knowledgeable in this area,
+                                        but not an expert
+
+                         ===== Paper summary =====
+
+The paper investigates the complexity of JAVA Subtyping with Generics and Wildcards. It shows that this problem is undecidable in general by reducing the subtyping problem to the TM Halting problem. It then discusses the consequences of this result. In particular, the authors apply their main result to obtain their second main result, namely, that JAVA can type check in poly-time fluent interfaces specified as CFL extending previous work which only considered deterministic CFL.
+
+                           ===== Strengths =====
+
+* The paper solves an important theoretical and practical problem. 
+* Their main results are non-trivial, in particular, the result on the poly-time type checking of fluent interfaces.
+* They seem to have implemented their results (although the link is anonymised).
+
+                          ===== Weaknesses =====
+
+* The paper seems to have two separate parts which are not really well connected making the paper overall weaker. The first part on the undecidability proof and the second part on the results on fluent analysis:
+
+* On the one hand,  it lacks a wider investigation of the undecidability of subtyping. They show that a limited fragment is undecidable without exploring other fragments.
+
+* It also lacks discussion on how to "correct" this problem, i.e., which interesting fragments are decidable.
+
+* On the other hand, it lacks a more in-depth analysis of practical type-checkers for fluent interfaces. As the authors themselves admit, their result on type checking is only theoretical, as it does not yield efficient type checkers. 
+
+* Lack of motivation why non-deterministic CFL are useful for fluent interfaces.
+
+* Finally, the proof description of their main result (Theorem 1) is believable, but could be better explained.
+
+                      ===== Comments for author =====
+
+pag 1, left: "it is also of interest to compiler developers" -> mention an example.
+
+page 2, col 1:
+Mention that * is the reflexive, transitive closure. 
+(It is metioned later in Section 4.)
+
+page 3: failed proofs -> failed derivations
+
+Example 4: fourth derivation: by (5) + (2), right?
+
+Section 5: The intuition for Q^{wR}_s, Q^{wL}_s is not clear from the text.
+
+page 4, left: Are S and S1 always symbols of the form La and Lb (from figure 3)? For clarity, I would also provide a concrete example of a transition encoding.
+
+The proof of Theorem 1, given that it is the main result, should be better explained. It is not clear what the role of some symbols. I advise to put it in the Appendix or make it available somewhere, e.g., arxiv.
+
+Section 6 examples do not seem that interesting. Perhaps they can be removed if space is needed.
+
+page 9, paragraph "Translation of Statements" -> A running example would make it more readable.
+
+      ===== Questions for authors to address in rebuttal period =====
+
+* Does the proof of undecidability also work for covariant acts? And how about their combination with contravariant. Can they be combined in some limited way and still be decidable?
+* Could you discuss ways for improving the JAVA subtyping, such as identifying decidable fragments?
+* Could you also discuss ways of improving the JAVA type checking algorithm of fluent interfaces? Also why is non-deterministic CFL interesting in practice?
+

@@ -1,0 +1,113 @@
+===========================================================================
+                          POPL 2017 Review #163B
+---------------------------------------------------------------------------
+               Paper #163: Java generics are Turing complete
+---------------------------------------------------------------------------
+
+                      Overall merit: A. Good paper, I will champion it
+                         Confidence: Y. I am knowledgeable in this area,
+                                        but not an expert
+
+                         ===== Paper summary =====
+
+The primary contribution of this paper is a constructive proof that
+Java's type system is undecidable.  In particular, the combination of
+generics and wildcards makes subtyping undecidable.  This is shown by
+reducing Turing machines to class tables and subtyping queries.
+The paper goes further to show that this type-level computation does
+not exist in a vacuum:  it can be used to implement rich interesting
+metaprograms like fluid interfaces.
+This result suggests both the possibility for developing more
+practical Java metaprogramming, and hints at broader implications that
+other languages with undecidable type systems have previously faced.
+
+                           ===== Strengths =====
+
++ Very cool fundamental result
++ Demonstration of implications for program design
++ Mostly well-written and clear (some detailed comments below)
++ Comprehensive
+
+                          ===== Weaknesses =====
+
++ Some small improvements to early exposition
++ Section 6 on could use more up-front motivation
+
+                      ===== Comments for author =====
+
+This is a very striking and significant result.  By that I mean not only that
+subtyping is undecidable, but that that undecidability could be
+exploited to write interesting metaprograms at the type level:  that
+property is not a trivial consequence.
+
+The explanation is quite good, and I like that the paper lays an
+initial baseline for how one might embed interesting computations into
+types.
+
+
+Section 2: As a non-expert on Java generics and wildcards, I would
+have liked a little more upfront explanation of the semantics of the
+firstNum examples and the fact that wildcards give a means to induce
+subtyping relationships among generic instances.  So the last
+paragraph of section 2 could in essence usefully appeared before the
+examples: that would have helped me.
+
+"Java's *convention* for deciding..."  "convention" seems like the
+wrong word here.
+
+"as if all uses of are..." something wrong with this phrasing, twice.
+
+
+Section 4:
+"where Z is the only class of arity 0"  the only one in this
+particular judgment or in the entire class table?  I wasn't sure.
+
+"For reasons that will become clear later"  Maybe say "(see Example
+4)"  so we know how long we'll have to wait.  It's also worth
+mentioning somewhere that these are partly driven by the use of
+contravariance and partly driven by the desire to somewhat resemble a
+turing machine state.  No need to keep it a mystery.
+
+Example 4:
+It looks like some equation numbers are missing (for the first
+column).
+
+Section 5:  When you introduce the various states, consider
+immediately giving a brief description of what # and the auxiliary
+classes will each be used for.  While the explanation later ultimately
+satisfies, I was frustrated waiting so long for any whiff of
+explanation for their purpose.
+
+"It is now a simple exercise ..."  I guess one reading of this
+phrasing is rather whimsical, but some readers may not find these
+exercises so "simple" or "easy".
+
+
+Figure 2:  On the fifth line, consider making the constraint say
+"i-1 \leq l < l+1 = j < k"  so that it's clear where the "aj"
+equivalent is for this configuration;  similarly, for the last line
+"i-1 < l = j  l+1 \leq k"
+
+Figure 3:  typo in caption:  "There are *more* twelve more..."
+
+Section 6:  I'm not quite convinced that these examples add much to
+the paper.  Once you have Turing machines, these examples are pretty
+textbook.  What's the lesson learned?
+
+
+Section 7:  I would have liked to see more of the motivation from
+Section 9 moved up here so that I understood up front why there is som
+much detail about this.  In particular, the examples show
+not just results for results sake, but rather give first hints at the
+possibility of exploiting this undecidability to build useful
+metaprograms, and as such the complexity, some feasible approach that
+could be improved on, and the practical code size, and compiler
+performance all are of interest.
+
+"Programs written in the fluent style are more readable"  Given the
+following explanation, I wonder if "readable" is the right word to use
+here.
+
+Section 8:  "Although the reduction sketched in this section..."  Say
+all of this at the beginning of the section, not the end.
+
