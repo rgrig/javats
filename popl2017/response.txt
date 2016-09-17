@@ -2,126 +2,137 @@ Dear reviewers: Thank you very much for your time and advice!
 
 
 Before addressing specific questions, let me comment on the relationship
-between the auxiliary material (the implementation) and the paper.
+between the paper and its auxiliary material.
 
-The paper has two main results: subtype checking is undecidable, and CFLs can
-be recognized in polynomial time. The first result has a short but tricky
-proof; the second result has a very long but straightforward proof. Both proofs
-are constructive, so they can be implemented as programs. The auxiliary
-material contains the two proofs in full, as OCaml code. Since they are
-executable, one can use them to *test* the proofs. Of course, one can also
-engage in traditional checking of the proof, by reading the program code.  In
-contrast, the paper focuses on the ideas of the proofs.
-
-
-CONTINUE HERE
+This is a theory paper, with two main results: subtype checking is undecidable,
+and CFLs can be recognized in polynomial time. The first result has a short but
+tricky proof; the second result has a very long but straightforward proof. The
+paper describes these proofs to the level of detail common in mathematical
+writing.  Both proofs are constructive, so they can be implemented as programs,
+which is what the auxiliary material does. The auxiliary material can be used
+in two ways: (1)~if some details are missing in the paper, then they can be
+looked up in the auxiliary material; and (2)~one can run the programs on
+particular inputs, thus effectively testing the proof.
 
 
-===A===
+===Questions===
 
-* Does the proof of undecidability also work for covariant acts?
+* Reviewer-A: Could you discuss ways for improving the JAVA subtyping, such as
+  identifying decidable fragments?
+
+The most comprehensive study of decidable fragments remains (K&P-2007), where
+the problem I solved is posed. Subsequent papers that identify more decidable
+fragments/alternatives include (Wehr&Thiemann-APLAS2009),
+(Tate-et-al-PLDI2011), (Greenman-et-al-PLDI2014), (Zhang-et-al-PLDI2015).
+
+My undecidability proof is not the start of investigations into decidable
+fragments.  These have long been investigated, simply because decidability was
+unknown.
+
+
+* Reviewer-A: [W]hy is non-deterministic CFL interesting in practice?
+
+Gil&Levy received a distinguished paper award at ECOOP for proving that
+deterministic CFLs can be recognized, in exponential time. My goal was to show
+that they can be recognized in polynomial time.  It just so happens that my
+proof works naturally for all CFLs, so I saw no reason to artificially restrict
+it to deterministic CFLs.
+
+That said, an example of a practical language that is ambiguous is Pascal:
+  https://www.gnu.org/software/bison/manual/html_node/Simple-GLR-Parsers.html#Simple-GLR-Parsers
+
+
+* Reviewer-A: "it is also of interest to compiler developers"
+  -> mention an example.
+
+The citation that follows is to a blog post which says: "Researchers, please
+solve this problem!" The author, Andrey Breslav, is the architect of Kotlin.
+After I posted a draft on arXiv, Brian Goetz (Java language architect) emailed
+to say "nice work". Also, I know about the problem from Eric Lippert (who at
+the time worked on the C# compiler):
+  http://cstheory.stackexchange.com/a/18866/236
+(BTW, on CSTheory, the problem was voted as the second most interesting problem
+whose decidability is unknown.)
+
+
+* Reviewer-C: Is it correct that one can arrive at the conclusion that the type
+  system of C# is undecidable using the same argument?
+
+Yes, and should indeed be mentioned in the paper. But: (1)~In CLR there is
+finitary restriction that ensures decidability, and (2)~the C# *compiler*
+doesn't handle non-finitary cases. According to Eric Lippert (who worked on
+this part of the C# compiler), the plan was to add the CLR restriction to the
+C# *language* spec, but people "never got to it".
+
+
+
+===
+
+If it is the PCs expressed view, I could remove Section 6, and use the space to
+elaborate the proof of Theorem 1 and to discuss related work more thoroughly.
+
+
+
+
+===Over-the-word-limit-but-less-important-points===
+
+
+* Reviewer-A: Does the proof of undecidability also work for covariant acts?
   And how about their combination with contravariant. [...]
 
 Covariance alone is decidable (Kennedy&Pierce). Contravariance alone is
-undecidable (Theorem 1).
+undecidable (Theorem 1), thus any combination that includes contravariance is
+undecidable.
 
 
-* Could you discuss ways for improving the JAVA subtyping,
-  such as identifying decidable fragments?
+* Reviewer-A: Could you also discuss ways of improving the JAVA type checking
+  algorithm of fluent interfaces?
 
-Improving on Java's subtyping is the subject of *many* papers; e.g.,
-(Tate-et-al-PLDI2011), (Greenman-et-al-PLDI2014), (Zhang-et-al-PLDI2015),
-(Amin&Tate-OOPSLA2016), ...  Several of these were at least partly motivated by
-the lack of a decidability proof. A proof of undecidability strenghtens their
-motivation).
+This would depend on the internals of javac.
 
 
-* Could you also discuss ways of improving the JAVA type checking algorithm of
-  fluent interfaces?
+* Reviewer-C: I would be interested in knowing how the paper's reduction bears
+  on this particular example.
 
-I am not familiar with the internals of javac.
+A problem being undecidable means that there is no algorithm to solve it.  Any
+particular instance still has a yes/no answer. There can still exist algorithms
+that solve *most* instances, including those we care about: javac does this!
 
-
-*  [W]hy is non-deterministic CFL interesting in practice?
-
-I did not claim that nondeterminism is interesting in practice.
-(Gil&Levy-ECOOP2016) shows that recognizing deterministic CFLs is possible, in
-exponential time. I showed that it is possible in *polynomial* time, in
-Theorem~6.  The proof naturally works for all CFLs, so there's no reason to
-artificially constrain the result to deterministic ones.
-
-In any case, if you want to see a practical example of an ambiguous CFL
-grammar, then see Bison's documentation for its GLR parser: Pascal's grammar is
-ambiguous.
+The C concept of undefined behaviour can be seen as a recognition that in
+practice we don't need algorithms that work in all cases, but only in cases we
+care about. However, Java violently rejects the philosophy of undefined
+behaviour, so it comes as a surprise that its typechecker cannot handle all
+programs.
 
 
-===C===
+* Reviewer-C: I am puzzled how the synthesized Java program shown in Section
+  7.1 could be of interest as it involves such complicated types.
 
-Q: The paper uses an example Java program (Figure 1) to motivate why
-subtyping could be undecidable. I believe no reasonable programmer
-would write code of this sort. Below is a less contrived example from
-recent literature on the decidability of type-checking generics:
-
-[...]
+It is synthesized precisely because you wouldn't want to write those types
+yourself.
 
 
-I would be interested in knowing how the paper's reduction bears on
-this particular example.
+* Reviewer-C: [...] it appears to me that CompCert does not guarantee
+  termination of compilation.
 
-
-A: This question makes no sense. A proof of undecidability refers to an
-algorithmic problem, not to an instance of an algorithmic problem.
-
---
-
-Q: Sections 6, 7, and 8 are the bulk of the paper, but seem less
-relevant. I do not find the result and theoretical development in
-these sections particularly interesting.  I am puzzled how the
-synthesized Java program shown in Section 7.1 could be of interest as
-it involves such complicated types.
-
-A: These sections sketch the proof of Theorem 6. The detailed proof is in code.
-The program in Section 7.1 is synthesized precisely because you wouldn't want
-to write by hand such complicated types.
-
---
-Q: I may be wrong, but it appears to me that CompCert does not guarantee
-termination of compilation (see Leroy's definition of certified
-compilers in Section 2 of the POPL paper).
-
-A: I did not claim that CompCert guarantees termination of compilation.  I
-claimed that its *typechecker* terminates. (Confirmed by Leroy in a private
+Compilation, no; typechecking, yes. (Confirmed by Leroy in private
 conversation.)
 
----
 
-Q: 'Similar problems occur if one tries to add gradual typing to Java.'
+* Reviewer-C: Is it correct that the problems would only occur with gradual
+  typing if Java had reified generics?
 
-  Is it correct that the problems would only occur with gradual typing
-  if Java had reified generics?
-
-A: Yes.
+Yes. I believe my result has some bearing on the (existing!) discussion on
+whether Java should introduce reified generics.
 
 
-Q: Is it correct that one can arrive at the conclusion that
-the type system of C# is undecidable using the same argument?
+* Reviewer-C: How hard is it for the attacker to come up with a subtyping query
+  that can subvert [Scala's technique for resolving implicits]?
 
-A: Yes. But there is more to the story. The .NET runtime has a restriction
-that (reified) types are finitary (again, see K&P for the exact definition).
-With that restriction, subtype checking is decidable. C#, however, does not
-have that restriction, but the compiler never compiled what C# (technically)
-allows but .NET does not. So ... here you go.
-
-
----
-
-Q: It is an interesting point that dynamic type tests could be exploited
-as an attack vector. As a mitigation technique, the Scala compiler
-keeps track of a stack of goals being searched when it resolves
-implicits.  How hard is it for the attacker to come up with a
-subtyping query that can subvert this technique?
-
-A: I do not understand the question. Subtyping is undecidable; therefore
-no technique can possibly work.
+I don't know a good way to quantify how hard it is to design a security attack.
+For me, personally, it is pretty hard already to design security attacks that
+exploit buffer overflows. I can only say that designing subtyping queries that
+fail for a particular type-checking algorithm seems significantly more
+difficult.
 
 
