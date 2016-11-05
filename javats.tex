@@ -214,7 +214,7 @@ or bounded wildcards
 Both variants \emph{bound} the elements to be subtypes of ${\tt Number}$.
 Now let us consider the converse situation,
   in which we want to insert an integer into the list.
-In this case, we can use only the variant with wildcards:
+In this case, Java lets us use only the variant with wildcards:
 {\small\input{wild-2}}\noindent
 As with $\tt firstNum$, the method $\tt addOne$ can be used with both of
   ${\tt List}\langle{\tt Integer}\rangle$
@@ -262,7 +262,8 @@ For a more interesting example, consider the following method from
 To express this constraint,
   we need both `{\tt ? extends}' and `{\tt ? super}'
 
-Java's convention for deciding whether
+\rg{Consider saying some of this earlier.}
+Java's mechanism for deciding whether
   ${\tt List}\langle\alpha\rangle$
   is a subtype of
   ${\tt List}\langle\beta\rangle$
@@ -273,13 +274,18 @@ The alternative, \df{declaration-site variance},
   is to take the hint from the declaration of $\tt List$,
   where the generic type can be annotated as being
     covariant, invariant, or contravariant.
-Roughly speaking,
-  \df{covariant} acts as if all uses of are of the form
-    ${\tt List}\langle\texttt{? extends T}\rangle$,
-  and \df{contravariant} acts as if all uses of are of the form
-    ${\tt List}\langle\texttt{? super T}\rangle$.
+We can simulate declaration site variance by use site variance as follows:
+  if the declaration of~$\tt L$ annotates type~$T$ to be covariant,
+  then
+    we erase the annotation and
+    replace all uses
+      ${\tt L}\langle\ldots,\texttt{T},\ldots\rangle$
+      by ${\tt L}\langle\ldots,\texttt{? extends T},\ldots\rangle$;
+  for contravariant annotations,
+    we proceed similarly, but using `{\tt ? super}' instead of `{\tt ? extends}'.
 In what follows, we only need the contravariant case,
   so it is the only one we formalize.
+\rg{Perhaps add the picture from my slides.}
 
 % >>>
 \section{Preliminaries}\label{sec:prelim} % <<<
@@ -304,9 +310,13 @@ such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for $j\in\{1,\ldots,n\}$,
 A class table defines a binary relation $\inh$ between types:
   if $t_L \inh t_R$ is an inheritance rule,
   then $t_L\sigma \inh t_R\sigma$ for all substitutions~$\sigma$.
-(Note that we slightly abuse the notation~$\inh$,
+Note that we slightly abuse the notation~$\inh$,
   using it both as a binary relation on types
-  and as a syntactic separator in inheritance rules.)
+  and as a syntactic separator in inheritance rules.
+When $\inh$~is used as a relation,
+  we denote by $\inh^*$ its reflexive transitive closure.
+(Note also that dropping `{\tt <,>}' symbols from notation is unambiguous,
+  as long as we know the arities of the classes.)
 
 Java forbids \df{multiple instantiation inheritance}:
   that is, in Java,
@@ -393,14 +403,24 @@ It is undecidable whether a Turing machine~$\cT$ halts on input~$\alpha_{\sf I}$
 % >>>
 \section{Subtyping Machines}\label{sec:subtype-machine} % <<<
 
-To bring the two formalisms closer,
-  let us define subtyping machines, by focusing on classes with arity~$\le 1$.
+The fragment of Java's type system defined in the previous section
+  does not seem to share much with Turing machines.
+To clarify the connection,
+  let us define a third formalism: subtyping machines.
+The plan is to see how subtyping machines
+  correspond to a fragment of a fragment of Java's type system,
+  and at the same time can simulate Turing machines.
+So far,
+  we saw a fragment of Java's type system
+  that included generic classes of arbitrary arity.
+Subtyping machines can only handle the case
+  in which all classes have arity~$1$,
+  apart from one distinguished class $Z$ which has arity~$0$.
 The configuration of a subtyping machine is a subtyping query
 \[
   C_1 C_2 \ldots C_m Z \subtype D_1 D_2 \ldots D_n Z
 \]
-where $Z$~is the only class of arity~$0$.
-For reasons that will become clear later,
+For reasons that will become clear later (\autoref{ex:<->}),
   we introduce two alternative notations for the \emph{same} configuration as above:
 \begin{align*}
   Z C_m C_{m-1} \ldots C_1 &\< D_1 D_2 \ldots D_n Z \\
@@ -519,7 +539,7 @@ Then, the subtyping machine runs as follows:
   &&\text{by \eqref{ex:ql}+\eqref{eq:step1}, then \eqref{eq:step0}}
 \\\leadsto^{\phantom{1}}\quad
   &ZEENLNLNLNQ^{\sf RL} \> EZ
-  &&\text{by \eqref{ex:ql}+\eqref{eq:step1}}
+  &&\text{by \eqref{ex:qe}+\eqref{eq:step1}}
 \\\leadsto^{\phantom{1}}\quad
   &ZEENLNLNLN \< NQ^{\sf L}EEZ
   &&\text{by \eqref{ex:eq}+\eqref{eq:step1}}
@@ -585,6 +605,8 @@ For each state $q_s \in Q$, we have six classes:
   $Q_s^{\sf LR}$ and $Q_s^{\sf RL}$;
   for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
 Here, $\#$ is a fresh letter.
+\rg{Consider saying very early what is the intuition behind all these;
+  eg, $\#$ is for end of tape.}
 We also make use of four auxiliary classes:
   $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
 
@@ -605,52 +627,52 @@ We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
 & ZEE\, NL_{a_i} \ldots NL_{a_l} Q_s^{\sf wR}
   \blacktriangleleft
   L_{a_{l+1}}N \ldots L_{a_{j-1}}N\, M^{\sf R}N\, L_{a_j}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 \le l \le j-1 \le k$ and $i<j\le k$}
+  &&\text{for $l+1\le j\le k$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_l} Q_s^{\sf wR}
   \blacktriangleleft
   L_{a_{l+1}}N \ldots L_{a_j}N\, M^{\sf L}N\, L_{a_{j+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 \le l \le j \le k$ and $i<j+1\le k$}
+  &&\text{for $l+1 \le j \le k$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_{j-1}}\, NM^{\sf R}\, NL_{a_j}  \ldots NL_{a_l}
   Q_s^{\sf wR}\blacktriangleleft
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $j-1 \le l \le k$ and $i<j \le k$}
+  &&\text{for $i\le j \le l$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_j}\, NM^{\sf L}\, NL_{a_{j+1}}  \ldots NL_{a_l}
   Q_s^{\sf wR}\blacktriangleleft
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $j \le l \le k$ and $i<j+1 \le k$}
+  &&\text{for $i\le j\le l$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_l}
   Q_s^{\sf R}\blacktriangleleft
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 \le l < k$}
+  &&\text{for $j=l+1$}
 \\[1ex]
 & ZEE\, NL_{a_i} \ldots NL_{a_l}
   \blacktriangleright Q_s^{\sf wL}
   L_{a_{l+1}}N \ldots L_{a_{j-1}}N\, M^{\sf R}N\, L_{a_j}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 \le l \le j-1 \le k$ and $i<j\le k$}
+  &&\text{for $l+1 \le j \le k$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_l}
   \blacktriangleright Q_s^{\sf wL}
   L_{a_{l+1}}N \ldots L_{a_j}N\, M^{\sf L}N\, L_{a_{j+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 \le l \le j \le k$ and $i<j+1\le k$}
+  &&\text{for $l+1 \le j \le k$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_{j-1}}\, NM^{\sf R}\, NL_{a_j}  \ldots NL_{a_l}
   \blacktriangleright Q_s^{\sf wL}
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $j-1 \le l \le k$ and $i<j \le k$}
+  &&\text{for $i\le j\le l$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_j}\, NM^{\sf L}\, NL_{a_{j+1}}  \ldots NL_{a_l}
   \blacktriangleright Q_s^{\sf wL}
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $j \le l \le k$ and $i<j+1 \le k$}
+  &&\text{for $i\le j\le l$}
 \\
 & ZEE\, NL_{a_i} \ldots NL_{a_l}
   \blacktriangleright Q_s^{\sf L}
   L_{a_{l+1}}N \ldots L_{a_k}N\, EEZ
-  &&\text{for $i-1 < l \le k$}
+  &&\text{for $j=l$}
 \end{align*}
 \caption{
   The form of configurations of the subtyping machine
@@ -658,6 +680,10 @@ We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
   All these subtyping machine configurations simulate the same
     Turing machine configuration;
     namely, $(q_s,a_{i+1}\ldots a_{j-1}, a_j, a_{j+1}\ldots a_{k-1})$.
+  By convention, $a_i=a_k={\#}$.
+  The head of the subtyping machine is between $l$ and $l+1$;
+    in all cases, $i-1\le l\le k$.
+  The head of the simulated Turing machine is at position~$j$.
 }
 \label{fig:configs}
 \end{figure*}
@@ -764,7 +790,7 @@ E x &\inh \CR{Q_s^{\sf LR}} N \CR{Q_s^{\sf wR}} EEx
 \caption{
   Class table used to simulate a Turing machine
     $\cT=(Q,q_{\sf I}, q_{\sf H}, \Sigma, \delta)$.
-  There are more twelve more inheritance rules,
+  There are twelve more inheritance rules,
     obtained by swapping $\dL\leftrightarrow\dR$ in the rules above.
 }
 \label{fig:reduction}
@@ -826,6 +852,11 @@ We see that all walks (which are possibly self-intersecting paths)
   are uniquely identified by their endpoints.
 Thus, multiple instantiations are not possible.
 
+\rg{
+  When adding details to the proof, make sure that you
+    (a)~explain what values do $S_*$ take, and
+    (b)~give (first?) a concrete example of $S_*$.
+}
 The class table is large, but it is based on a few simple ideas.
 In the middle of the tape, all evolutions follow the following pattern:
 \begin{align*}
@@ -890,6 +921,7 @@ The rest of the paper explores several consequences of \autoref{thm:main}.
 % >>>
 \section{Examples}\label{sec:examples} % <<<
 
+\rg{Remove this section.}
 \autoref{thm:main} gives a strong lower bound
   for the complexity of type checking in Java.
 In this section,
@@ -1021,6 +1053,10 @@ In all experiments to date, {\sf javac} ran out of resources.
 % >>>
 \section{Application: Fluent Interfaces} \label{sec:fluent} % <<<
 
+\rg{
+  Improve the motivation of this section:
+  metaprograms, reference to Gil's work.
+}
 Consider a Java library.
 We say that it has a \df{fluent interface}
   when it encourages its users to chain method calls:
@@ -1035,7 +1071,7 @@ If the library is well designed,
   its types will constrain the chains of method calls
   such that they are easy to read and understand.
 In the traditional style,
-  we cannot use the type checker to enforce a readability.
+  we cannot use the type checker to enforce readability.
 
 \cite{det-cfg-java} propose a principled method for designing fluent interfaces.
 We start by describing the allowed chains of method calls using a context free grammar:
@@ -1063,7 +1099,7 @@ Their construction relies on a conversion
   \cite{courcelle}.
 Instead, we can use \autoref{thm:main} to show a similar but stronger result:
   (a)~the grammar
-    will not required to be deterministic,
+    will not be required to be deterministic,
   (b)~the generated code
     will be guaranteed to be polynomial in the size of the grammar, and
   (c)~the generated code can be type checked in polynomial time.
@@ -1116,7 +1152,7 @@ This description will also give a high level view of the accompanying
 \subsection{Builders}\label{sec:builders} % <<<
 
 We start with the last part of the proof:
-  how to chose the expressions ${\it Start}$ and ${\it Stop}$,
+  how to choose the expressions ${\it Start}$ and ${\it Stop}$,
   which occur in~\eqref{eq:java-word}.
 We want to initialize the subtyping machine in the following configuration:
 \[
@@ -1724,7 +1760,7 @@ Second,
   do not affect the size and the running time of the program.
 But, third,
   we also notice that the CYK parser is significantly more complicated
-  than the specialized parser one we started with.
+  than the specialized parser we started with.
 
 \smallskip
 
@@ -1947,6 +1983,7 @@ On the last line,
 % >>>
 \paragraph{Translation of Statements.} % <<<
 
+\rg{Maybe add a running example.}
 Roughly speaking,
   Simper programs can be visualized as flowgraphs
     whose arcs are labeled by statements.
@@ -2387,6 +2424,8 @@ Or, perhaps one might find a reduction that does not use Turing machines
 Although the reduction sketched in this section is not practical,
   it offers hope that a practical reduction might exist.
 Perhaps a practical parser generator for fluent interfaces is possible.
+\rg{A reviewer suggested moving thus to beginning.
+Maybe say in beginning and then repeat here.}
 
 % >>>
 % >>>
@@ -2404,6 +2443,7 @@ For C++,
 For Scala,
   the discovery that type projection can be used to encode lambda and SKI calculi
   increased programmers' interest in using type projection for meta-programming.
+\rg{Add citations for increased interest.}
 Interestingly,
   type projection was recently found to lead to unsoundness,
   in combination with bounds on generics.
