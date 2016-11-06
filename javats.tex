@@ -2526,11 +2526,27 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 
 
 % >>>
-\longshort{\section{Related Work} % <<<
+\section{Related Work} % <<<
 
-\rg{TODO: OCAML
-(1) \url{http://caml.inria.fr/pub/old_caml_site/caml-list/1507.html}
-(2) Lillibridge's PhD thesis.}
+Java's type system is not only undecidable, but also unsound%
+  ~\cite{javats-unsound}.
+Many other languages have undecidable type systems:
+  Haskell with extensions~\cite{haskell-ts-universal,haskell-funcdeps},
+  OCaml~\cite{lillibridge-phd,ocaml-undecidable},
+  C++~\cite{c++-ts-universal},
+  and Scala~\cite{scala-ts-universal},
+  to name a few.
+It is often the case that undecidable type systems
+  are a fun playground for metaprogramming.
+For example,
+  in Haskell, undecidable instances are useful for deriving type classes%
+    ~\cite{replib};
+  and, in C++, libraries like Boost.Hana~\cite{boost-hana}
+    allow one to easily write (mostly) functional programs that run at compile time.
+
+
+
+
 
 \rg{TODO: More in-depth discussion of related work.}
 \begin{itemize}
@@ -2551,14 +2567,11 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
 \item
   maybe mention unsoundness due to implicit bounds
 \item
-  \cite{lightweight-genercs}
-\item
-  perhaps mention \url{http://blog.reverberate.org/2013/08/parsing-c-is-literally-undecidable.html}
+  \cite{lightweight-generics}
 \end{itemize}
 \rg{TODO: mention Kozen's queue automata, not necessarily in this section}
 
 % >>>
-}{}
 \section{Conclusion} % <<<
 
 It is possible to coerce Java's type checker into performing \emph{any} computation
@@ -2566,7 +2579,7 @@ It is possible to coerce Java's type checker into performing \emph{any} computat
 This opens possibilities for use and abuse.
 
 % >>>
-\longshort{\acks % <<<
+\acks % <<<
 The problem formulated by \cite{kennedy2007}
   was brought to my attention by \cite{cstheory-surprising},
   and it started to look very interesting after I read the result of
@@ -2579,8 +2592,6 @@ Hongseok Yang encouraged me to write a proper paper.
 \rg{I should probably comment out acknowledgments for submission.}
 
 % >>>
-}{}
-\longshort{\appendix}{}
 % coda <<<
 % We recommend abbrvnat bibliography style.
 \bibliographystyle{abbrvnat}
