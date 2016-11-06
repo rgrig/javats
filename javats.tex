@@ -281,7 +281,6 @@ For a more interesting example, consider the following method from
 To express this constraint,
   we need both `{\tt ? extends}' and `{\tt ? super}'
 
-\rg{Consider saying some of this earlier.}
 Java's mechanism for deciding whether
   ${\tt List}\langle\alpha\rangle$
   is a subtype of
@@ -294,7 +293,7 @@ The alternative, \df{declaration-site variance},
   where the generic type can be annotated as being
     covariant, invariant, or contravariant.
 We can simulate declaration site variance by use site variance as follows:
-  if the declaration of~$\tt L$ annotates type~$T$ to be covariant,
+  if the declaration of~$\tt L$ annotates type~$\tt T$ to be covariant,
   then
     we erase the annotation and
     replace all uses
@@ -304,7 +303,6 @@ We can simulate declaration site variance by use site variance as follows:
     we proceed similarly, but using `{\tt ? super}' instead of `{\tt ? extends}'.
 In what follows, we only need the contravariant case,
   so it is the only one we formalize.
-\rg{Perhaps add the picture from my slides.}
 
 % >>>
 \section{Preliminaries}\label{sec:prelim} % <<<
