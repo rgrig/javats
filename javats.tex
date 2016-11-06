@@ -2432,30 +2432,6 @@ Maybe say in beginning and then repeat here.}
 % >>>
 \section{Discussion}\label{sec:discussion} % <<<
 
-Let us see what happened for other languages
-  after it was found that their type systems are Turing complete.
-For Haskell,
-  the source of undecidability was banned
-    from the core language to an optional extension \cite{haskell-funcdeps}.
-For C++,
-  the discovery that templates are Turing complete
-  increased programmers' interest in using templates for meta-programming.
-For Scala,
-  the discovery that type projection can be used to encode lambda and SKI calculi
-  increased programmers' interest in using type projection for meta-programming.
-\rg{Add citations for increased interest.}
-Interestingly,
-  type projection was recently found to lead to unsoundness,
-  in combination with bounds on generics.
-Unlike undecidability, unsoundness spurred Scala's designers into action.
-The proposed fix for unsoundness \cite{scala-unsound-fix}
-  will invalidate the known reductions from lambda and SKI calculi,
-  but other sources of undecidability may exist.
-In general,
-  the formalization effort behind Scala \cite{scala-dot}
-  focuses on soundness, not on decidability.
-
-\smallskip
 What is the practical relevance of \autoref{thm:main}?
 
 For C, there exists a formally verified type checker in CompCert
@@ -2524,52 +2500,65 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
   It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
 
+\rg{Add discussion on C\#?}
 
 % >>>
 \section{Related Work} % <<<
 
-Java's type system is not only undecidable, but also unsound%
-  ~\cite{javats-unsound}.
+Java's type system is not only undecidable, but also unsound \cite{javats-unsound}.
 Many other languages have undecidable type systems:
-  Haskell with extensions~\cite{haskell-ts-universal,haskell-funcdeps},
-  OCaml~\cite{lillibridge-phd,ocaml-undecidable},
-  C++~\cite{c++-ts-universal},
-  and Scala~\cite{scala-ts-universal},
+  Haskell with extensions \cite{haskell-ts-universal,haskell-funcdeps},
+  OCaml \cite{lillibridge-phd,ocaml-undecidable},
+  C++ \cite{c++-ts-universal},
+  and Scala \cite{scala-ts-universal,scala-unsound-fix},
   to name a few.
 It is often the case that undecidable type systems
   are a fun playground for metaprogramming.
 For example,
-  in Haskell, undecidable instances are useful for deriving type classes%
-    ~\cite{replib};
-  and, in C++, libraries like Boost.Hana~\cite{boost-hana}
+  in Haskell, undecidable instances are useful for deriving type classes
+    \cite{replib};
+  and, in C++, libraries like Boost.Hana \cite{boost-hana}
     allow one to easily write (mostly) functional programs that run at compile time.
+Will Java's type system become a playground for metaprogramming?
+\cite{det-cfg-java} and \autoref{thm:fluent} show that it is possible in principle.
+It remains to be seen whether it is possible in practice.
 
+On the theory side,
+  perhaps the closest result
+  is that subtype checking is undecidable in~$F_{\subtype}$
+  \cite{f-sub-undecidable}.
+That proof has some high level similarities with the one presented here:
+  it considers a deterministic type system,
+  and shows a reduction from (a kind of) Turing machines,
+  by using an intermediate formalism.
+We also know that System~$F$ is undecidable \cite{system-f-undecidable}.
+But, its subset known as Hindley--Milner is decidable,
+  in fact type inference is {\sc DExpTime}-complete
+  \cite{hm-dexptime-complete}.
 
-
-
-
-\rg{TODO: More in-depth discussion of related work.}
-\begin{itemize}
-\item
-  reduction of \cite{kennedy2007}; nondeterminism vs determinism
-\item
-  decidable alternatives;
-  explain clearly that we use a model of the real thing,
-  that for decidability we want the model to be more expressive
-    (which is tricky to get right!),
-  and that for undecidability we want the model to be less expressive
-    (which is easier to get right)
-\item
-  typechecking in System~$F$ is undecidable;
-  subtype checking in $F_{\subtype}$ is undecidable
-\item
-  Hindley--Milner (i.e., ML type inference/checking decidable)
-\item
-  maybe mention unsoundness due to implicit bounds
-\item
-  \cite{lightweight-generics}
-\end{itemize}
-\rg{TODO: mention Kozen's queue automata, not necessarily in this section}
+Why should we care about toy type systems like $F_{\subtype}$ and that of System~$F$?
+Because real type systems like Java's are too difficult for humans to reason about.
+There are three ways in which one can settle the decidability of type checking
+  for a real world language~X:
+(i)~find a simple type system that is less expressive than that of~X,
+  and show it is undecidable;
+(ii)~find a simple type system that is more expressive than that of~X,
+  and show that it is decidable; or
+(iii)~tackle the original type system but do a mechanically verified proof.
+For~(iii), a huge effort is required.
+This paper falls in category~(i).
+The simple type system is neither $F_{\subtype}$ nor System~$F$.
+Instead, it is taken from \cite{kennedy2007}.
+Kennedy and Pierce study several variations of the type system they propose.
+Alas, those variations they prove decidable are less expressive than Java,
+  and those variations they prove undecidable are not less expressive than Java.
+The variant they prove undecidable allows classes of arity~$2$
+  and multiple instantiation inheritance
+  (which in our setting translates to having nondeterministic subtyping machines).
+Their reduction is from PCP\null.
+They conjecture that multiple instantiation inheritance
+  is essential for undecidability.
+That turns out not to be the case.
 
 % >>>
 \section{Conclusion} % <<<
@@ -2580,8 +2569,7 @@ This opens possibilities for use and abuse.
 
 % >>>
 \acks % <<<
-The problem formulated by \cite{kennedy2007}
-  was brought to my attention by \cite{cstheory-surprising},
+The problem was brought to my attention by \cite{cstheory-surprising},
   and it started to look very interesting after I read the result of
     \cite{det-cfg-java}.
 Stefan Kiefer, Rasmus Lerchedahl Petersen, Joshua Moerman, Ross Tate,
@@ -2589,7 +2577,9 @@ Stefan Kiefer, Rasmus Lerchedahl Petersen, Joshua Moerman, Ross Tate,
   provided feedback on earlier drafts.
 Nada Amin answered my questions about Scala.
 Hongseok Yang encouraged me to write a proper paper.
-\rg{I should probably comment out acknowledgments for submission.}
+I thank Dexter Kozen for putting Exercise~$99$ in
+  \cite{kozen1997}: the first reduction I found was from queue machines,
+  but it was too complicated to be included in this paper.
 
 % >>>
 % coda <<<
