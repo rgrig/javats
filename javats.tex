@@ -64,7 +64,9 @@
 
 \DeclareMathOperator\dom{dom}
 
-\declaretheorem[style=plain]{theorem}
+\declaretheoremstyle[notebraces={}{}]{nobraces}
+
+\declaretheorem[style=nobraces]{theorem}
 
 \declaretheorem[sibling=theorem,style=definition,qed=\qedsymbol]{example}
 \declaretheorem[sibling=theorem,style=plain]{proposition}
@@ -157,6 +159,7 @@ Our main result immediately implies that
   Java's type system can recognize any recursive language.
 In addition, we shall show that
   Java's type system can recognize context free language in polynomial time.
+More precisely, the two results are the following:
 
 \begin{restatable}{theorem}{thmmain}
   \label{thm:main}
@@ -332,8 +335,8 @@ Note that we slightly abuse the notation~$\inh$,
   and as a syntactic separator in inheritance rules.
 When $\inh$~is used as a relation,
   we denote by $\inh^*$ its reflexive transitive closure.
-(Note also that dropping `{\tt <,>}' symbols from notation is unambiguous,
-  as long as we know the arities of the classes.)
+(Note also that dropping the symbols `{\tt <,>}' that Java uses is unambiguous,
+  as long as arities are known.)
 
 Java forbids \df{multiple instantiation inheritance}:
   that is, in Java,
@@ -363,12 +366,9 @@ It is known that Java's wildcards can encode declaration-site contravariance,
 %  (see \autoref{app:use-vs-decl-variance}).
   and that subtyping is decidable in the absence of contravariance
   \cite{kennedy2007}.
-More precisely, the two results are the following:
 
-Our main result is the following:
-\thmmain*
-
-The proof is a direct reduction from the halting problem of Turing machines.
+\autoref{thm:main} is proved by a reduction
+  from the halting problem of Turing machines.
 A \df{Turing machine}~$\cT$
   is a tuple $(Q,q_{\sf I},q_{\sf H}, \Sigma,\delta)$,
   where $Q$~is a finite set of \df{states},
