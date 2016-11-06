@@ -192,11 +192,9 @@ The proof is preceded
   by an informal introduction to Java wildcards (\autoref{sec:wildcards})
   and by some formal preliminaries
   (Sections \ref{sec:prelim}~and~\ref{sec:subtype-machine}).
-It is followed
-  by some examples (\autoref{sec:examples})
-  and by \autoref{thm:fluent},
-    which is an application to generating parsers for fluent interfaces
-    (\autoref{sec:fluent}).
+It is followed by \autoref{thm:fluent},
+  which is an application to generating parsers for fluent interfaces
+  (\autoref{sec:fluent}).
 The parser generator makes use of a compiler
   from a simple imperative language into Java types;
   this compiler is described next (\autoref{sec:compiler}).
@@ -587,7 +585,6 @@ The Java code corresponding to \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
 From \cite{kennedy2007}, we know that the subtyping relation is transitive
   if and only if
   certain well-formedness conditions hold.
-These conditions are also necessary for semantic soundness.
 Instead of stating these conditions in full generality,
   let us do it only for our special case,
   in which arities are~$\le 1$ and everything is contravariant.
@@ -595,33 +592,46 @@ Under these conditions,
   \df{well-formedness} requires that,
   if an inheritance rule has the form $Ax \inh D_1\ldots D_n x$,
   then $n$~must be odd.
-%See \cite{kennedy2007} for the proof.
-%Observe that all of \eqref{ex:ql}, \eqref{ex:qe}, \eqref{ex:eq}
-%  are well-formed.
-%\rg{TODO: revise}
 
 % >>>
 \section{Main Result}\label{sec:result} % <<<
 
-%\rg{TODO: explain better.
-%In particular, Ross Tate asked for some explanation of why I can turn the head
-%  at the end of the tape \emph{only}.}
-
 Given a Turing machine~$\cT$ and an input tape~$\alpha_{\sf I}$,
   we will construct types $t_1$, $t_2$ and a class table
   such that $t_1 \subtype t_2$ if and only if $\cT$ halts on~$\alpha_{\sf I}$.
-As before, we have exactly one class~$Z$ of arity~$0$;
-  all other classes have arity~$1$.
+%As before, we have exactly one class~$Z$ of arity~$0$;
+%  all other classes have arity~$1$.
 For each state $q_s \in Q$, we have six classes:
   $Q_s^{\sf wL}$, $Q_s^{\sf wR}$,
   $Q_s^{\sf L}$, $Q_s^{\sf R}$,
   $Q_s^{\sf LR}$ and $Q_s^{\sf RL}$;
   for each letter $a \in \Sigma\cup\{\#\}$, we have a class~$L_a$.
 Here, $\#$ is a fresh letter.
-\rg{Consider saying very early what is the intuition behind all these;
-  eg, $\#$ is for end of tape.}
 We also make use of four auxiliary classes:
   $N$, $E$, $M^{\sf L}$, and~$M^{\sf R}$.
+
+\begin{remark}
+Informally, these classes will be used as follows.
+A class $Q_s^*$ indicates that we are simulating the Turing state~$s$.
+A class $Q_*^{\sf w{*}}$ indicates that we are waiting:
+  the head of the subtyping machine
+  is not in the same position as the head of the simulated Turing machine;
+conversely, if {\sf w} is missing, then the head of the subtyping machine
+  is in the same position as the head of the simulated Turing machine.
+The superscripts {\sf L}/{\sf R} indicate that the head of the subtyping machine
+  is moving {\bf l}eft\slash {\bf r}ight.
+The class $Q_*^{\sf LR}$ indicates that the subtyping machine used to move towards
+  {\bf l}eft but is now in the process of turning {\sf r}ight.
+The classes $M^{\sf L}$~and~$M^{\sf R}$ mark the position of the Turing machine head,
+  which can be on the {\bf l}eft of the marker or on the {\bf r}ight of the marker.
+The special letter $\#$ marks the two endpoints of the tape,
+  and is used for extending the tape of the subtyping machine,
+  if more space is needed.
+The class $E$ is an end of tape marker, on the outside of~$\#$,
+  which helps the subtyping machine head turn around.
+Roughly, the class $N$ is a trick that lets us have covariance if we want it,
+  without putting it in the formalism.
+\end{remark}
 
 The subtyping machine will have configurations
   of one of the forms in \autoref{fig:configs}.
@@ -692,7 +702,7 @@ We use $L_{a_i}$~and~$L_{a_k}$ as markers of the two endpoints;
     being constructed  in \autoref{sec:result}.
   All these subtyping machine configurations simulate the same
     Turing machine configuration;
-    namely, $(q_s,a_{i+1}\ldots a_{j-1}, a_j, a_{j+1}\ldots a_{k-1})$.
+    namely, $(q_s,a_{i+1}\ldots a_{j-1}, {\color{darkblue}a_j}, a_{j+1}\ldots a_{k-1})$.
   By convention, $a_i=a_k={\#}$.
   The head of the subtyping machine is between $l$ and $l+1$;
     in all cases, $i-1\le l\le k$.
@@ -865,13 +875,9 @@ We see that all walks (which are possibly self-intersecting paths)
   are uniquely identified by their endpoints.
 Thus, multiple instantiations are not possible.
 
-\rg{
-  When adding details to the proof, make sure that you
-    (a)~explain what values do $S_*$ take, and
-    (b)~give (first?) a concrete example of $S_*$.
-}
 The class table is large, but it is based on a few simple ideas.
-In the middle of the tape, all evolutions follow the following pattern:
+In the middle of the tape, all evolutions follow the following pattern,
+  which is a simple generalization of what we saw in \autoref{ex:<->}:
 \begin{align*}
 & \alpha Q \blacktriangleleft S N \beta
 \\\leadsto\quad
@@ -881,13 +887,14 @@ In the middle of the tape, all evolutions follow the following pattern:
 & \alpha N S_1 NS_2 Q' \blacktriangleleft \beta
   &&\text{by \eqref{eq:step0}}
 \end{align*}
-where $\alpha$~and~$\beta$ are some strings of symbols, and
-  some inheritance rule of the form
+Here,
+  (i)~$\alpha$~and~$\beta$ are some strings of symbols,\;
+  (ii)~$S,S_1,S_2$ are letters~$L_*$ or markers~$M^*$, \; and
+  (iii)~the class table contains an inheritance rule of the form
 \begin{align}
 Qx \inh SN\,Q'\, S_2N\, S_1N\, x
   \label{eq:mid-rule}
 \end{align}
-was used for the first execution step.
 If we ignore the padding with $N$ temporarily,
   we see that the effect is the following rewriting:
 \[
@@ -897,9 +904,6 @@ If we ignore the padding with $N$ temporarily,
 \]
 The `state' changes from~$Q$ to~$Q'$,
   and the `symbol' $S$ is replaced with $S_1S_2$.
-In the class table,
-  $S$, $S_1$ and $S_2$ are
-  sometimes of the form~$L_*$ and sometimes of the form~$M^*$.
 Also, the `head' $\blacktriangleleft$ passes over the symbol~$S$ that it processed.
 In fact, the head of the subtyping machine will keep moving back-and-forth,
   just as in \autoref{ex:<->}.
