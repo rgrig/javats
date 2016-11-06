@@ -121,16 +121,10 @@ Java, subtype checking, decidability, fluent interface, parser generator,
 % >>>
 \section{Introduction} % <<<
 
-The type systems of several languages have been shown to be Turing complete:
-  Haskell has undecidable instances \cite{haskell-ts-universal},
-  C++ has templates \cite{c++-ts-universal},
-  Scala has type projection \cite{scala-ts-universal}.
-The question of whether subtyping in Java is decidable seems more challenging:
-  it received attention in the last decade but remained unresolved so far.
+Is Java type checking decidable?
 This is an interesting theoretical question,
   but it is also of interest to compiler developers
   \cite{kotlin-call}.
-
 Since Java's type system is cumbersome for formal reasoning,
   several approximating type systems have been studied.
 Two of these type systems are known to be undecidable:
@@ -142,17 +136,17 @@ Alas, neither of these is a subset of Java's type system:
     in a way that goes beyond what Java wildcards can express.
 So, neither result carries over to Java.
 
-Motivated by the conjecture that Java's type system is undecidable,
-  several restrictions that would enforce decidability were proposed.
+Not knowing a decidability proof was enough to spur interest into decidable fragments.
 In \cite{kennedy2007},
   certain `recursive--expansive' patterns in the inheritance are forbidden;
   this solution was adopted in Scala,
     whose typechecking remains undecidable for other reasons.
 In \cite{taming-wildcards},
-  two (mostly) syntactic restrictions on the use of `\hbox{\tt ? super}' are imposed.
+  some restrictions on the use of `\hbox{\tt ? super}' are imposed.
 In \cite{f-bounded},
   one distinguishes between classes and `shapes'.
-Here, we shall prove that Java's type system is indeed undecidable.
+Here, we shall prove that Java's type system is indeed undecidable,
+  which justifies further these existing studies.
 
 In a separate line of work,
   \cite{det-cfg-java} show that Java's type system
@@ -162,18 +156,43 @@ In a separate line of work,
 Our main result immediately implies that
   Java's type system can recognize any recursive language.
 In addition, we shall show that
-  Java's type system can recognize context free languages
-    (not necessarily deterministic) in polynomial time.
+  Java's type system can recognize context free language in polynomial time.
 
-The main result is a reduction from the halting problem of Turing machines
+\begin{restatable}{theorem}{thmmain}
+  \label{thm:main}
+It is undecidable whether $t \subtype t'$ according to a given class table.
+\end{restatable}
+
+\begin{restatable}{theorem}{thmfluent}\label{thm:fluent}
+Given is a context free grammar~$G$
+  that describes a language $\cL\subseteq\Sigma^*$
+  over an alphabet~$\Sigma$ of method names.
+We can construct
+  Java class definitions,
+  a type~$T$,
+  and expressions ${\it Start}$, ${\it Stop}$
+such that the code
+\[ T\; \ell \quad=\quad
+  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
+type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
+\textcolor{darkgreen}{%
+Moreover,
+  the class definitions have size polynomial in the size of~$G$,
+  and the Java code can be type-checked in time polynomial in the size of~$G$.
+}
+\end{restatable}
+
+\autoref{thm:main}
+  is proved by a reduction from the halting problem of Turing machines
   to subtype checking in Java (\autoref{sec:result}).
-It is preceded
+The proof is preceded
   by an informal introduction to Java wildcards (\autoref{sec:wildcards})
   and by some formal preliminaries
   (Sections \ref{sec:prelim}~and~\ref{sec:subtype-machine}).
 It is followed
   by some examples (\autoref{sec:examples})
-  and by an application to generating parsers for fluent interfaces
+  and by \autoref{thm:fluent},
+    which is an application to generating parsers for fluent interfaces
     (\autoref{sec:fluent}).
 The parser generator makes use of a compiler
   from a simple imperative language into Java types;
@@ -346,14 +365,10 @@ It is known that Java's wildcards can encode declaration-site contravariance,
 %  (see \autoref{app:use-vs-decl-variance}).
   and that subtyping is decidable in the absence of contravariance
   \cite{kennedy2007}.
-
+More precisely, the two results are the following:
 
 Our main result is the following:
-\begin{restatable}{theorem}{thmmain}
-  \label{thm:main}
-It is undecidable whether $t \subtype t'$ according to a given class table.
-\end{restatable}
-
+\thmmain*
 
 The proof is a direct reduction from the halting problem of Turing machines.
 A \df{Turing machine}~$\cT$
@@ -1107,24 +1122,7 @@ In other words,
   instead of a parser generator for ${\rm LR}(k)$ grammars,
   we give a parser generator for all context free grammars.
 
-\begin{theorem}\label{thm:fluent}
-Given is a context free grammar~$G$
-  that describes a language $\cL\subseteq\Sigma^*$
-  over an alphabet~$\Sigma$ of method names.
-We can construct
-  Java class definitions,
-  a type~$T$,
-  and expressions ${\it Start}$, ${\it Stop}$
-such that the code
-\[ T\; \ell \quad=\quad
-  {\it Start}.f^{(1)}().f^{(2)}()\ldots f^{(m)}().{\it Stop} \]
-type checks if and only if $f^{(1)}f^{(2)}\ldots f^{(m)} \in \cL$.
-\textcolor{darkgreen}{%
-Moreover,
-  the class definitions have size polynomial in the size of~$G$,
-  and the Java code can be type-checked in time polynomial in the size of~$G$.
-}
-\end{theorem}
+\thmfluent*
 
 \paragraph{Proof outline.}
 From the grammar~$G$, we generate a CYK parser,
