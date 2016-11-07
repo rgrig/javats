@@ -60,7 +60,7 @@
 \newcommand*\rg[1]{\note{RG}{darkgreen}{#1}}
 
 \renewcommand\sectionautorefname{Section}
-\renewcommand\subsectionautorefname{Section}
+\renewcommand\subsectionautorefname{\S\!}
 
 \DeclareMathOperator\dom{dom}
 
@@ -1701,7 +1701,6 @@ Instead, we will allow extended Turing machines to insert symbols,
   as a primitive operation.
 The proof of \autoref{thm:main} can easily be adjusted to account for such insertions.
 
-\rg{TODO: Simplify this presentation, now that the normal TMs are more similar.}
 An \df{extended Turing machine}~$\cE$
   is a tuple $(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$, where
   $Q$~is a finite set of \df{states},
@@ -1712,7 +1711,6 @@ An \df{extended Turing machine}~$\cE$
     is a \df{transition function}.
 This definition is the same with that of Turing machines,
   except for the type of the transition function.
-The semantics are also defined differently.
 A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$
   of the current state~$q$,
   the left part of the tape $\alpha\in\Sigma^*$,
@@ -2164,7 +2162,7 @@ For Java code, the input is provided by a builder (\autoref{sec:builders}).
 %>>>
 \subsection{Discussion on Efficiency}\label{sec:efficiency} % <<<
 
-The previous sections (\ref{sec:simper->tm}~and~\ref{sec:tm->java})
+The previous sections (\autoref{sec:simper->tm}~and~\autoref{sec:tm->java})
   describe a translation from Simper programs to Java code.
 Is it efficient?
 In theory, yes; in practice, no.
@@ -2309,11 +2307,11 @@ To improve its performance, one may extend Turing machines further;
 Or, perhaps one might find a reduction that does not use Turing machines
   as an intermediate representation.
 
-Although the reduction sketched in this section is not practical,
-  it offers hope that a practical reduction might exist.
-Perhaps a practical parser generator for fluent interfaces is possible.
-\rg{A reviewer suggested moving thus to beginning.
-Maybe say in beginning and then repeat here.}
+%Although the reduction sketched in this section is not practical,
+%  it offers hope that a practical reduction might exist.
+%Perhaps a practical parser generator for fluent interfaces is possible.
+%\rg{A reviewer suggested moving thus to beginning.
+%Maybe say in beginning and then repeat here.}
 
 % >>>
 % >>>
