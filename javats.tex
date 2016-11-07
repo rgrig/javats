@@ -64,7 +64,7 @@
 
 \DeclareMathOperator\dom{dom}
 
-\declaretheoremstyle[notebraces={}{}]{nobraces}
+\declaretheoremstyle[notebraces={}{},bodyfont=\itshape]{nobraces}
 
 \declaretheorem[style=nobraces]{theorem}
 
@@ -943,10 +943,23 @@ The examples include
 % >>>
 \section{Application: Fluent Interfaces} \label{sec:fluent} % <<<
 
-\rg{
-  Improve the motivation of this section:
-  metaprograms, reference to Gil's work.
-}
+The reduction from Turing machines (\autoref{sec:result})
+  lets us conclude that typechecking is undecidable.
+But, it is not immediately clear
+  whether we can harness the reduction to do something useful.
+In this section,
+  we see that the reduction can be used to implement a parser generator
+  for fluent interfaces.
+The parser generator is efficient in theory (\autoref{thm:fluent}),
+  but not in practice.
+Before \autoref{thm:fluent},
+  we had no reason to believe
+    that a practically efficient parser generator for fluent interfaces is possible;
+after \autoref{thm:fluent},
+  we have no reason to believe that it is impossible.
+
+\smallskip
+
 Consider a Java library.
 We say that it has a \df{fluent interface}
   when it encourages its users to chain method calls:
@@ -993,9 +1006,11 @@ Instead, we can use \autoref{thm:main} to show a similar but stronger result:
   (b)~the generated code
     will be guaranteed to be polynomial in the size of the grammar, and
   (c)~the generated code can be type checked in polynomial time.
-In other words,
+Point~(a) means that
   instead of a parser generator for ${\rm LR}(k)$ grammars,
   we give a parser generator for all context free grammars.
+But, the key improvements are points (b)~and~(c),
+  which mean that the parser is (theoretically) efficient.
 
 \thmfluent*
 
@@ -1013,7 +1028,9 @@ Finally, we construct the expression
 so that it has a type~$S$
   and so that checking whether $S \subtype T$
     is equivalent to running the parser on the word $f^{(1)}\ldots f^{(m)}$.
+\qed
 
+\medskip
 Once we know \autoref{thm:main},
   it is not difficult to see that the transformations mentioned above are possible,
   even if working out all details is tedious.
@@ -1255,8 +1272,8 @@ A fixed point is guaranteed to be reached in $|G|$~iterations,
 
 The variant of CYK we use (\autoref{fig:cyk-pseudo}) runs in
   $\Theta\bigl(|\alpha|^3\cdot|G|+|\alpha|^2\cdot|G|^2\bigr)$ time
-  and $\Theta(|\alpha|^2\cdot|G|)$ space,
-  and it is the variant used in the accompanying implementation \cite{website}.
+  and $\Theta(|\alpha|^2\cdot|G|)$ space.
+%  and it is the variant used in the accompanying implementation \cite{website}.
 Moreover,
   the size of the parser's source code is $\Theta\bigl(|G|\bigr)$.
 For a plethora of other CYK variants, see \cite{cyk}.
@@ -1748,9 +1765,7 @@ If the original runtime was polynomial,
 \subsection{From Programs to Turing Machines}\label{sec:simper->tm} % <<<
 
 This section describes a compiler of Simper programs into extended Turing machines.
-It is a small compiler, consisting of roughly a thousand lines of OCaml code
-  \cite{website}.
-Here we will see
+We will see
   (a)~how the Turing tape is organized,
   (b)~what are the main ideas for translating the core Simper statements, and
   (c)~how the compiler itself is organized.
@@ -1963,7 +1978,7 @@ The other atomic condition, $v_1\mathrel{!\!=}v_2$,
 
 Composing conditions, labels, and ${\sf goto}$ statements
   do not pose any interesting challenges.
-For more details, see the implementation \cite{website}.
+%For more details, see the implementation \cite{website}.
 
 % >>>
 \paragraph{Organization of the Compiler.} % <<<
@@ -2426,8 +2441,8 @@ Kennedy and Pierce study several variations of the type system they propose.
 Alas, those variations they prove decidable are less expressive than Java,
   and those variations they prove undecidable are not less expressive than Java.
 The variant they prove undecidable allows classes of arity~$2$
-  and multiple instantiation inheritance
-  (which in our setting translates to having nondeterministic subtyping machines).
+  and multiple instantiation inheritance,
+  which in our setting translates to having nondeterministic subtyping machines.
 Their reduction is from PCP\null.
 They conjecture that multiple instantiation inheritance
   is essential for undecidability.
@@ -2436,8 +2451,7 @@ That turns out not to be the case.
 % >>>
 \section{Conclusion} % <<<
 
-It is possible to coerce Java's type checker into performing \emph{any} computation
-  (\autoref{thm:main}).
+It is possible to coerce Java's type checker into performing \emph{any} computation.
 This opens possibilities for use and abuse.
 
 % >>>
@@ -2450,9 +2464,9 @@ Stefan Kiefer, Rasmus Lerchedahl Petersen, Joshua Moerman, Ross Tate,
   provided feedback on earlier drafts.
 Nada Amin answered my questions about Scala.
 Hongseok Yang encouraged me to write a proper paper.
-I thank Dexter Kozen for putting Exercise~$99$ in
-  \cite{kozen1997}: the first reduction I found was from queue machines,
-  but it was too complicated to be included in this paper.
+%I thank Dexter Kozen for putting Exercise~$99$ in
+%  \cite{kozen1997}: the first reduction I found was from queue machines,
+%  but it was too complicated to be included in this paper.
 
 % >>>
 % coda <<<
