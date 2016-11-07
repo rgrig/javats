@@ -1869,7 +1869,6 @@ On the last line,
 % >>>
 \paragraph{Translation of Statements.} % <<<
 
-\rg{Maybe add a running example.}
 Roughly speaking,
   Simper programs can be visualized as flowgraphs
     whose arcs are labeled by statements.
@@ -2318,8 +2317,21 @@ Or, perhaps one might find a reduction that does not use Turing machines
 % >>>
 \section{Discussion}\label{sec:discussion} % <<<
 
-What is the practical relevance of \autoref{thm:main}?
+Does the reduction from \autoref{sec:result} apply to other languages
+  like C${}^\sharp$ and Scala?
+No.
+Both of them adopted the recursive--expansive restriction of
+  \cite{expansive-recursive},
+  as recommended by \cite{kennedy2007}.
+Roughly,
+  this restriction is a syntactic check that succeeds
+  if and only if
+  our Turing tapes are bounded.
+For bounded tapes, the halting problem is decidable.
 
+\medskip
+
+What is the practical relevance of \autoref{thm:main}?
 For C, there exists a formally verified type checker in CompCert
   \cite[version~2.5]{compcert}.
 For Java,
@@ -2335,11 +2347,8 @@ Since there cannot be a totally correct Java type checker,
 
 It is perhaps difficult to imagine how could the Java type checker
   be the target of a security attack.
-However, consider a scenario in which
-  reified generics are added to a future version of Java.
-(This has been discussed for a future version of Java;
-  for example, it was discussed in project Valhalla.%
-  \footnote{\url{http://openjdk.java.net/projects/valhalla/}})
+However, consider a scenario in which generics are reified,
+  as has been discussed for a future version of Java.
 In that case,
   one needs to perform subtype checks at runtime to implement {\tt instanceof}.
 In other words,
@@ -2386,7 +2395,6 @@ Still, \autoref{thm:main} is primarily of theoretical interest:
   It strengthens the best lower bound on Java type checking \cite{det-cfg-java},
   and finally answers a question posed almost a decade ago by \cite{kennedy2007}.
 
-\rg{Add discussion on C\#?}
 
 % >>>
 \section{Related Work} % <<<
