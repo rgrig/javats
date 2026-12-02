@@ -63,6 +63,11 @@ theorem Sub.subN (h : ct.Sub t t') : ∃ n, SubN ct n t t' := by
       (fun _ _ _ hle h => SubN.mono h hle) _ ih
     exact ⟨n + 1, .rule hs hl hn⟩
 
+theorem star_var {x : Nat} {u : Ty C} (h : Star ct.Inh (.var x) u) : u = .var x := by
+  induction h with
+  | refl => rfl
+  | tail _ h ih => subst ih; cases h
+
 theorem not_subN_zero : ¬ SubN ct 0 t t' := nofun
 
 /-- When all classes involved are unary and `A t` has exactly one instantiation `C u` of `C`

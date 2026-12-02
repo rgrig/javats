@@ -1,50 +1,37 @@
-import JavaTS.Basic
-import JavaTS.Reduction
+import JavaTS.OfFun
+import JavaTS.Sweep.Reduction
 
 /-
 The inheritance relation `⊑*` of the class table of Fig. 4.
 The inheritance graph has no walks longer than two arcs, and
 its walks are determined by their endpoints.
 -/
-namespace JavaTS
+namespace JavaTS.Sweep
 
 open Cls ClassTable
 
 variable {Q Γ : Type}
 
-@[simp] theorem wd_nil (t : Ty (Cls Q Γ)) : wd [] t = t := rfl
-
-@[simp] theorem wd_cons (c : Cls Q Γ) (w : List (Cls Q Γ)) (t : Ty (Cls Q Γ)) :
-    wd (c :: w) t = .app c [wd w t] := rfl
-
-theorem wd_append (w w' : List (Cls Q Γ)) (t : Ty (Cls Q Γ)) :
-    wd (w ++ w') t = wd w (wd w' t) := by
-  induction w <;> simp [*]
-
-theorem word_cons (c : Cls Q Γ) (w : List (Cls Q Γ)) : word (c :: w) = .app c [word w] := rfl
-
-theorem wd_word (w u : List (Cls Q Γ)) : wd w (word u) = word (w ++ u) :=
-  (wd_append w u _).symm
-
-@[simp] theorem subst_app_one (σ : List (Ty (Cls Q Γ))) (c : Cls Q Γ) (t : Ty (Cls Q Γ)) :
-    (Ty.app c [t]).subst σ = .app c [t.subst σ] := by
-  simp [Ty.subst]
-
-@[simp] theorem subst_wd (σ : List (Ty (Cls Q Γ))) (w : List (Cls Q Γ)) (t : Ty (Cls Q Γ)) :
-    (wd w t).subst σ = wd w (t.subst σ) := by
-  induction w <;> simp [*]
-
-@[simp] theorem subst_var_zero (t : Ty (Cls Q Γ)) : (Ty.var 0).subst [t] = t := by
-  simp [Ty.subst]
-
-@[simp] theorem subst_closed (σ : List (Ty (Cls Q Γ))) (c : Cls Q Γ) :
-    (Ty.app c []).subst σ = .app c [] := by
-  simp [Ty.subst]
-
 theorem pad_enc (xs ys : List (Cls Q Γ)) : pad xs ++ enc ys = enc (xs ++ ys) := by
   induction xs with
   | nil => rfl
   | cons X xs ih => simp [enc, pad] at ih ⊢; exact ih
+
+theorem not_mem_pad {xs : List (Cls Q Γ)} (h : Z ∉ xs) : Z ∉ pad xs := by
+  induction xs with
+  | nil => exact h
+  | cons X xs ih =>
+    simp only [pad, List.mem_cons, not_or] at h ⊢
+    exact ⟨h.1, nofun, ih h.2⟩
+
+theorem length_pad (xs : List (Cls Q Γ)) : (pad xs).length = 2 * xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons X xs ih => simp only [pad, List.length_cons, ih]; omega
+
+theorem not_mem_headItems (d : Dir) (a : Option Γ) (b : Γ) (mv : Move) :
+    Z ∉ headItems (Q := Q) d a b mv := by
+  cases a <;> cases mv <;> cases d <;> simp [headItems, Dir.toMove]
 
 variable [DecidableEq Q] (tm : TM Q Γ)
 
@@ -61,6 +48,44 @@ theorem sup?_ne_Z {c d : Cls Q Γ} {r : Ty (Cls Q Γ)} (h : sup? tm c d = some r
     c ≠ Z ∧ d ≠ Z := by
   cases c <;> cases d <;> simp [sup?] at h ⊢
 
+theorem sup?_irrefl {c : Cls Q Γ} {r : Ty (Cls Q Γ)} : sup? tm c c ≠ some r := by
+  cases c <;> simp [sup?]
+
+theorem sup?_Qt {c : Cls Q Γ} {d : Dir} {s : Q} {r : Ty (Cls Q Γ)}
+    (h : sup? tm c (Qt d s) = some r) : c = E := by
+  cases c <;> simp [sup?] at h ⊢
+
+/-- Every rule is `C x ⊑ D w x` with `w` of even length, or `C x ⊑ D w Z`. -/
+theorem sup?_shape {c d : Cls Q Γ} {t : Ty (Cls Q Γ)} (h : sup? tm c d = some t) :
+    ∃ w tl, t = wd w tl ∧ Z ∉ w ∧ (tl = .var 0 ∧ w.length % 2 = 0 ∨ tl = .app Z []) := by
+  cases c <;> cases d <;> try (simp [sup?] at h; done)
+  all_goals injection h with h; subst h
+  case Qw.M d s d' =>
+    by_cases hd : d' = d
+    · exact ⟨[N, Qh d s], _, by simp [hd], by simp, .inl ⟨rfl, by simp⟩⟩
+    · exact ⟨[N, Qw d s, M d', N], _, by simp [hd], by simp, .inl ⟨rfl, by simp⟩⟩
+  case Qw.Lt d s a => exact ⟨[N, Qw d s, Lt a, N], _, rfl, by simp, .inl ⟨rfl, by simp⟩⟩
+  case Qw.E d s =>
+    by_cases hs : s = tm.halt
+    · exact ⟨[E], _, by simp [hs], by simp, .inr rfl⟩
+    · exact ⟨[Qt d s, N], _, by simp [hs], by simp, .inl ⟨rfl, by simp⟩⟩
+  case E.Qt d s => exact ⟨[N, Qw d.flip s, E, E], _, rfl, by simp, .inl ⟨rfl, by simp⟩⟩
+  case Qh.Lt d s a =>
+    refine ⟨N :: Qw d (tm.δ s a).1 :: pad (headItems d a (tm.δ s a).2.1 (tm.δ s a).2.2), _,
+      rfl, ?_, .inl ⟨rfl, ?_⟩⟩
+    · simpa using not_mem_pad (not_mem_headItems d a _ _)
+    · simp only [List.length_cons, length_pad]; omega
+
+theorem isUnary : IsUnary arity Z (sup? tm) where
+  arity_z := rfl
+  arity_ne c hc := by cases c <;> first | rfl | contradiction
+  shape c d t h := by
+    obtain ⟨w, tl, rfl, hw, htl⟩ := sup?_shape tm h
+    refine ⟨(sup?_ne_Z tm h).1, w, tl, rfl, fun hm => ?_, htl⟩
+    rcases List.mem_cons.1 hm with hm | hm
+    · exact (sup?_ne_Z tm h).2 hm.symm
+    · exact hw hm
+
 section
 variable [Enumerated Q] [Enumerated Γ]
 
@@ -71,43 +96,11 @@ theorem mem_classes (c : Cls Q Γ) : c ∈ classes := by
   case M | Qw | Qh | Qt => all_goals cases d <;> simp [classes, Enumerated.complete]
   all_goals simp [classes]
 
-theorem mem_rules {r : Rule (Cls Q Γ)} :
-    r ∈ (table tm).rules ↔ ∃ c d t, sup? tm c d = some t ∧ r = ⟨c, d, [t]⟩ := by
-  simp only [table, List.mem_flatMap, List.mem_filterMap, mem_classes, true_and,
-    Option.map_eq_some_iff]
-  constructor
-  · rintro ⟨c, d, t, h, rfl⟩
-    exact ⟨c, d, t, h, rfl⟩
-  · rintro ⟨c, d, t, h, rfl⟩
-    exact ⟨c, d, t, h, rfl⟩
-
-theorem arity_of_sup? {c d : Cls Q Γ} {r : Ty (Cls Q Γ)} (h : sup? tm c d = some r) :
-    (table tm).arity c = 1 := by
-  have := (sup?_ne_Z tm h).1
-  cases c <;> first | rfl | contradiction
-
 /-- One step of `⊑`: unary classes only, and at most one rule for each pair of classes. -/
 theorem inh_iff {c : Cls Q Γ} {ts : List (Ty (Cls Q Γ))} {u : Ty (Cls Q Γ)} :
     (table tm).Inh (.app c ts) u ↔
-      ∃ t d r, ts = [t] ∧ sup? tm c d = some r ∧ u = .app d [r.subst [t]] := by
-  constructor
-  · intro h
-    cases h with
-    | intro hr hl =>
-      obtain ⟨c, d, t, hs, rfl⟩ := (mem_rules tm).1 hr
-      rw [arity_of_sup? tm hs] at hl
-      obtain ⟨t₀, rfl⟩ := List.length_eq_one_iff.1 hl
-      exact ⟨t₀, d, t, rfl, hs, by simp⟩
-  · rintro ⟨t, d, r, rfl, hs, rfl⟩
-    have := Inh.intro (ct := table tm) (r := ⟨c, d, [r]⟩) (ts := [t])
-      ((mem_rules tm).2 ⟨c, d, r, hs, rfl⟩) (by simp [arity_of_sup? tm hs])
-    simpa using this
-
-theorem star_var {x : Nat} {u : Ty (Cls Q Γ)} (h : Star (table tm).Inh (.var x) u) :
-    u = .var x := by
-  induction h with
-  | refl => rfl
-  | tail _ h ih => subst ih; cases h
+      ∃ t d r, ts = [t] ∧ sup? tm c d = some r ∧ u = .app d [r.subst [t]] :=
+  (isUnary tm).inh_iff mem_classes
 
 /-- `⊑*` consists of walks of length 0, 1, or 2; the latter go through `E`. -/
 theorem star_iff {c : Cls Q Γ} {ts : List (Ty (Cls Q Γ))} {u : Ty (Cls Q Γ)} :
@@ -190,9 +183,9 @@ theorem star_head (hδ : tm.δ s a = (s', b, mv)) :
   simp [star_app_iff, sup?, hδ, eq_comm]
 
 theorem star_halt :
-    Star (table tm).Inh (.app (Qw d tm.halt) [t]) (.app E [word [E]]) := by
-  simp [star_app_iff, sup?, word]
+    Star (table tm).Inh (.app (Qw d tm.halt) [t]) (.app E [wd [E] (.app Z [])]) := by
+  simp [star_app_iff, sup?]
 
 end
 
-end JavaTS
+end JavaTS.Sweep

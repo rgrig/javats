@@ -1,4 +1,4 @@
-import JavaTS.Simulation
+import JavaTS.Sweep.Simulation
 
 /-
 The invariant that relates configurations of the Turing machine to subtyping queries,
@@ -8,13 +8,11 @@ Fig. 3 of the paper lists the configurations met during a sweep over the tape.
 For the proof it suffices to look at the subtyping machine at the end of each sweep,
 when its head has just reached an end of the tape (`Canon`).
 -/
-namespace JavaTS
+namespace JavaTS.Sweep
 
 open Cls ClassTable
 
 variable {Q Γ : Type}
-
-theorem Dir.flip_flip (d : Dir) : d.flip.flip = d := by cases d <;> rfl
 
 /-- The cells of the tape on one side of the Turing machine head, nearest first, with the end
 marker `#` (`none`) last. When the Turing machine scans a blank, its head is on an end
@@ -45,7 +43,7 @@ def stackFar (c : Cfg Q Γ) (d : Dir) : List (Cls Q Γ) :=
 /-- The queries that represent the configuration `c`: the head of the subtyping machine is
 at an end of the tape, and a marker stands next to the cell that the Turing machine scans,
 with a cell on its other side. -/
-inductive Canon (c : Cfg Q Γ) : Query Q Γ → Prop
+inductive Canon (c : Cfg Q Γ) : Query (Cls Q Γ) → Prop
   | near (d : Dir) : side c d ≠ [] → Canon c (Qw d c.state :: enc (stackNear c d), enc [])
   | far (d : Dir) : side c d.flip ≠ [] → Canon c (Qw d c.state :: enc (stackFar c d), enc [])
 
@@ -141,14 +139,14 @@ theorem sim_far (c : Cfg Q Γ) (d : Dir) (hv : Valid c) (hne : side c d.flip ≠
   exact (h₁.trans_leads h₂).trans h
 
 /-- One step of the Turing machine, outside the halt state. -/
-theorem sim {c : Cfg Q Γ} {q : Query Q Γ} (hv : Valid c) (hq : Canon c q)
+theorem sim {c : Cfg Q Γ} {q : Query (Cls Q Γ)} (hv : Valid c) (hq : Canon c q)
     (hs : c.state ≠ tm.halt) : ∃ q', Canon (tm.step c) q' ∧ LeadsLt tm q q' := by
   cases hq with
   | near d hne => exact sim_near c d hv hne hs
   | far d hne => exact sim_far c d hv hne hs
 
-theorem holds_of_halt {c : Cfg Q Γ} {q : Query Q Γ} (hq : Canon c q)
+theorem holds_of_halt {c : Cfg Q Γ} {q : Query (Cls Q Γ)} (hq : Canon c q)
     (hs : c.state = tm.halt) : Holds tm q := by
   cases hq <;> (rw [hs]; exact halt _)
 
-end JavaTS
+end JavaTS.Sweep

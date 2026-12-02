@@ -12,6 +12,23 @@ inductive Move where
   | L | S | R
   deriving DecidableEq
 
+/-- A side of the tape, or a direction of travel. -/
+inductive Dir where
+  | L | R
+  deriving DecidableEq
+
+namespace Dir
+
+def flip : Dir → Dir
+  | L => R
+  | R => L
+
+def toMove : Dir → Move
+  | L => .L
+  | R => .R
+
+end Dir
+
 /-- A Turing machine with states `Q` and alphabet `Γ`; the blank `⊥` is `none`.
 The machine reads a symbol or a blank, but always writes a symbol.
 The paper also constrains `δ halt`; the reduction does not need that. -/

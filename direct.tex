@@ -1,0 +1,553 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\definecolor{darkred}{rgb}{0.3,0,0}
+\definecolor{darkgreen}{rgb}{0,0.3,0}
+\definecolor{darkblue}{rgb}{0,0,0.3}
+\hypersetup{colorlinks,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue}
+
+% Notation of the paper.
+\newcommand*\<{\mathrel{\blacktriangleleft}}
+\renewcommand*\>{\mathrel{\blacktriangleright}}
+\newcommand*\cT{{\mathcal T}}
+\newcommand*\defeq{\mathrel{:=}}
+\newcommand*\df[1]{\emph{#1}}
+\newcommand*\inh{\mathrel{<::}}
+\newcommand*\subtype{\mathrel{<:}}
+\newcommand*\dL{{\sf L}}
+\newcommand*\dR{{\sf R}}
+\newcommand*\dS{{\sf S}}
+
+% Notation of this note.
+\newcommand*\lp[1]{\langle #1]}   % left part of the tape
+\newcommand*\rp[1]{[#1\rangle}    % right part of the tape
+\newcommand*\od{\bar d}           % the other direction
+\newcommand*\CR[1]{{\color{darkred}#1}}
+\newcommand*\CG[1]{{\color{darkgreen}#1}}
+\newcommand*\CB[1]{{\color{darkblue}#1}}
+
+\renewcommand\sectionautorefname{Section}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{A Direct Simulation of Turing Machines\\ by Subtyping Machines}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This note describes a second proof of Theorem~1 of
+  \emph{Java Generics Are Turing Complete}~\cite{javats}:
+  it is undecidable whether $t \subtype t'$ according to a given class table.
+We use the definitions and the notation of that paper,
+  and refer to its sections and figures as \S3, Fig.~4, and so on.
+
+In~\S5,
+  the head of the subtyping machine sweeps over the whole tape, back and forth,
+  and turns around only at the two ends.
+Thus, one step of the Turing machine costs a number of steps
+  proportional to the length of the tape.
+Also, the class table needs
+  markers $M^\dL$, $M^\dR$ to remember where the head of the Turing machine~is,
+  and waiting states $Q_s^{\sf wL}$, $Q_s^{\sf wR}$
+    for the time the two heads spend apart.
+
+Must the head go to an end of the tape in order to turn around?
+It need not.
+Below is a class table for which the head of the subtyping machine
+  stays next to the head of the Turing machine.
+One step of the Turing machine costs two or three steps of the subtyping machine.
+There are no markers and no waiting states,
+  and the invariant is short:
+  the two sides of the subtyping query are the two parts of the tape.
+
+\section{Where Can the Head Turn?}\label{sec:idea}
+
+Recall from~\S4 that the configuration
+\[
+  Z C_m \ldots C_1 \< D_1 \ldots D_n Z
+\]
+stands for the query $C_1\ldots C_mZ \subtype D_1\ldots D_nZ$,
+  and that $Z D_n \ldots D_1 \> C_1 \ldots C_m Z$ stands for the same query.
+Let us say that the symbol to which the triangle points is \df{active};
+  it is the outermost class of the subtype.
+If the class table contains the inheritance rule
+  $C_1 x \inh D_1 E_2 \ldots E_p x$,
+  then the following execution step is enabled:
+\begin{align}
+  Z C_m \ldots C_2 \CG{C_1} \< \CG{D_1} D_2 \ldots D_n Z
+\quad\leadsto\quad
+  Z C_m \ldots C_2 \CB{E_p \ldots E_2} \> D_2 \ldots D_n Z
+  \label{eq:step1}
+\end{align}
+In words:
+  the active symbol and the symbol on the other side of the triangle select a rule;
+  both symbols are removed;
+  what the rule says is written in place of the active symbol;
+  and the triangle is reversed.
+In particular,
+  \emph{whatever is written lands on the side of the symbol that was active}.
+Because $\inh^*$ is reflexive, we also have the step
+\begin{align}
+  Z C_m \ldots C_1 \CG{N} \< \CG{N} D_1 \ldots D_n Z
+\quad\leadsto\quad
+  Z C_m \ldots C_1 \> D_1 \ldots D_n Z
+  \label{eq:step0}
+\end{align}
+
+Now let us look again at how the head moves in~\S5.
+The tape is padded with~$N$.
+A~rule $Qx \inh SN\,Q'\,S_2N\,S_1N\,x$ lets the state~$Q$ consume the symbol~$S$:
+\begin{align*}
+  & \alpha Q \< S N \beta
+\\\leadsto\quad
+  & \alpha N S_1 N S_2 Q' N \> N \beta
+  &&\text{by \eqref{eq:step1}}
+\\\leadsto\quad
+  & \alpha N S_1 N S_2 Q' \< \beta
+  &&\text{by \eqref{eq:step0}}
+\end{align*}
+After the first step, the padding~$N$ on the right is active.
+But $N$~has no superclasses,
+  so it can do only one thing:
+  cancel against another~$N$.
+After that, the state is active again, and it faces the same way as before.
+This is why the head cannot turn around in the middle of the tape.
+
+At the ends of the tape, the padding is~$E$ instead of~$N$,
+  and $E$~does have superclasses.
+There, a first step of the same kind is followed by
+\begin{align*}
+  & \alpha N Q_s^{\sf RL} \> E Z
+\\\leadsto\quad
+  & \alpha N \< N Q_s^{\sf wL} E E Z
+  &&\text{by \eqref{eq:step1} and $Ex \inh Q_s^{\sf RL} N Q_s^{\sf wL} EEx$}
+\end{align*}
+The padding~$E$ wrote a state on \emph{its own} side of the triangle,
+  and so the head now faces the other way.
+
+Thus, it is the padding that turns the head around.
+The idea of this note is to let all the padding do what $E$~does.
+After a state has consumed a symbol,
+  the padding that followed the symbol becomes active,
+  and the symbol on the other side of the triangle
+    is the first one that the state wrote.
+So, the state can leave a \emph{signal} for the padding:
+  carry on, or turn around.
+
+\section{The Construction}\label{sec:construction}
+
+Given a Turing machine~$\cT=(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$
+  and an input tape~$\alpha_{\sf I}$,
+  we will construct types $t_1$,~$t_2$ and a class table
+  such that $t_1 \subtype t_2$ if and only if $\cT$~halts on~$\alpha_{\sf I}$.
+We write $d$ for one of the directions $\dL$,~$\dR$, and $\od$~for the other one.
+For each state $q_s\in Q$, we have two classes: $Q_s^\dL$ and~$Q_s^\dR$;
+  for each letter $a\in\Sigma\cup\{\#\}$, we have a class~$L_a$.
+Here, $\#$ is a fresh letter.
+There are two padding classes, $P$~and~$E$, and a filler class~$N$.
+The remaining classes are signals:
+  $C$~and~$A$,
+  and, for each direction~$d$, state $q_s\in Q$, and letter $b\in\Sigma$,
+  the classes $T_{s,b}^d$ and~$S_s^d$.
+As before, $Z$~has arity~$0$, and all other classes have arity~$1$.
+
+\begin{remark}
+Informally, these classes will be used as follows.
+The class $Q_s^d$ indicates that we are simulating the Turing state~$q_s$,
+  and that the cell scanned by the Turing machine
+    is the nearest cell in direction~$d$ from the head of the subtyping machine.
+Each cell $L_a$ of the tape is accompanied by a padding~$P$,
+  further away from the head.
+The special letter~$\#$ marks the two endpoints of the tape;
+  it is accompanied by~$E$ instead of~$P$,
+  and it stands for the blank~$\bot$ when it is scanned.
+The signal~$C$ tells the padding to let the head carry on.
+The signals $T_{s,b}^d$ and~$S_s^d$ tell the padding to turn the head around;
+  the superscript~$d$ and the subscript~$s$
+    are those of the state class with which the simulation continues.
+The signal~$A$ tells the padding to accept.
+Finally, $N$~is used only to make the lengths come out right,
+  as required by well-formedness.
+\end{remark}
+
+For a string $\alpha=a_1\ldots a_k$ in~$\Sigma^*$,
+  we define two strings of classes:
+\begin{align*}
+  \lp\alpha &\;\defeq\; E\, L_\#\; PL_{a_1}\, PL_{a_2} \ldots PL_{a_k}
+&
+  \rp\alpha &\;\defeq\; L_{a_1}P\, L_{a_2}P \ldots L_{a_k}P\; L_\#\, E
+\end{align*}
+The first represents a left part of the tape, and the second a right part.
+They are mirror images of each other,
+  except that the letters of~$\alpha$ occur in the same order in both.
+
+The subtyping machine will have configurations
+  of one of the forms in \autoref{fig:configs}.
+In each of them, the active symbol is a state class,
+  and the symbol on the other side of the triangle is the scanned cell.
+A~scanned blank is represented by an endpoint~$L_\#$ of the tape.
+For this reason,
+  the configurations in which the Turing machine scans a blank
+    while it has symbols on both sides
+  have no representation.
+But such configurations do not occur in runs:
+  the initial configuration $(q_{\sf I},\epsilon,\bot,\alpha_{\sf I})$
+    is not one of them,
+  and an execution step produces a blank only when it goes outside the existing tape.
+
+\begin{figure}[tb]
+\begin{align*}
+& Z\,\lp\alpha\, Q_s^\dR \< L_bP\, \rp\gamma\,Z
+  &&\text{simulates $(q_s,\alpha,b,\gamma)$, for $b\in\Sigma$}
+\\
+& Z\,\lp\alpha\, PL_b \> Q_s^\dL\, \rp\gamma\,Z
+  &&\text{simulates $(q_s,\alpha,b,\gamma)$, for $b\in\Sigma$}
+\\[1ex]
+& Z\,\lp\alpha\, Q_s^\dR \< \rp\epsilon\,Z
+  &&\text{simulates $(q_s,\alpha,\bot,\epsilon)$}
+\\
+& Z\,\lp\epsilon \> Q_s^\dL\, \rp\gamma\,Z
+  &&\text{simulates $(q_s,\epsilon,\bot,\gamma)$}
+\end{align*}
+\caption{
+  The form of configurations of the subtyping machine
+    being constructed in \autoref{sec:construction}.
+  Recall that $\lp\epsilon=E\,L_\#$ and $\rp\epsilon=L_\#\,E$.
+}
+\label{fig:configs}
+\end{figure}
+
+\begin{figure}[tb]
+\begin{align*}
+\CR{Q_s^d} x &\inh \CR{L_a}\; C\; \CG{Q_{s'}^d\, L_b}\, P\, x
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{d})$}
+\\
+\CR{Q_s^d} x &\inh \CR{L_a}\; \CG{T_{s',b}^{\od}}\; N\, x
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{\od})$}
+\\
+\CR{Q_s^d} x &\inh \CR{L_a}\; \CG{S_{s'}^{\od}}\; N\, \CG{L_b}\, P\, x
+  &&\text{for $\delta(\CR{q_s},\CR{a})=(\CG{q_{s'}},\CG{b},\CB{\dS})$}
+\\
+Q_{\sf H}^d x &\inh L_a\, A\, Z
+  &&\text{for $a\in\Sigma\cup\{\#\}$}
+\\[1ex]
+P x &\inh C\, x
+&
+E x &\inh C\; L_\#\, E\, x
+\\
+P x &\inh \CG{T_{s,b}^d}\; N\, \CG{Q_s^d\, L_b}\, P\, x
+&
+E x &\inh \CG{T_{s,b}^d}\; N\, \CG{Q_s^d\, L_b}\, P\; L_\#\, E\, x
+  &&\text{for $\CG{q_s}\in Q$ and $\CG{b}\in\Sigma$}
+\\
+P x &\inh \CG{S_s^d}\; N\, \CG{Q_s^d}\, x
+&
+E x &\inh \CG{S_s^d}\; N\, \CG{Q_s^d}\; L_\#\, E\, x
+  &&\text{for $\CG{q_s}\in Q$}
+\\
+P x &\inh A\, Z
+&
+E x &\inh A\, Z
+\end{align*}
+\caption{
+  Class table used to simulate a Turing machine
+    $\cT=(Q,q_{\sf I},q_{\sf H},\Sigma,\delta)$.
+  The direction~$d$ ranges over $\dL$~and~$\dR$, and $\od$~is the other direction.
+  In the first three rules,
+    $q_s\in Q\setminus\{q_{\sf H}\}$ and $a\in\Sigma\cup\{\bot\}$;
+    by convention, $L_\bot$~is~$L_\#$.
+}
+\label{fig:reduction}
+\end{figure}
+
+The inheritance rules are given in \autoref{fig:reduction}.
+We want to start the subtyping machine from the configuration
+\[
+  Z\, \lp\epsilon \> Q_{\sf I}^\dL\, \rp{\alpha_{\sf I}}\, Z
+\]
+which is of the fourth form in \autoref{fig:configs}
+  and simulates the initial configuration of~$\cT$.
+Equivalently, we want to ask the subtyping query
+\[
+  Q_{\sf I}^\dL\; L_{a_1}P \ldots L_{a_m}P\; L_\#\,E\,Z
+    \;\subtype\; L_\#\,E\,Z
+\]
+where $a_1\ldots a_m$ is the content of the initial tape~$\alpha_{\sf I}$.
+
+\section{How the Subtyping Machine Runs}\label{sec:run}
+
+Let us follow the subtyping machine from a configuration $\alpha\, Q_s^\dR \< L_aP\,\beta$,
+  where $q_s\ne q_{\sf H}$,
+  and $\alpha$,~$\beta$ are some strings of symbols.
+What happens depends on $\delta(q_s,a)$.
+
+If $\delta(q_s,a)=(q_{s'},b,\dR)$,
+  then the head of the Turing machine moves the way the triangle already faces:
+\begin{align*}
+  & \alpha\, \CR{Q_s^\dR} \< \CR{L_a}P\,\beta
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, \CG{Q_{s'}^\dR}\, C \> P\,\beta
+  &&\text{by \eqref{eq:step1} and $Q_s^\dR x \inh L_a\,C\,Q_{s'}^\dR\,L_b\,P\,x$}
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, \CG{Q_{s'}^\dR} \< \beta
+  &&\text{by \eqref{eq:step1} and $Px \inh Cx$}
+\end{align*}
+The symbol~$a$ was replaced by~$b$, which is now on the left of the head,
+  and the state faces the next cell on the right.
+
+If $\delta(q_s,a)=(q_{s'},b,\dL)$, then the head must turn around:
+\begin{align*}
+  & \alpha\, \CR{Q_s^\dR} \< \CR{L_a}P\,\beta
+\\\leadsto\quad
+  & \alpha\, N\, \CG{T_{s',b}^\dL} \> P\,\beta
+  &&\text{by \eqref{eq:step1} and $Q_s^\dR x \inh L_a\,T_{s',b}^\dL\,N\,x$}
+\\\leadsto\quad
+  & \alpha\, N \< N\, \CG{Q_{s'}^\dL}\, \CG{L_b}P\,\beta
+  &&\text{by \eqref{eq:step1} and
+    $Px \inh T_{s',b}^\dL\,N\,Q_{s'}^\dL\,L_b\,P\,x$}
+\\\leadsto\quad
+  & \alpha \> \CG{Q_{s'}^\dL}\, \CG{L_b}P\,\beta
+  &&\text{by \eqref{eq:step0}}
+\end{align*}
+The state cannot write on the right of the triangle; the padding can.
+So, the state sends $q_{s'}$ and~$b$ to the padding, inside the signal,
+  and the padding writes them.
+Now $b$~is on the right of the head,
+  and the state faces the last cell of~$\alpha$.
+
+If $\delta(q_s,a)=(q_{s'},b,\dS)$,
+  then the new symbol~$b$ must end up in front of the state.
+Since a state writes only behind itself, the head turns around in this case as well:
+\begin{align*}
+  & \alpha\, \CR{Q_s^\dR} \< \CR{L_a}P\,\beta
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, N\, \CG{S_{s'}^\dL} \> P\,\beta
+  &&\text{by \eqref{eq:step1} and $Q_s^\dR x \inh L_a\,S_{s'}^\dL\,N\,L_b\,P\,x$}
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, N \< N\, \CG{Q_{s'}^\dL}\,\beta
+  &&\text{by \eqref{eq:step1} and $Px \inh S_{s'}^\dL\,N\,Q_{s'}^\dL\,x$}
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b} \> \CG{Q_{s'}^\dL}\,\beta
+  &&\text{by \eqref{eq:step0}}
+\end{align*}
+
+In these three evolutions, the scanned cell was followed by~$P$.
+A~scanned endpoint~$L_\#$ is followed by~$E$, and by nothing else.
+The rules for~$E$ are those for~$P$,
+  except that $E$~also writes a new endpoint.
+For example, if $\delta(q_s,\bot)=(q_{s'},b,\dR)$, then
+\begin{align*}
+  & \alpha\, \CR{Q_s^\dR} \< \CR{L_\#}\,E\,Z
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, \CG{Q_{s'}^\dR}\, C \> E\,Z
+  &&\text{by \eqref{eq:step1} and $Q_s^\dR x \inh L_\#\,C\,Q_{s'}^\dR\,L_b\,P\,x$}
+\\\leadsto\quad
+  & \alpha\, P\CG{L_b}\, \CG{Q_{s'}^\dR} \< L_\#\,E\,Z
+  &&\text{by \eqref{eq:step1} and $Ex \inh C\,L_\#\,E\,x$}
+\end{align*}
+This is how the tape is extended.
+
+The evolutions that start with a state $Q_s^\dL$ on the right of the triangle
+  are the mirror images of those above, with $\dL$~and~$\dR$ swapped.
+
+Finally, the halt state discards both parts of the tape.
+The rule $Q_{\sf H}^\dR x \inh L_a\,A\,Z$ does not mention~$x$ on its right-hand side,
+  so it forgets what is on the left of the triangle;
+  the rules $Px \inh AZ$ and $Ex \inh AZ$ forget what is on the right:
+\begin{align*}
+  \alpha\, Q_{\sf H}^\dR \< L_aP\,\beta
+\quad\leadsto\quad
+  Z\,A \> P\,\beta
+\quad\leadsto\quad
+  Z \< Z
+\quad\leadsto\quad
+  \bullet
+\end{align*}
+The same happens when the scanned cell is followed by~$E$ instead of~$P$.
+
+\section{The Class Table Is Legal}
+
+It is easy to check that the inheritance rules in \autoref{fig:reduction}
+  are well-formed~\cite{kennedy2007}:
+  in each rule of the form $Ax \inh D_1\ldots D_nx$, the number~$n$ is odd.
+(The values of~$n$ are $5$, $3$, $5$ for the state classes;
+  $1$, $5$, $3$ for~$P$; and $3$, $7$, $5$ for~$E$.
+The remaining rules do not mention~$x$ on their right-hand side.)
+
+Now let us check whether the rules use multiple instantiation inheritance.
+As in~\S5, we build an inheritance graph,
+  which has an arc $A\to B$ for each inheritance rule of the form $Ax \inh Bt$.
+\begin{center}
+\begin{tikzpicture}[yscale=0.5,xscale=1.5]
+  \node (q) at (0,1) {$Q_s^d$};
+  \node (l) at (1.5,1) {$L_a,L_\#$};
+  \node (p) at (3.5,2) {$P$};
+  \node (e) at (3.5,0) {$E$};
+  \node (s) at (5.5,1) {$C,\;A,\;T_{s,b}^d,\;S_s^d$};
+  \draw[->] (q) -- (l);
+  \draw[->] (p) -- (s);
+  \draw[->] (e) -- (s);
+\end{tikzpicture}
+\end{center}
+No arc leaves a class that an arc enters, so all walks have length at most~$1$.
+Moreover, for each pair of classes there is at most one rule,
+  because the Turing machine is deterministic.
+Thus, multiple instantiations are not possible.
+
+\section{The Result}
+
+\begin{lemma}\label{lem:step}
+Suppose that $\cT$ has an execution step $c\to c'$,
+  and that the state of~$c$ is not~$q_{\sf H}$.
+From each configuration in \autoref{fig:configs} that simulates~$c$,
+  the subtyping machine reaches, in two or three steps,
+  a configuration in \autoref{fig:configs} that simulates~$c'$.
+\end{lemma}
+\begin{proof}
+For configurations of the first and third forms in \autoref{fig:configs},
+  this is what the evolutions in \autoref{sec:run} show,
+  once we fill in $\alpha$~and~$\beta$.
+There are six cases:
+  the head of~$\cT$ moves right, moves left, or stays;
+  and it scans a symbol or a blank.
+In each case,
+  one compares the last configuration of the evolution
+  with the execution steps of~$\cT$ listed in~\S3.
+For example,
+  if $\delta(q_s,b)=(q_{s'},b',\dL)$,
+  then from $Z\,\lp{\alpha}\,Q_s^\dR \< L_bP\,\rp\gamma\,Z$ we reach
+    $Z\,\lp{\alpha} \> Q_{s'}^\dL\,L_{b'}P\,\rp\gamma\,Z$,
+  which is $Z\,\lp{\alpha} \> Q_{s'}^\dL\,\rp{b'\gamma}\,Z$.
+If $\alpha=\alpha'a$,
+  this configuration is of the second form and simulates $(q_{s'},\alpha',a,b'\gamma)$;
+if $\alpha=\epsilon$,
+  it is of the fourth form and simulates $(q_{s'},\epsilon,\bot,b'\gamma)$.
+These are the two execution steps of~$\cT$ that go left.
+The other cases are similar,
+  and those for the second and fourth forms are mirror images.
+\end{proof}
+
+\begin{theorem}
+The Turing machine~$\cT$ halts on~$\alpha_{\sf I}$ if and only if
+\[
+  Q_{\sf I}^\dL\; L_{a_1}P \ldots L_{a_m}P\; L_\#\,E\,Z
+    \;\subtype\; L_\#\,E\,Z
+\]
+according to the class table in \autoref{fig:reduction},
+  where $a_1\ldots a_m$ is the content of~$\alpha_{\sf I}$.
+\end{theorem}
+\begin{proof}
+By the proposition in~\S4,
+  the query holds if and only if the subtyping machine has a halting run
+  from the configuration $Z\,\lp\epsilon \> Q_{\sf I}^\dL\,\rp{\alpha_{\sf I}}\,Z$.
+Since multiple instantiations are not possible,
+  the subtyping machine is deterministic:
+  it has exactly one maximal run.
+By Lemma~\ref{lem:step},
+  as long as $\cT$ does not reach~$q_{\sf H}$,
+  this run goes through configurations that simulate, in order,
+    the configurations in the run of~$\cT$ on~$\alpha_{\sf I}$.
+If $\cT$ never reaches~$q_{\sf H}$, then the run is infinite, so it is not halting.
+If $\cT$ reaches~$q_{\sf H}$,
+  then the run reaches a configuration in \autoref{fig:configs} with $s={\sf H}$,
+  from which the subtyping machine halts in three steps,
+  as shown at the end of \autoref{sec:run}.
+\end{proof}
+
+Since the class table is well-formed
+  and does not use multiple instantiation inheritance,
+  Theorem~1 of~\cite{javats} follows as before.
+
+\section{Discussion}
+
+\paragraph{Cost.}
+In~\S5,
+  the subtyping machine makes two steps for each symbol that its head passes over,
+  and the head visits an end of the tape
+    between any two consecutive steps of the Turing machine.
+Here,
+  the subtyping machine makes two steps when the head of the Turing machine
+    moves the way the triangle faces,
+  and three steps otherwise.
+The price is paid in classes.
+The class table in Fig.~4 has $6|Q|+|\Sigma|+6$ classes;
+the one in \autoref{fig:reduction} has $2|Q||\Sigma|+4|Q|+|\Sigma|+7$,
+  because the signals $T_{s,b}^d$ carry both a state and a letter.
+The numbers of inheritance rules are
+  $4|Q||\Sigma|+12|Q|$ and $6|Q||\Sigma|+6|Q|+4$, respectively.
+
+\paragraph{Signals and filler.}
+Why are the signals and the filler~$N$ there?
+A~state $Q_s^d$ writes only behind itself.
+To turn the head around,
+  something else must write the new state on the other side of the triangle,
+  and it must learn from the old state what to write.
+The symbol that the state leaves next to the triangle is how it learns.
+As for~$N$,
+  it is there because of well-formedness:
+  a~rule $Q_s^d x \inh L_a\,T_{s',b}^{\od}\,x$ would have $n=2$.
+This explains the design; it is not a claim that no smaller class table exists.
+
+\paragraph{Related work.}
+Roth~\cite{roth2023} gives a reduction from Turing machines to subtyping
+  in which each step of the Turing machine is simulated by
+    at most eight subtyping deductions.
+(He counts the applications of the inheritance rule and of the variance rule
+    of~\cite{kennedy2007} separately,
+  so this number is not directly comparable with the three above.)
+His class table also turns the head around in the middle of the tape
+  by giving superclasses to the padding class.
+Its accepting rule uses a wildcard type that is outside the fragment of~\S3;
+  he remarks that, without the wildcard,
+    the subtyping machine could go to an end of the tape before halting, as in~\S5,
+    and that the simulation would then no longer be real-time.
+The rules $Q_{\sf H}^dx \inh L_a\,A\,Z$, $Px \inh AZ$, and $Ex \inh AZ$
+  achieve the same effect within the fragment.
+
+\paragraph{Formalization.}
+The theorem above,
+  the well-formedness of the class table,
+  and the absence of multiple instantiation inheritance
+  are proved in Lean, in the directory {\tt lean/JavaTS/Direct}.
+The same is done for the construction of~\S5, in {\tt lean/JavaTS/Sweep}.
+The formal statements are about the relation~$\subtype$ defined in~\S3,
+  not about a Java compiler.
+The formal proofs do not go through the proposition in~\S4.
+Instead, they show that the query for a configuration holds
+  if the query for the next configuration holds,
+  and that each derivation of the former contains
+    a strictly smaller derivation of the latter.
+So, if the Turing machine does not halt, no derivation exists.
+
+\begin{thebibliography}{9}
+\bibitem{javats}
+Radu Grigore.
+\newblock Java generics are {T}uring complete.
+\newblock In {\em POPL}, 2017.
+
+\bibitem{kennedy2007}
+Andrew~J. Kennedy and Benjamin~C. Pierce.
+\newblock On decidability of nominal subtyping with variance.
+\newblock In {\em FOOL}, 2007.
+
+\bibitem{roth2023}
+Ori Roth.
+\newblock Python type hints are {T}uring complete.
+\newblock In {\em ECOOP}, 2023.
+\end{thebibliography}
+
+\end{document}

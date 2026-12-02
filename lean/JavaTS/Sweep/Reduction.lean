@@ -1,27 +1,12 @@
-import JavaTS.Subtyping
+import JavaTS.Unary
 import JavaTS.Turing
 
 /-
 The reduction of §5: from a Turing machine and an input tape
 to a class table and a subtyping query.
+The head of the subtyping machine sweeps back and forth over the whole tape.
 -/
-namespace JavaTS
-
-inductive Dir where
-  | L | R
-  deriving DecidableEq
-
-namespace Dir
-
-def flip : Dir → Dir
-  | L => R
-  | R => L
-
-def toMove : Dir → Move
-  | L => .L
-  | R => .R
-
-end Dir
+namespace JavaTS.Sweep
 
 /-- The classes of §5. `Z` has arity 0, all others have arity 1. -/
 inductive Cls (Q Γ : Type) where
@@ -41,10 +26,6 @@ open Cls
 
 section
 variable {Q Γ : Type}
-
-/-- `wd [C₁, …, Cₙ] t` is the type `C₁ (C₂ (… (Cₙ t)))`. -/
-def wd (w : List (Cls Q Γ)) (t : Ty (Cls Q Γ)) : Ty (Cls Q Γ) :=
-  w.foldr (fun c t => .app c [t]) t
 
 /-- `word [C₁, …, Cₙ]` is the type `C₁ C₂ … Cₙ Z`. -/
 def word (w : List (Cls Q Γ)) : Ty (Cls Q Γ) := wd w (.app Z [])
@@ -93,13 +74,12 @@ def classes : List (Cls Q Γ) :=
     ++ (Enumerated.elems (α := Q)).flatMap
         (fun s => [Qw .L s, Qw .R s, Qh .L s, Qh .R s, Qt .L s, Qt .R s])
 
+def arity : Cls Q Γ → Nat
+  | Z => 0
+  | _ => 1
+
 /-- The class table that simulates `tm`. -/
-def table (tm : TM Q Γ) : ClassTable (Cls Q Γ) where
-  arity
-    | Z => 0
-    | _ => 1
-  rules := classes.flatMap fun c => classes.filterMap fun d =>
-    (sup? tm c d).map fun t => ⟨c, d, [t]⟩
+def table (tm : TM Q Γ) : ClassTable (Cls Q Γ) := .ofFun arity classes (sup? tm)
 
 /-- `Q_I^{wR} L_# N L_{aₘ} N … L_{a₁} N M^L N L_# N E E Z`, for the input `a₁ … aₘ`. -/
 def subtype (tm : TM Q Γ) (input : List Γ) : Ty (Cls Q Γ) :=
@@ -111,4 +91,4 @@ def supertype : Ty (Cls Q Γ) := word (enc [])
 
 end
 
-end JavaTS
+end JavaTS.Sweep
