@@ -324,7 +324,7 @@ A \df{class table} is a set of \df{inheritance rules} of the form
 \begin{align*}
   Cx_1\ldots x_m \inh D t_1 \ldots t_n
 \end{align*}
-such that $\vars(t_j)\in\{x_1,\ldots,x_m\}$ for $j\in\{1,\ldots,n\}$,
+such that $\vars(t_j)\subseteq\{x_1,\ldots,x_m\}$ for $j\in\{1,\ldots,n\}$,
   where $m=\arity(C)$ and $n=\arity(D)$.
 A class table defines a binary relation $\inh$ between types:
   if $t_L \inh t_R$ is an inheritance rule,
@@ -1735,7 +1735,7 @@ We also allow for execution steps that go outside the existing tape:
     &&\text{for $\delta(q,b)=(q',\beta,\dL)$}
 \\
   (q,\alpha,b,\epsilon) &\to (q',\alpha\beta,\bot,\epsilon)
-    &&\text{for $\delta(q,b)=(q',\beta,\dS)$}
+    &&\text{for $\delta(q,b)=(q',\beta,\dR)$}
 \end{align*}
 As before,
   we require that
