@@ -1,0 +1,5 @@
+name = "JavaTS"
+defaultTargets = ["JavaTS"]
+
+[[lean_lib]]
+name = "JavaTS"
