@@ -1117,11 +1117,11 @@ A (context free) \df{grammar}~$G$ is a set of productions
 %\rg{TODO: revise the definition of grammar as a tuple that includes alphabet, ...?}
 
 Given a grammar, we can use its productions to inductively define \df{parse trees}:
-(a)~if $a$ is a nonterminal, then $a$~is a parse tree of~$a$; and
+(a)~if $a$ is a terminal, then $a$~is a parse tree of~$a$; and
 (b)~if $A\to\theta_1\ldots\theta_n$ is a production,
   and $T_k$~is a parse tree of the symbol~$\theta_k$ for all $k\in\{1,\ldots,n\}$,
   then $(A,[T_1,\ldots,T_n])$ is a parse tree of~$A$.
-If the leaves of a parse tree~$T$ read from left to write give $\alpha\in\Sigma^*$,
+If the leaves of a parse tree~$T$ read from left to right give $\alpha\in\Sigma^*$,
   we say that \df{$T$~is a parse tree of~$\alpha$}.
 The \df{language}~$\cL$ defined by~$G$ is the set of strings $\alpha\in\Sigma^*$
   that have some parse tree among the parse trees of the start nonterminal~$S$.
@@ -1131,7 +1131,7 @@ Given string~$\alpha$ and a grammar~$G$ the membership problem asks
 The membership problem can be solved by a straightforward recursion,
   known as the CYK algorithm.
 We define a relation $\cyk$ inductively:
-(a)~if $a$~is a nonterminal, then $\cyk(a,a)$ holds; and
+(a)~if $a$~is a terminal, then $\cyk(a,a)$ holds; and
 (b)~if $A\to\theta_1\ldots\theta_n$ is a production,
   $\alpha$~is the concatenation $\alpha_1\ldots\alpha_n$,
   and $\cyk(\alpha_k,\theta_k)$ holds for all $k\in\{1,\ldots,n\}$,
@@ -1199,7 +1199,7 @@ The CYK algorithm is usually implemented
 In dynamic programming,
   we must be explicit about the order
   in which we evaluate $\cyk(\alpha,A)$.
-It is clear we should should look at substrings from shortest to longest.
+It is clear we should look at substrings from shortest to longest.
 But, it is not clear in which order we should look at nonterminals.
 The standard solution to this conundrum is to preprocess the grammar even more.
 We compute the set $\{\,A\mid\cyk(\epsilon,A)\,\}$ of \df{nullable} nonterminals,
@@ -1507,7 +1507,7 @@ if i == n {
 }
 \end{Verbatim}
 Like in Java, in the expression $c_1\mathop{{\&}{\&}}c_2$,
-  we evaluate $c_2$ only if $c_1$~evaluates to false.
+  we evaluate $c_2$ only if $c_1$~evaluates to true.
 
 Alternatively,
   we can describe $\cL_{\rm ambig}$ using a context free grammar,
@@ -1710,7 +1710,7 @@ An \df{extended Turing machine}~$\cE$
   $\Sigma$~is a finite \df{alphabet},
   and $\delta : Q \times \Sigma_{\bot} \to Q \times \Sigma^* \times \{\dL,\dS,\dR\}$
     is a \df{transition function}.
-This definition is the same with that of Turing machines,
+This definition is the same as that of Turing machines,
   except for the type of the transition function.
 A \df{configuration} is a tuple $(q,\alpha,b,\gamma)$
   of the current state~$q$,
